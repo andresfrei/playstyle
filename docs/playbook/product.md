@@ -6,7 +6,7 @@ What playstyle does and for whom, as decided in the work [playstyle](works/plays
 
 - Playstyle is a Claude Code plugin that helps an agent design apps that look intentional rather than generated, compatible with Claude Code's rules, Claude's artifacts, and playbook (playstyle-1). It lives in its own repository, a sibling of playbook (playstyle-2).
 - It designs apps, web and mobile (Expo): products of many screens that share one design system. Landing pages and marketing sites are out of the first version (playstyle-4).
-- The first version is for the owner's projects, which have playbook installed; sharing with the community comes later (playstyle-3).
+- The first version is for the owner's projects, which have playbook installed; it is not polished for projects without playbook (playstyle-3). The repository is public, so others can install it (audit-2026-12-08-4).
 - The code of each app is the source of truth for its design; the Design System artifact is a mirror published from it. Playstyle does not depend on `/design-sync` (playstyle-5).
 
 ## Capabilities (playstyle-6)
