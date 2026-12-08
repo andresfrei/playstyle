@@ -1,6 +1,6 @@
 # Spec: playstyle
 
-Status: accepted (playstyle-13). Next unit: 3, `init`.
+Status: accepted (playstyle-13). Next unit: 4, token reader (units 4, 6 and 7 can be built at the same time).
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -71,7 +71,7 @@ Each unit has its own branch and pull request (playstyle-11).
 |---|------|-------|--------|
 | 1 | Plugin skeleton: marketplace, `plugin.json` at 0.1.0, `CREDITS.md`, README, a `node:test` setup. | The plugin installs from the local marketplace and its skills are listed. `npm test` runs. | Done |
 | 2 | Rule set: the Floor, Reflex and Finish rules for apps as data, with a schema. | A test validates every rule against the schema; each rule names its source in `CREDITS.md`. | Done |
-| 3 | `init`: writes or extends playbook's `design.md` with the audience and screen modes. | On a copy of puntoverde it extends `design.md` and keeps every line already there. | Pending |
+| 3 | `init`: writes or extends playbook's `design.md` with the audience and screen modes. | On a copy of puntoverde it extends `design.md` and keeps every line already there. | Done |
 | 4 | Token reader: extracts tokens from CSS custom properties and React Native theme objects into the Design System `tokens.json` shape. | Fixtures for CSS and RN pass. On puntoverde it reads the colours that `design.md` lists. | Pending |
 | 5 | `sync`: publishes or updates the Design System artifact from the token reader, keeping page notes and listing removed tokens. | puntoverde's artifact is published; a second run changes nothing. | Pending |
 | 6 | Static checker: runs the static rules with @babel/parser and postcss and reports JSON, with exit codes. | Each static rule has a passing and a failing fixture. It runs on puntoverde's `apps/mobile`. | Pending |

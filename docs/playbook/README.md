@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-Open work: [playstyle](works/playstyle/spec.md), the first version, accepted (playstyle-13). Unit 1, the plugin skeleton, is merged. Unit 2, the rule set ([rules.md](works/playstyle/rules.md), playstyle-14, -15), is done on branch `unit/2-rule-set`, waiting for its pull request. Next unit: 3, `init`, on its own branch from `main` after unit 2 merges. Open: the license (the plugin validator reports none; not decided).
+Open work: [playstyle](works/playstyle/spec.md), the first version, accepted (playstyle-13). Unit 1, the plugin skeleton, is merged. Unit 2, the rule set ([rules.md](works/playstyle/rules.md), playstyle-14, -15), is merged. Unit 3, `init`, is built on `unit/3-init`, waiting for its pull request. Next unit: 4, the token reader, on its own branch from `main` after unit 3 merges; units 4, 6 and 7 can be proposed to build at the same time. Open: the license (the plugin validator reports none; not decided).
 
 ## Pages
 
