@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-Open work: [playstyle](works/playstyle/spec.md), the first version, proposed and waiting for the owner's acceptance.
+Open work: [playstyle](works/playstyle/spec.md), the first version, accepted (playstyle-13). Next unit: 1, the plugin skeleton, built with `builder`.
 
 ## Pages
 

@@ -1,6 +1,6 @@
 # Spec: playstyle
 
-Status: proposed, waiting for the owner's acceptance.
+Status: accepted (playstyle-13). Next unit: 1, the plugin skeleton.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -19,7 +19,7 @@ The first version is for the owner's own projects, which have playbook installed
 ### Capabilities (playstyle-6)
 
 1. **Context and sync.**
-   - `init` writes the product's design context. Proposed: it is playbook's `docs/playbook/design.md` (type, colours, layout, each with its reason), plus the audience and a mode for each kind of screen (Operate for dashboards and forms, Read for content). Where `design.md` exists, it extends it; there is no separate `DESIGN.md` or `PRODUCT.md`.
+   - `init` writes the product's design context. It is playbook's `docs/playbook/design.md` (type, colours, layout, each with its reason), plus the audience and a mode for each kind of screen (Operate for dashboards and forms, Read for content). Where `design.md` exists, it extends it; there is no separate `DESIGN.md` or `PRODUCT.md`.
    - `sync` reads the tokens from the code (CSS custom properties, React Native theme objects) and publishes or updates the Design System artifact, following that type's procedure from code. It keeps notes written on the page and lists the tokens the code no longer defines.
 2. **Mockups.** `mock` designs a new screen on a Design canvas that installs the product's Design System, before any code is written. The design decisions the owner takes are recorded in the current work's `decisions.md`, with their words.
 3. **Critique and audit**, neither of which changes code.
@@ -39,14 +39,14 @@ The rules are our own, written for apps. Each rule is data: an id, a tier (Floor
 - Checks on the USB phone (playstyle-7).
 - Depending on `/design-sync` or claude.ai/design (playstyle-5).
 - Polish for projects without playbook (playstyle-3).
-- Proposed: dealing palettes, fonts or layouts at random, image generation, and photo libraries. Taste and Hallmark use these so that marketing pages differ from one another; an app needs its screens to stay consistent instead.
-- Proposed: Figma and other design tools.
+- Dealing palettes, fonts or layouts at random, image generation, and photo libraries. Taste and Hallmark use these so that marketing pages differ from one another; an app needs its screens to stay consistent instead.
+- Figma and other design tools.
 
 ## Technology and skills
 
 See [technology.md](../../technology.md) (playstyle-10, -11, -12).
 
-Proposed skills to build playstyle: `skill-creator`, already available, for writing playstyle's own skills. No new skill for Playwright, @babel/parser or postcss: their current documentation through context7 is enough.
+Skills to build playstyle: `skill-creator`, already available, for writing playstyle's own skills. No new skill for Playwright, @babel/parser or postcss: their current documentation through context7 is enough.
 
 ## Check
 
