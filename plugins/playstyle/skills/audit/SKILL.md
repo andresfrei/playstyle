@@ -1,6 +1,6 @@
 ---
 name: audit
-description: Check an app or a route against playstyle's rules and report every finding in priority order - Floor, Reflex, Finish - with the waived ones apart. Use this whenever the user asks for an audit, to "check the whole app against the rules", "what rules does this screen break", "what is wrong with this app's design", or wants the rule findings for an app folder or a route, even if they do not say "audit". It runs the static rules on the code, the rendered rules on the screens when the dev server answers, and a fresh-context critic per screen. It changes no file and records nothing.
+description: Check an app or a route against playstyle's rules and report every finding in priority order - Floor, Reflex, Finish - with the waived ones apart. Use this when the user asks for a design audit of an app's screens, to "check the whole app against the design rules", "what rules does this screen break", "what is wrong with this app's design", or wants the design rule findings for an app folder or a route. Not for an audit of the wiki, the setup or the tools: that is playbook's `audit`. It runs the static rules on the code, the rendered rules on the screens when the dev server answers, and a fresh-context critic per screen. It changes no file and records nothing.
 ---
 
 # audit

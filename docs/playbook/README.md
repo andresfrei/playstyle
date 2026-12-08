@@ -18,6 +18,9 @@ No work is open. The first version, [playstyle](works/playstyle/spec.md), is clo
 
 | Page | What it holds |
 |------|---------------|
+| `skills.md` | The skills and tools the agent uses to build this repository |
 | `product.md` | What playstyle does, its capabilities, rules and scope |
 | `technology.md` | What playstyle is built on, the delivery default, and the versioning |
 | `works/<work>/` | Per work: `spec.md`, its definition and units, and `decisions.md` |
+
+Last audit: 2026-12-08, after work playstyle. Contradictions: 3, 3 resolved.

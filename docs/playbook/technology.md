@@ -13,4 +13,4 @@ Decided in [playstyle-10](works/playstyle/decisions.md); versions checked on the
 
 Delivery default: one branch and one pull request per unit (playstyle-11).
 
-Versioning: the version is declared in `.claude-plugin/plugin.json` and in the marketplace; after the merge of each work, `close` recommends a tag; the first version is 0.1.0 (playstyle-12).
+Versioning: the version is declared in `plugins/playstyle/.claude-plugin/plugin.json`, in `.claude-plugin/marketplace.json`, and in `package.json`; after the merge of each work, `close` recommends a tag; the first version is 0.1.0 (playstyle-12).
