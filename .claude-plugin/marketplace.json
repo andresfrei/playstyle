@@ -1,0 +1,15 @@
+{
+  "name": "playstyle",
+  "description": "Playstyle: design apps, web and Expo, that look intentional rather than generated and stay consistent across screens.",
+  "owner": {
+    "name": "Andres Frei"
+  },
+  "plugins": [
+    {
+      "name": "playstyle",
+      "description": "Designs apps, web and Expo, that look intentional rather than generated and stay consistent across screens.",
+      "version": "0.1.0",
+      "source": "./plugins/playstyle"
+    }
+  ]
+}
