@@ -51,10 +51,10 @@
 //
 // The exit code is always 0.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readList, sessionFile, writeList } from './gate-record.js';
-import { beforeFile, readBefore, writeBefore } from './gate-before.js';
+import { beforeFile, JSX_EXTENSIONS, readBefore, writeBefore } from './gate-before.js';
 import { runRendered } from './gate-rendered.js';
 
 export const WAIVERS = join('docs', 'playbook', 'design-waivers.md');
@@ -111,7 +111,7 @@ const line = (f) => ({ tier: f.tier, text: `${f.file}:${f.line} ${f.rule} (${f.t
 
 const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-function blockReason(blocking, note, errors) {
+function blockReason(blocking, note, errors, unchecked = []) {
   const floor = blocking.filter((f) => f.tier === 'floor');
   const reflex = blocking.filter((f) => f.tier === 'reflex' && !f.guard);
   const dropped = blocking.filter((f) => f.guard);
@@ -134,6 +134,7 @@ function blockReason(blocking, note, errors) {
     );
   }
   if (errors.length > 0) parts.push(`Not rendered, not blocking: ${errors.join('; ')}`);
+  if (unchecked.length > 0) parts.push(`Not checked, not blocking: ${unchecked.join('; ')}`);
   parts.push(`${capital(note)}.`);
   return parts.join('\n');
 }
@@ -259,13 +260,15 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
       problems.push(`the list of changed files was not saved: ${oneLine(error)}`);
     }
     try {
-      const kept = new Set(keep);
-      writeBefore(beforePath, Object.fromEntries(Object.entries(before).filter(([p]) => kept.has(p))));
+      // All or nothing: while a guarded file stays on the list, every copy stays (also those of files
+      // that passed), so the next stop reads the same "before" for all of them.
+      const holds = keep.some((p) => JSX_EXTENSIONS.has(extname(p).toLowerCase())) || [...failed].some((p) => Object.hasOwn(before, p));
+      writeBefore(beforePath, holds ? before : {});
     } catch (error) {
       problems.push(`the copies kept before the edits were not saved: ${oneLine(error)}`);
     }
     if (blocking.length > 0) {
-      say(out, { decision: 'block', reason: blockReason(blocking, rendered.note, renderProblems) });
+      say(out, { decision: 'block', reason: blockReason(blocking, rendered.note, renderProblems, problems.filter((p) => !renderProblems.includes(p))) });
     } else if (problems.length > 0) {
       const ran = rendered.note === 'static checks only' ? '' : ` (${rendered.note})`;
       warn(out, `${problems.join('; ')}${ran}`);

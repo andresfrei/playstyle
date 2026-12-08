@@ -2,16 +2,27 @@
 // dropped: four kinds of item read from the code (JSX) of the "before" copies kept by
 // gate-before.js and of the files now.
 //
-//   links     `a` with href, and Link/NavLink-like components with `to` or `href`; key = the target
-//             (the string, or the source text of the expression)
-//   fields    input, select, textarea, TextInput, Switch, Picker; key = element plus name, else id,
-//             else aria-label/accessibilityLabel, else placeholder
-//   handlers  JSX attributes on[A-Z]...; key = the event prop plus the handler's identifier or member
-//             expression; for an inline function, the event prop plus the names of the functions it
-//             calls (editing its body without changing what it calls is not a drop)
+//   links     `a` with href, and Link/NavLink-like components with `to` or `href`. A string target
+//             matches by its exact value; a template literal by its static parts (the quasis joined with
+//             a `${}` placeholder, so renaming the loop variable is not a drop); any other expression is
+//             not matched by text: such dynamic links are compared by count over the union, and a drop
+//             is reported only when there are fewer now than before
+//   fields    input, select, textarea, TextInput, Switch, Picker; matched first by element plus name,
+//             else id, else aria-label/accessibilityLabel, else placeholder; the before fields whose
+//             key is gone are then reconciled by element: a drop is reported only for as many fields
+//             of that element as the count of that element went down over the union (changing a
+//             placeholder or adding a `name` is not a drop; deleting the field is)
+//   handlers  JSX attributes on[A-Z]...; an item is the event prop plus the set of function names it
+//             refers to: a bare identifier or member path is that name; an inline function counts the
+//             names it calls; any other expression (conditional, .bind, useCallback(...)) counts the
+//             identifier and member paths it calls or references. A before handler is kept when a
+//             handler now with the same event prop shares at least one name with it; one with no
+//             names is kept when any handler with that event prop exists now
 //   headings  h1-h6, role="heading", accessibilityRole="header"; key = their static text
 //
-// The sets are compared per kind over the union of all the files changed in the turn, so an item
+// The sets are compared per kind over the union of all the files changed in the turn and all the
+// files that still have a before copy (gate-stop.js keeps every copy while any guarded file stays
+// on the list), so an item
 // moved into another changed file (such as a new extracted component) is not a drop. An item of a
 // before copy that is in none of the files now is a finding `redesign/dropped` (tier reflex), in
 // the file it was in, at its line in the before copy.
@@ -55,21 +66,52 @@ function headingText(el) {
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
 
-// What a handler attribute stands for.
-function handlerKey(attr, source) {
-  if (attr.kind === 'string') return attr.value;
+const stripBind = (path) => path.replace(/\.(bind|call|apply)$/, '');
+
+// What a handler attribute stands for: { text (for the message), names (the function names it refers to) }.
+function handlerInfo(attr, source) {
+  if (attr.kind === 'string') return { text: attr.value, names: new Set([attr.value]) };
   if (attr.valueNode === null) return null;
   const node = unwrap(attr.valueNode);
   const path = memberPath(node);
-  if (path !== null) return path;
+  if (path !== null) return { text: path, names: new Set([path]) };
   if (node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression') {
-    const calls = new Set();
+    const names = new Set();
     walk(node.body, (n) => {
-      if (n.type === 'CallExpression' || n.type === 'OptionalCallExpression') calls.add(memberPath(n.callee) ?? '?');
+      if (n.type === 'CallExpression' || n.type === 'OptionalCallExpression') {
+        const callee = memberPath(n.callee);
+        if (callee !== null) names.add(stripBind(callee));
+      }
     });
-    return calls.size === 0 ? '(inline)' : [...calls].sort().map((c) => `${c}()`).join(', ');
+    return { text: names.size === 0 ? '(inline)' : [...names].sort().map((c) => `${c}()`).join(', '), names };
   }
-  return source.slice(attr.valueNode.start, attr.valueNode.end).trim();
+  const names = new Set();
+  walk(node, (n) => {
+    if (n.type === 'Identifier') names.add(n.name);
+    else if (n.type === 'MemberExpression' || n.type === 'OptionalMemberExpression') {
+      const p = memberPath(n);
+      if (p !== null) {
+        names.add(stripBind(p));
+        return false;
+      }
+    }
+    return true;
+  });
+  return { text: source.slice(attr.valueNode.start, attr.valueNode.end).trim(), names };
+}
+
+// A link target: { key, exact } where exact false means it is compared by count only.
+function linkTarget(el, source) {
+  for (const n of ['href', 'to']) {
+    const a = el.attrs.get(n);
+    if (!a || a.valueNode === null) continue;
+    const text = attrText(el, source, n);
+    if (a.kind === 'string') return { key: `s:${a.value}`, text, exact: true };
+    const node = unwrap(a.valueNode);
+    if (node.type === 'TemplateLiteral') return { key: `t:${node.quasis.map((q) => q.value.cooked ?? q.value.raw).join('${}')}`, text, exact: true };
+    return { key: null, text, exact: false };
+  }
+  return null;
 }
 
 // The items of a source: [{ kind, key, line, message }]. Throws when it does not parse.
@@ -80,17 +122,21 @@ export function extractItems(file, source) {
   for (const el of model.elements) {
     const isLink = (el.name === 'a' && el.attrs.has('href')) || (!el.isHost && isLinkName(el.name) && (el.attrs.has('to') || el.attrs.has('href')));
     if (isLink) {
-      const target = attrText(el, source, 'href', 'to');
-      if (target !== null) add('link', target, el.line, `the link "${target}" is gone`);
+      const target = linkTarget(el, source);
+      if (target !== null) {
+        items.push({ kind: target.exact ? 'link' : 'dynlink', key: target.key, line: el.line, message: `the link "${target.text}" is gone` });
+      }
     }
     if (FIELDS.has(el.name)) {
       const label = attrText(el, source, 'name', 'id', 'aria-label', 'accessibilityLabel', 'placeholder');
-      add('field', `${el.name} ${label ?? ''}`, el.line, label === null ? `the field ${el.name} is gone` : `the field ${el.name} "${label}" is gone`);
+      items.push({ kind: 'field', key: `${el.name} ${label ?? ''}`, element: el.name, line: el.line, message: label === null ? `the field ${el.name} is gone` : `the field ${el.name} "${label}" is gone` });
     }
     for (const [name, attr] of el.attrs) {
       if (!/^on[A-Z]/.test(name)) continue;
-      const handler = handlerKey(attr, source);
-      if (handler !== null) add('handler', `${name}=${handler}`, attr.node.loc.start.line, `the handler ${name}=${handler} is gone`);
+      const handler = handlerInfo(attr, source);
+      if (handler !== null) {
+        items.push({ kind: 'handler', key: name, prop: name, names: handler.names, line: attr.node.loc.start.line, message: `the handler ${name}=${handler.text} is gone` });
+      }
     }
     if (isHeading(el)) {
       const text = headingText(el);
@@ -103,6 +149,38 @@ export function extractItems(file, source) {
 const slot = (item) => `${item.kind}\u0000${item.key}`;
 const oneLine = (error) => String(error?.message ?? error).split('\n')[0];
 
+// The items of `old` ([{ file, item }]) that are gone from `now` (items).
+function findDrops(old, now) {
+  const dropped = [];
+  const nowSlots = new Set(now.filter((i) => i.kind !== 'handler' && i.kind !== 'dynlink').map(slot));
+  const handlersNow = now.filter((i) => i.kind === 'handler');
+  // Fields whose key is gone, per element, limited by how much the count of that element went down.
+  const lostFields = new Map();
+  const dynBefore = [];
+  for (const entry of old) {
+    const { item } = entry;
+    if (item.kind === 'handler') {
+      const same = handlersNow.filter((h) => h.prop === item.prop);
+      const kept = item.names.size === 0 ? same.length > 0 : same.some((h) => [...item.names].some((n) => h.names.has(n)));
+      if (!kept) dropped.push(entry);
+    } else if (item.kind === 'dynlink') {
+      dynBefore.push(entry);
+    } else if (!nowSlots.has(slot(item))) {
+      if (item.kind === 'field') lostFields.set(item.element, [...(lostFields.get(item.element) ?? []), entry]);
+      else dropped.push(entry);
+    }
+  }
+  for (const [element, entries] of lostFields) {
+    const fewer =
+      old.filter((e) => e.item.kind === 'field' && e.item.element === element).length -
+      now.filter((i) => i.kind === 'field' && i.element === element).length;
+    if (fewer > 0) dropped.push(...entries.slice(0, fewer));
+  }
+  const surplus = dynBefore.length - now.filter((i) => i.kind === 'dynlink').length;
+  if (surplus > 0) dropped.push(...dynBefore.slice(dynBefore.length - surplus));
+  return dropped;
+}
+
 // `before`: path -> content or null (no file before). `changed`: the absolute paths changed in the
 // turn. Returns { findings: [{ file (absolute), line, rule, tier, message }], failedFiles: Set,
 // problems: [] }. Never throws.
@@ -111,25 +189,26 @@ export function runGuard({ before, changed, display = (p) => p }) {
   const failedFiles = new Set();
   const problems = [];
   try {
-    const guarded = changed.filter((p) => JSX_EXTENSIONS.has(extname(p).toLowerCase()) && existsSync(p));
+    // Every file changed or still holding a copy: the guard is all-or-nothing across a session's copies.
+    const guarded = [...new Set([...changed, ...Object.keys(before)])].filter((p) => JSX_EXTENSIONS.has(extname(p).toLowerCase()) && existsSync(p));
     const copies = guarded.filter((p) => Object.hasOwn(before, p));
     if (copies.length === 0) return { findings, failedFiles, problems };
 
-    const now = new Set();
+    const now = [];
     let broken = false;
     for (const p of guarded) {
       try {
-        for (const item of extractItems(p, readFileSync(p, 'utf8'))) now.add(slot(item));
+        now.push(...extractItems(p, readFileSync(p, 'utf8')));
       } catch (error) {
         broken = true;
         failedFiles.add(p);
         problems.push(`${display(p)}: ${oneLine(error)}`);
       }
     }
-    const old = new Map();
+    const old = [];
     for (const p of copies) {
       try {
-        old.set(p, before[p] === null ? [] : extractItems(p, before[p]));
+        for (const item of before[p] === null ? [] : extractItems(p, before[p])) old.push({ file: p, item });
       } catch (error) {
         broken = true;
         failedFiles.add(p);
@@ -141,14 +220,12 @@ export function runGuard({ before, changed, display = (p) => p }) {
       for (const p of copies) failedFiles.add(p);
       return { findings: [], failedFiles, problems };
     }
-    for (const [p, items] of old) {
-      const seen = new Set();
-      for (const item of items) {
-        const id = slot(item);
-        if (now.has(id) || seen.has(id)) continue;
-        seen.add(id);
-        findings.push({ file: p, line: item.line, rule: RULE, tier: 'reflex', message: item.message });
-      }
+    const seen = new Set();
+    for (const { file, item } of findDrops(old, now)) {
+      const id = `${file}\u0000${item.message}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      findings.push({ file, line: item.line, rule: RULE, tier: 'reflex', message: item.message });
     }
   } catch (error) {
     problems.push(`redesign guard failed: ${oneLine(error)}`);

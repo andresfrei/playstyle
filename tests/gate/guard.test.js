@@ -229,3 +229,97 @@ test('an unparseable before copy warns, does not block, and is kept', () => {
   assert.deepEqual(Object.keys(beforeMap(data)), [file]);
   assert.deepEqual(listOf(data), [file]);
 });
+
+const BADSTYLE = "<p style={{ color: '#ff0000' }}>hi</p>";
+const GOODSTYLE = "<p style={{ color: 'var(--ink)' }}>hi</p>";
+const comp = (name, body) => `export const ${name} = () => (<div>${body}</div>);\n`;
+
+test('across two stops a link moved from A into B passes once A\'s unrelated Floor finding is fixed', () => {
+  const { data, cwd } = setup();
+  const a = write(cwd, 'src/A.tsx', comp('A', '<a href="/x">x</a>'));
+  const b = write(cwd, 'src/B.tsx', comp('B', '<a href="/b">b</a>'));
+  edit(data, cwd, a, comp('A', BADSTYLE));
+  edit(data, cwd, b, comp('B', '<a href="/b">b</a><a href="/x">x</a>'));
+  const first = stop(data, cwd);
+  assert.equal(first.json.decision, 'block');
+  assert.match(first.json.reason, /floor\/token-color/);
+  assert.doesNotMatch(first.json.reason, /redesign\/dropped/);
+  assert.deepEqual(Object.keys(beforeMap(data)).sort(), [a, b].sort());
+  edit(data, cwd, a, comp('A', GOODSTYLE));
+  const second = stop(data, cwd);
+  assert.equal(second.json.decision, undefined);
+  assert.deepEqual(beforeMap(data), {});
+});
+
+test('a real drop from B in the second turn is still caught', () => {
+  const { data, cwd } = setup();
+  const a = write(cwd, 'src/A.tsx', comp('A', '<a href="/x">x</a>'));
+  const b = write(cwd, 'src/B.tsx', comp('B', '<a href="/b">b</a>'));
+  edit(data, cwd, a, comp('A', BADSTYLE));
+  edit(data, cwd, b, comp('B', '<a href="/b">b</a><a href="/x">x</a>'));
+  assert.equal(stop(data, cwd).json.decision, 'block');
+  edit(data, cwd, a, comp('A', GOODSTYLE));
+  edit(data, cwd, b, comp('B', '<a href="/x">x</a>'));
+  const second = stop(data, cwd);
+  assert.equal(second.json.decision, 'block');
+  assert.match(second.json.reason, /src\/B\.tsx:\d+ redesign\/dropped \(reflex\): the link "\/b" is gone/);
+});
+
+const handler = (expr) => `export const P = () => (<button onClick={${expr}}>x</button>);\n`;
+function swap(prev, next) {
+  const { data, cwd } = setup();
+  const file = write(cwd, 'src/P.tsx', prev);
+  edit(data, cwd, file, next);
+  return stop(data, cwd).json;
+}
+
+test('handler keys: a bare name, an inline call and a reformat of it are the same handler', () => {
+  for (const [from, to] of [
+    ['handleSave', '() => handleSave(id)'],
+    ['() => handleSave(id)', 'handleSave'],
+    ['() => { handleSave(id); }', '(e) => handleSave(e.id, 1)'],
+    ['handleSave', 'handleSave.bind(null, id)'],
+    ['handleSave', 'useCallback(() => handleSave(id), [id])'],
+    ['ok ? handleSave : other', 'handleSave'],
+    ['() => {}', '() => { noop(); }'],
+  ]) {
+    assert.equal(swap(handler(from), handler(to)).decision, undefined, `${from} -> ${to}`);
+  }
+  const dropped = swap(handler('handleSave'), handler('() => handleOther()'));
+  assert.equal(dropped.decision, 'block');
+  assert.match(dropped.reason, /the handler onClick=handleSave is gone/);
+  assert.equal(swap(handler('handleSave'), handler('null')).decision, 'block');
+});
+
+test('link keys: a template matches by its static parts, dynamic links by count', () => {
+  const link = (target) => `export const L = () => (<div>${target}</div>);\n`;
+  assert.equal(swap(link('{items.map((i) => <a href={`/p/${i.id}/edit`}>e</a>)}'), link('{items.map((p) => <a href={`/p/${p.slug}/edit`}>e</a>)}')).decision, undefined);
+  const gone = swap(link('{items.map((i) => <a href={`/p/${i.id}/edit`}>e</a>)}'), link('{items.map((i) => <a href={`/p/${i.id}/view`}>e</a>)}'));
+  assert.equal(gone.decision, 'block');
+  assert.match(gone.reason, /the link "`\/p\/\$\{i\.id\}\/edit`" is gone/);
+  assert.equal(swap(link('<a href={url}>a</a>'), link('<a href={other.url}>a</a>')).decision, undefined);
+  const fewer = swap(link('<a href={u1}>a</a><a href={u2}>b</a>'), link('<a href={v}>a</a>'));
+  assert.equal(fewer.decision, 'block');
+  assert.match(fewer.reason, /the link "u2" is gone/);
+});
+
+test('field keys: a changed placeholder or an added name is not a drop; deleting the field is', () => {
+  const form = (field) => `export const F = () => (<form><label>L ${field}</label></form>);\n`;
+  assert.equal(swap(form('<input placeholder="Email" />'), form('<input placeholder="Correo" />')).decision, undefined);
+  assert.equal(swap(form('<input placeholder="Email" />'), form('<input name="email" placeholder="Email" />')).decision, undefined);
+  const gone = swap(form('<input placeholder="Email" /><select name="s" aria-label="s" />'), form('<select name="s" aria-label="s" />'));
+  assert.equal(gone.decision, 'block');
+  assert.match(gone.reason, /the field input "Email" is gone/);
+});
+
+test('problems of the guard and of the checker are listed when the gate blocks', () => {
+  const { data, cwd } = setup();
+  const a = write(cwd, 'src/A.tsx', 'export const = <div>;\n');
+  edit(data, cwd, a, comp('A', GOODSTYLE));
+  const b = join(cwd, 'src/B.tsx');
+  edit(data, cwd, b, comp('B', BADSTYLE));
+  const { json } = stop(data, cwd);
+  assert.equal(json.decision, 'block');
+  assert.match(json.reason, /floor\/token-color/);
+  assert.match(json.reason, /Not checked, not blocking: .*src\/A\.tsx: the copy kept before the edit does not parse/);
+});
