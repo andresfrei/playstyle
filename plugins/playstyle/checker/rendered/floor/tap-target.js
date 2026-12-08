@@ -1,13 +1,13 @@
 // floor/tap-target: touch targets at least 44 px, hit area included.
-// Applies at the phone width only: the smallest width of the run (390 by default).
+// Applies at phone widths only: 480 px or less (390 by default).
 // Links inside a line
 // of text are exempt. A checkbox or radio counts with its label. A target whose box is
 // smaller than 44 px still passes when probing the points 22 px from its centre
 // reaches it (padding, or a ::before or ::after that grows the hit area).
 export const id = 'floor/tap-target';
 
-export function appliesAt({ width, widths }) {
-  return width === Math.min(...widths);
+export function appliesAt({ width }) {
+  return width <= 480;
 }
 
 export async function check(page) {

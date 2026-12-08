@@ -6,6 +6,12 @@
 // background) counts as a ring. The focus is followed into open shadow roots.
 // A ring that fades in is a finding too, judged only on the transitions that the
 // focus really started on the property that changed: more than 200 ms is too slow.
+// The transitions are not waited for: they are read, then finished at once, so a page
+// with many transitions costs no time and the focused look is always the final one.
+// The next two siblings are looked at too (a custom control whose input draws nothing
+// and whose sibling draws the ring). A focused element that is visually hidden (a
+// screen-reader-only input, opacity 0, clipped) is skipped: where its ring is drawn
+// cannot be told, so it is not a finding.
 // Only elements the Tab key reaches are checked. A ring drawn in some other way, such
 // as a sibling that a script moves, cannot be told apart from no ring, so it is a miss
 // of this check, not a finding.
@@ -38,7 +44,20 @@ export async function check(page) {
       };
       let a = ps.parentOf(el);
       for (let n = 1; n <= 3 && a; n++, a = ps.parentOf(a)) parts[`ancestor${n}`] = group(getComputedStyle(a), false);
+      let sibling = el.nextElementSibling;
+      for (let n = 1; n <= 2 && sibling; n++, sibling = sibling.nextElementSibling) {
+        parts[`sibling${n}`] = group(getComputedStyle(sibling), false);
+      }
       return parts;
+    };
+    ps.isHiddenVisually = (el) => {
+      const cs = getComputedStyle(el);
+      return (
+        ps.isSrOnly(el) ||
+        ps.opacityOf(el) < 0.05 ||
+        (cs.clip.startsWith('rect(') && cs.position === 'absolute') ||
+        /inset\((50|100)%/.test(cs.clipPath)
+      );
     };
   });
 
@@ -51,6 +70,8 @@ export async function check(page) {
     const targets = new Map([[el, 'own']]);
     let a = ps.parentOf(el);
     for (let n = 1; n <= 3 && a; n++, a = ps.parentOf(a)) targets.set(a, `ancestor${n}`);
+    let sibling = el.nextElementSibling;
+    for (let n = 1; n <= 2 && sibling; n++, sibling = sibling.nextElementSibling) targets.set(sibling, `sibling${n}`);
     const groupOf = (property) =>
       property.startsWith('outline')
         ? 'outline'
@@ -70,11 +91,14 @@ export async function check(page) {
         seconds: x.effect.getComputedTiming().endTime / 1000,
       };
     });
-    await Promise.race([
-      Promise.all(running.map((x) => x.finished.catch(() => {}))),
-      new Promise((done) => setTimeout(done, 1500)),
-    ]);
-    ps.focused.set(el, { signature: ps.ringSignature(el), fades });
+    for (const x of running) {
+      try {
+        x.finish();
+      } catch {
+        // an animation that cannot finish is left as it is
+      }
+    }
+    ps.focused.set(el, { signature: ps.ringSignature(el), fades, hidden: ps.isHiddenVisually(el) });
     return 'next';
   });
 
@@ -82,11 +106,12 @@ export async function check(page) {
     const ps = window.__playstyle;
     const style = document.createElement('style');
     style.dataset.playstyle = 'no-motion';
-    style.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+    style.textContent = '*, *::before, *::after { transition: none !important; }';
     document.head.append(style);
     document.activeElement?.blur();
     const found = [];
-    for (const [el, { signature, fades }] of ps.focused) {
+    for (const [el, { signature, fades, hidden }] of ps.focused) {
+      if (hidden) continue;
       const rest = ps.ringSignature(el);
       const changed = [];
       for (const part of Object.keys(signature)) {
@@ -97,7 +122,7 @@ export async function check(page) {
       if (changed.length === 0) {
         found.push({
           selector: ps.selectorOf(el),
-          message: 'No visible focus ring: the element, its ::before and ::after and its ancestors look the same when focused',
+          message: 'No visible focus ring: the element, its ::before and ::after, its ancestors and its next siblings look the same when focused',
         });
         continue;
       }

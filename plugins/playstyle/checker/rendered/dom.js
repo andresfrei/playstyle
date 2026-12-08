@@ -126,10 +126,23 @@ export function installHelpers() {
     const dark =
       /\bdark\b/.test(scheme) &&
       (!/\blight\b/.test(scheme) || matchMedia('(prefers-color-scheme: dark)').matches);
-    return dark ? [18, 18, 18] : [255, 255, 255];
+    const base = dark ? [18, 18, 18] : [255, 255, 255];
+    // The canvas takes the background of <html>, or of <body> when <html> has none.
+    const html = ps.parseColor(getComputedStyle(document.documentElement).backgroundColor);
+    const body = ps.parseColor(getComputedStyle(document.body).backgroundColor);
+    const source = html[3] > 0 ? html : body[3] > 0 ? body : null;
+    return source ? ps.blend(source, base, source[3]) : base;
   };
 
   const MEDIA = /^(img|video|canvas|iframe|picture|svg|object|embed)$/;
+
+  // A ::before or ::after with a background paints somewhere we cannot measure.
+  const paintsPseudo = (e) =>
+    ['::before', '::after'].some((pseudo) => {
+      const cs = getComputedStyle(e, pseudo);
+      if (cs.content === 'none' || cs.content === 'normal') return false;
+      return cs.backgroundImage !== 'none' || ps.parseColor(cs.backgroundColor)[3] > 0;
+    });
 
   // The colour painted behind the point (x, y) of an element, read from what the
   // browser stacks at that point. Returns null (unknown) when an image, video, canvas,
@@ -146,12 +159,14 @@ export function installHelpers() {
       const front = stack[k];
       if (host.contains(front)) continue;
       const cs = getComputedStyle(front);
+      if (paintsPseudo(front)) return null;
       if (MEDIA.test(front.localName) || cs.backgroundImage !== 'none') return null;
       if (ps.parseColor(cs.backgroundColor)[3] > 0) return null;
     }
     const layers = [];
     for (const e of stack.slice(includeSelf ? at : at + 1)) {
       const cs = getComputedStyle(e);
+      if (paintsPseudo(e)) return null;
       if ((e !== host && MEDIA.test(e.localName)) || cs.backgroundImage !== 'none') return null;
       if (cs.mixBlendMode !== 'normal') return null;
       const c = ps.parseColor(cs.backgroundColor);

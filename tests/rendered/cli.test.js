@@ -123,3 +123,15 @@ test('a missing dependency gives a JSON error and exit 2, never exit 1', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a page with 120 links that have `transition: all .3s` ends well within the budget, not with exit 2', () => {
+  const links = pathToFileURL(
+    resolve(dirname(fileURLToPath(import.meta.url)), '../fixtures/rendered/cli/many-links.html'),
+  ).href;
+  const started = Date.now();
+  const result = cli('--widths', '390,1440', links);
+  assert.notEqual(result.status, 2, result.stderr + result.stdout.slice(0, 500));
+  assert.ok([0, 1].includes(result.status));
+  assert.deepEqual(JSON.parse(result.stdout).errors, []);
+  assert.ok(Date.now() - started < 15000, `took ${Date.now() - started} ms`);
+});

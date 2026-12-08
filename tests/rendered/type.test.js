@@ -90,3 +90,15 @@ test('floor/contrast fails a faint icon-only button, a faint field edge and a fa
 test('floor/min-text-size does not check text inside an svg', async () => {
   assert.deepEqual(await run(browser, 'floor/min-text-size', 'pass-svg', { widths: ALL }), []);
 });
+
+test('floor/contrast skips text over a ::before that paints a background', async () => {
+  assert.deepEqual(await run(browser, 'floor/contrast', 'pass-pseudo', { widths: ALL }), []);
+});
+
+test('floor/contrast takes the canvas colour from body when html has no background', async () => {
+  assert.deepEqual(await run(browser, 'floor/contrast', 'pass-body-canvas', { widths: ALL }), []);
+});
+
+test('floor/contrast treats a transparent border as no edge', async () => {
+  assert.deepEqual(await run(browser, 'floor/contrast', 'pass-transparent-border', { widths: ALL }), []);
+});

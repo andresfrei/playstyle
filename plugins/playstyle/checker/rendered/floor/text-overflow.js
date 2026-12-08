@@ -9,7 +9,8 @@
 //  - sideways: a single line of text, clipped by its own block (the nearest block around
 //    the text). A card or slider that clips from further up is not looked at.
 //  - downwards or upwards: text clipped by a box that has no max-height, no mask and no
-//    "show more" control beside it. A max-height box is a clamp that opens.
+//    "show more" control beside it. A max-height box is a clamp that opens. The line
+//    boxes count, not the font's box: a tight line-height is allowed its overhang.
 // Never flagged: text-overflow ellipsis and line clamps, collapsed boxes (under 2 px),
 // carousels and scrollers (a role or aria-roledescription of carousel or slide, a
 // listbox, a menu or a tablist, scroll-snap).
@@ -76,8 +77,14 @@ export async function check(page) {
         if (!showing) continue;
         const left = clipsX && t.left < b.left - 2;
         const right = clipsX && t.right > b.right + 2;
-        const top = clipsY && t.top < b.top - 2;
-        const bottom = clipsY && t.bottom > b.bottom + 2;
+        // The box of the text is the font's (about 1.2 times its size); the box of the
+        // line is the line-height. When the line is tighter than the font, the text box
+        // sticks out of a container that fits the lines exactly, and nothing is cut.
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+        const slack = Math.max(2, ((size * 1.2 - (Number.isNaN(lineHeight) ? size * 1.2 : lineHeight)) / 2) + 1);
+        const top = clipsY && t.top < b.top - slack;
+        const bottom = clipsY && t.bottom > b.bottom + slack;
         const sideways = (left || right) && rects.length === 1 && p === block;
         const vertical =
           (top || bottom) &&

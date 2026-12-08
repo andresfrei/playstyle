@@ -34,12 +34,11 @@ test('floor/tap-target fails targets under 44 px', async () => {
   assert.deepEqual(selectors(findings), ['#tiny', '#short']);
 });
 
-test('floor/tap-target applies at the phone width only: the smallest width of the run', async () => {
+test('floor/tap-target applies at phone widths only: 480 px or less', async () => {
   const both = await run(browser, 'floor/tap-target', 'fail', { widths: [390, 1440] });
   assert.deepEqual(selectors(both), ['#tiny', '#short']);
   assert.ok(both.every((f) => f.width === 390));
-  const wide = await run(browser, 'floor/tap-target', 'fail', { widths: [820, 1440] });
-  assert.ok(wide.length > 0 && wide.every((f) => f.width === 820));
+  assert.deepEqual(await run(browser, 'floor/tap-target', 'fail', { widths: [820, 1440] }), []);
 });
 
 test('floor/text-overflow passes an ellipsis, a scroll box, a collapsed panel and a clear overlay', async () => {
@@ -86,4 +85,12 @@ test('floor/text-overflow fails wrapped text cut off at the bottom of a box with
 
 test('floor/visible-at-rest passes content shown on hover or focus, a select at opacity 0 and cross-fade slides', async () => {
   assert.deepEqual(await run(browser, 'floor/visible-at-rest', 'pass-reveal', { widths: ALL }), []);
+});
+
+test('floor/text-overflow allows the overhang of a tight line-height', async () => {
+  assert.deepEqual(await run(browser, 'floor/text-overflow', 'pass-tight-line', { widths: ALL }), []);
+});
+
+test('floor/visible-at-rest passes a slide moved off inside a clipping carousel track', async () => {
+  assert.deepEqual(await run(browser, 'floor/visible-at-rest', 'pass-track', { widths: ALL }), []);
 });

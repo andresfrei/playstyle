@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/contrast pass-pseudo</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<div class="hero" style="position:relative;padding:16px">
+  <p style="position:relative;color:#fff;margin:0">White text over a dark pseudo-element</p>
+</div>
+<style>.hero::before{content:"";position:absolute;inset:0;background:#000}</style>
+</body>
+</html>

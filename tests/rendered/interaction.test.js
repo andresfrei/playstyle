@@ -62,3 +62,7 @@ test('floor/focus-visible ignores a slow transition on a property that did not c
 test('floor/no-load-errors does not report an svg image', async () => {
   assert.deepEqual(await run(browser, 'floor/no-load-errors', 'pass-svg', { widths: ALL }), []);
 });
+
+test('floor/focus-visible looks at the next siblings and skips a hidden input', async () => {
+  assert.deepEqual(await run(browser, 'floor/focus-visible', 'pass-siblings', { widths: ALL }), []);
+});

@@ -24,9 +24,11 @@ export async function check(page) {
   const findings = await page.evaluate(() => {
     const ps = window.__playstyle;
     const style = document.createElement('style');
+    // Animations are left alone: switching them off and on again would restart them,
+    // and the rules that run after this one would see the first keyframe.
     style.dataset.playstyle = 'contrast';
     style.textContent =
-      '*, *::before, *::after { pointer-events: auto !important; transition: none !important; animation: none !important; }';
+      '*, *::before, *::after { pointer-events: auto !important; transition: none !important; }';
     document.head.append(style);
     ps.rings = new Map();
 
@@ -115,15 +117,21 @@ export async function check(page) {
       const box = field.getBoundingClientRect();
       const around = ps.backgroundBehind(field, box.left + box.width / 2, box.top + box.height / 2, false);
       if (!around) continue;
+      // A side with no style, no width or a fully transparent colour is not an edge.
       const sides = ['Top', 'Right', 'Bottom', 'Left'].filter((s) => {
         const style2 = cs[`border${s}Style`];
-        return style2 !== 'none' && style2 !== 'hidden' && parseFloat(cs[`border${s}Width`]) > 0;
+        return (
+          style2 !== 'none' &&
+          style2 !== 'hidden' &&
+          parseFloat(cs[`border${s}Width`]) > 0 &&
+          ps.parseColor(cs[`border${s}Color`])[3] > 0
+        );
       });
       if (sides.length === 0) continue; // a wrapper may draw the edge
       const edge = Math.max(
         ...sides.map((s) => {
           const c = ps.parseColor(cs[`border${s}Color`]);
-          return c[3] === 0 ? 1 : ps.contrast(ps.blend(c, around, c[3]), around);
+          return ps.contrast(ps.blend(c, around, c[3]), around);
         }),
       );
       const fillColor = ps.parseColor(cs.backgroundColor);
