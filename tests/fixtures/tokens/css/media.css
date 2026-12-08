@@ -1,0 +1,16 @@
+:root {
+  --ground: #f4efe3;
+  --dark: #26292d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #15181b;
+  }
+}
+
+@media (min-width: 900px) {
+  :root {
+    --space-wide: 32px;
+  }
+}

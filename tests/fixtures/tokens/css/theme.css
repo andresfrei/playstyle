@@ -1,0 +1,40 @@
+/* A small design system: light is the default, dark is a theme selector. */
+:root {
+  /* Page background. */
+  --surface-100: #FBF7F1;
+  --ink: #2b2118; /* Text on surface-100. */
+  --brand: rgb(23 128 58);
+  --link: var(--brand);
+  --accent: oklch(0.85 0.17 95);
+
+  --space-4: 16px;
+  --space-card: var(--space-4);
+  --radius-md: 8px;
+  --shadow-card: 0 1px 4px var(--ink);
+
+  --font-sans: "Acme Sans", system-ui, sans-serif;
+  --font-size-body: 15px;
+  --line-height-body: 22px;
+  --font-weight-body: 400;
+
+  --space-wide: calc(var(--space-4) * 2);
+  --brand-soft: color-mix(in srgb, var(--brand) 20%, white);
+  --warning: red;
+  --overlay: transparent;
+  --ink: #000000;
+  --radius\.lg: 12px;
+  --surface\/200: #f0e9de;
+  --missing-alias: var(--not-defined);
+}
+
+[data-theme="dark"],
+.dark {
+  --surface-100: #1d1a17;
+  --ink: #f3ece3;
+  --brand: #6fc07f;
+}
+
+.card {
+  --card-border: #ccc;
+  border: 1px solid var(--card-border);
+}

@@ -8,5 +8,9 @@
   },
   "scripts": {
     "test": "node --test"
+  },
+  "dependencies": {
+    "@babel/parser": "8.1.5",
+    "postcss": "8.5.34"
   }
 }
