@@ -1,6 +1,6 @@
 # Spec: playstyle
 
-Status: accepted (playstyle-13). Next unit: 5, `sync`.
+Status: accepted (playstyle-13). Next unit: 8, the gate.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -73,7 +73,7 @@ Each unit has its own branch and pull request (playstyle-11).
 | 2 | Rule set: the Floor, Reflex and Finish rules for apps as data, with a schema. | A test validates every rule against the schema; each rule names its source in `CREDITS.md`. | Done |
 | 3 | `init`: writes or extends playbook's `design.md` with the audience and screen modes. | On a copy of puntoverde it extends `design.md` and keeps every line already there. | Done |
 | 4 | Token reader: extracts tokens from CSS custom properties and React Native theme objects into the Design System `tokens.json` shape. | Fixtures for CSS and RN pass. On puntoverde it reads every colour that `design.md` lists and the code defines as a token; the others are reported as missing (playstyle-16). | Done |
-| 5 | `sync`: publishes or updates the Design System artifact from the token reader, keeping page notes and listing removed tokens. | puntoverde's artifact is published; a second run changes nothing. | Pending |
+| 5 | `sync`: publishes or updates the Design System artifact from the token reader, keeping page notes and listing removed tokens. | puntoverde's artifact is published; a second run changes nothing. | Done |
 | 6 | Static checker: runs the static rules with @babel/parser and postcss and reports JSON, with exit codes. | Each static rule has a passing and a failing fixture. It runs on puntoverde's `apps/mobile`. | Done |
 | 7 | Rendered checker: runs the rendered rules in Playwright at phone, tablet and desktop widths. | Each rendered rule has a passing and a failing fixture. It runs on puntoverde's `apps/panel`. | Done |
 | 8 | Gate: a `Stop` hook over the screens changed in the turn, with Reflex waivers recorded and a static-only fallback. | A Floor violation blocks the end of a turn and a fix lets it pass, on both apps of puntoverde. | Pending |
