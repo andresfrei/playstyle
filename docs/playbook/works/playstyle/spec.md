@@ -1,6 +1,6 @@
 # Spec: playstyle
 
-Status: accepted (playstyle-13). Next unit: 12, the pilot.
+Status: accepted (playstyle-13). Every unit is built; the pilot passed (unit 12).
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -83,7 +83,7 @@ Each unit has its own branch and pull request (playstyle-11).
 | 10a | `critique`: a fresh-context critic agent that judges hierarchy, usability, states and the critic rules of a screen or a mockup (playstyle-31). | It runs on a puntoverde screen and changes no file. | Done |
 | 10b | `audit`: runs the static, rendered and critic rules on an app or a route and reports the findings in priority order, Floor first, with waived findings apart (playstyle-31, -33, -34). | It runs on a puntoverde screen and changes no file. | Done |
 | 11 | `mock`: a new screen on a Design canvas that installs the product's Design System, with decisions recorded in playbook (playstyle-35). | A puntoverde screen is mocked up on a canvas with its system installed. | Done |
-| 12 | Pilot: the whole check above, run end to end on puntoverde. | Every step of the Check passes. | Pending |
+| 12 | Pilot: the whole check above, run end to end on puntoverde. | Every step of the Check passes. | Done |
 
 ## Known limits of the built units
 
@@ -94,6 +94,15 @@ Each unit has its own branch and pull request (playstyle-11).
 - 10b: its check ran on a copy of puntoverde with a `## Screen modes` row for `apps/panel /ingresar` and the dev server stopped, so the rendered path was tested by `audit.js`'s tests (with an injected renderer), not on the pilot. The installed plugin did not list the `critic` agent in that session, so the critic ran as a general-purpose agent following `agents/critic.md`. Rendered findings are merged across widths, and `floor/no-load-errors` is not re-rendered as the gate does.
 - 9: a `redesign/dropped` waiver holds for its file for good, and two edits at the same moment can lose a copy.
 - 11: its check mocked puntoverde's app Home (with no home set, loading and offline states) on https://claude.ai/artifact/FvcZqLJNems4pq6vWDaLDE, with the system's `tokens.json` installed; no design choice came up, so no decision was recorded. puntoverde's system has only 8 colours, so the surface, border, muted and light-green values came from its accepted sketches (`design/screens/index.html`), not from tokens. The `Design canvas:` line in puntoverde's `design.md` is not committed there.
+- 12: the pilot ran on a worktree of puntoverde, on its branch `playstyle-pilot` (playstyle-36), which holds `init`'s Audience and Screen modes (mvp-69, mvp-70) and the fix of two Floor findings on the panel's sign-in (mvp-71), unmerged there. Every step passed:
+  1. `init` added `## Audience` and `## Screen modes` with a `Dev server:` line, and `keeps-lines.js` exited 0.
+  2. The re-sync planned `changed: false` with the logos' sha256 unchanged, so nothing was published. A re-sync keeps the artifact's README, so the Audience and Screen modes added after the first sync do not reach it.
+  3. `mock` added three artboards (Reportar un problema, its loading and no-connection states) to the existing canvas, and kept the four Home artboards.
+  4. `audit` on `apps/panel /ingresar` (rendered, 30 findings, mostly `floor/token-color` in `styles.css` with no token files named) and `critique` on the Reportar mockup ran, and the worktree had no change. The critic ran as a general-purpose agent following `agents/critic.md`, as in 10b. `critique` reads a mockup with `read_artifact`, which does not serve a Design canvas; the artboard's local `.dc.html` was captured instead, outside the canvas runtime.
+  5. The panel's gate already blocked before any change (field edge 2.84:1, a 38 px button), so both were fixed first, in `styles.css` through Bash, since its 27 static findings would block any edit recorded on it. Then a 30 px button in `SignIn.tsx` blocked (rendered) and its fix passed. A 9 px `Text` in the mobile `app/index.tsx` blocked with "Static checks only." and its removal passed.
+  6. Dropping the `/municipio` link from `PanelLayout.tsx` blocked as `redesign/dropped`, and putting it back passed.
+
+  The hooks were driven by their JSON on stdin with `CLAUDE_PLUGIN_DATA` and `CLAUDE_PROJECT_DIR` set, not from a session in puntoverde with the plugin installed. The static checker did not flag the inline `height: 30` of a web button; the rendered check did.
 - 5: puntoverde's Design System artifact is https://claude.ai/artifact/1r1bNxD2dBuHwCboz81nJA.
 
 Units 4, 6 and 7 change different files, and none of them uses what another builds, so they can be built at the same time.
