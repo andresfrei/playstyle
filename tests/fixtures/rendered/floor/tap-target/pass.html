@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/tap-target pass</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<button style="min-width:44px;min-height:44px">OK</button>
+<p><a href="#top" style="display:inline-block;padding:12px 16px">Padded link</a></p>
+<label style="display:inline-block;padding:12px"><input type="checkbox"> Remember me</label>
+<p>A sentence with an <a href="#top">inline link</a> inside it is exempt.</p>
+<p><a href="#top" class="icon" aria-label="Close">x</a></p>
+<style>
+.icon{position:relative;display:inline-block;width:24px;height:24px;margin:12px}
+.icon::after{content:"";position:absolute;inset:-10px}
+</style>
+</body>
+</html>

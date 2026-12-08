@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/focus-visible pass</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<button>Default ring</button>
+<a href="#top" class="ring">Custom outline</a>
+<input type="text" aria-label="Name" class="shadow">
+<style>
+.ring:focus-visible{outline:2px solid #0645ad;outline-offset:2px}
+.shadow:focus-visible{outline:none;box-shadow:0 0 0 3px #36c}
+</style>
+</body>
+</html>

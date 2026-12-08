@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/no-load-errors fail</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<img id="missing" alt="" src="missing-picture.png" width="20" height="20">
+<script>throw new Error('boom on load');</script>
+<script src="missing-script.js"></script>
+<p>Errors here.</p>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/text-overflow fail</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<div id="clipped" style="width:80px;height:24px;overflow:hidden;white-space:nowrap">A long label that is cut off by its box</div>
+<div style="position:relative;margin-top:24px"><p id="covered">Text hidden under a white box.</p><div style="position:absolute;inset:0;background:#fff"></div></div>
+</body>
+</html>

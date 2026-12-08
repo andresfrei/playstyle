@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/focus-visible fail</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<button id="bare">No ring at all</button>
+<a href="#top" id="fade">Ring that fades in</a>
+<style>
+#bare{outline:none}
+#fade{display:inline-block;transition:box-shadow .5s;outline:none}
+#fade:focus-visible{box-shadow:0 0 0 3px #36c}
+</style>
+</body>
+</html>

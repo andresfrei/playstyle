@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/contrast pass</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<p>Plain dark text on white.</p>
+<p style="color:#767676">Gray text that just reaches 4.5:1.</p>
+<h1 style="color:#949494;font-size:28px">Large text at 3:1</h1>
+<div style="background:#1a1a1a"><p style="color:#eee">Light text on dark.</p></div>
+<p style="color:#bbb" aria-disabled="true">Disabled text is exempt.</p>
+<div style="background:linear-gradient(#333,#000)"><p style="color:#fff">Over a gradient is skipped.</p></div>
+</body>
+</html>

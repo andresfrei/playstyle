@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/text-overflow pass</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<div style="width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">A long label that ends in an ellipsis on purpose</div>
+<div style="width:120px;height:40px;overflow:auto">A scroll box with more text than fits in its box, which a person can scroll.</div>
+<div style="height:0;overflow:hidden" aria-hidden="true">Collapsed panel</div>
+<div style="position:relative"><p>Text with an empty overlay above it.</p><div style="position:absolute;inset:0"></div></div>
+</body>
+</html>
