@@ -78,7 +78,11 @@ export function readCss(text, file) {
   function handleRule(rule, scheme) {
     const props = rule.nodes.filter((n) => n.type === 'decl' && n.prop.startsWith('--'));
     if (props.length === 0) return;
-    const themes = [...new Set(rule.selectors.map((s) => themeOfSelector(s, scheme)?.id).filter(Boolean))];
+    let themes = [...new Set(rule.selectors.map((s) => themeOfSelector(s, scheme)?.id).filter(Boolean))];
+    // A rule that lists `:root` next to one explicit theme selector says what `:root` is:
+    // that theme. (`:root, [data-theme="light"] { ... }` is light, not a default to relabel.)
+    const explicit = themes.filter((id) => id !== 'default');
+    if (themes.includes('default') && explicit.length === 1) themes = explicit;
     for (const decl of props) {
       const location = `${file}:${decl.source.start.line}`;
       const name = decl.prop.slice(2).replace(/\\/g, '');

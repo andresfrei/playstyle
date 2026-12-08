@@ -245,3 +245,22 @@ test('a CSS file that fails to parse in a folder read is listed and the read goe
   assert.match(skipped[0].reason, /could not be parsed/);
   assert.throws(() => readTokens([join(dir, 'bad.css')]), /bad\.css/);
 });
+
+test('a rule that lists :root and [data-theme="light"] is light only, with no dark theme', () => {
+  const { tokens, skipped } = read('base.css');
+  assert.deepEqual(tokens.color.themes.map((t) => t.id), ['light']);
+  assert.equal(color(tokens, 'bg').value, '#ffffff');
+  assert.equal(skipped.length, 0);
+});
+
+test('that rule in one file and a dark block in another gives light and dark', () => {
+  const { tokens, skipped } = read('base.css', 'theme-dark.css');
+  assert.deepEqual(color(tokens, 'bg').value, { light: '#ffffff', dark: '#111111' });
+  assert.equal(skipped.length, 0);
+});
+
+test('that rule and the dark block in the same file give the same result, with no ambiguity note', () => {
+  const { tokens, skipped } = read('root-with-light.css');
+  assert.deepEqual(color(tokens, 'bg').value, { light: '#ffffff', dark: '#111111' });
+  assert.equal(skipped.length, 0);
+});
