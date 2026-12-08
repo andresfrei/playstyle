@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/text-overflow pass-inline</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<p style="width:200px"><a href="#top">Note</a> <em>a long wrapping phrase that runs onto several lines of this narrow paragraph</em></p>
+<article class="card" style="position:relative;border:1px solid #ccc;padding:16px;margin-top:16px">
+  <h3 style="margin:0">Card title</h3>
+  <p>A summary of the card, which sits under the stretched link.</p>
+  <a href="#top" class="stretched">Read the article</a>
+</article>
+<style>.stretched::after{content:"";position:absolute;inset:0}</style>
+</body>
+</html>

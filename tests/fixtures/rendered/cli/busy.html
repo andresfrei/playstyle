@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cli busy</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<p>This page stops answering after it loads.</p>
+<script>addEventListener('load', () => setTimeout(() => { for (;;); }, 50));</script>
+</body>
+</html>

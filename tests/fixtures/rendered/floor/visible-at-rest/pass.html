@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/visible-at-rest pass</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<section class="fade"><h2>Fades in and ends visible</h2><p>This content shows after a short animation.</p></section>
+<div role="tooltip" style="opacity:0">Tooltip that waits for a hover</div>
+<div aria-hidden="true" style="opacity:0">Decoration</div>
+<div style="position:fixed;left:0;top:0;transform:translateX(-100%)">Off-canvas drawer</div>
+<style>.fade{animation:fade .2s forwards}@keyframes fade{from{opacity:0}to{opacity:1}}</style>
+</body>
+</html>

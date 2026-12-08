@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/focus-visible pass-siblings</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<p><input type="checkbox" class="vis" aria-label="Visible"><span class="mark"></span></p>
+<label><input type="checkbox" class="sr"><span class="box"></span> Custom checkbox</label>
+<style>
+.vis{outline:none}
+.vis:focus-visible + .mark{box-shadow:0 0 0 3px #36c}
+.mark{display:inline-block;width:20px;height:20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);outline:none}
+.box{display:inline-block;width:20px;height:20px;border:2px solid #333}
+</style>
+</body>
+</html>

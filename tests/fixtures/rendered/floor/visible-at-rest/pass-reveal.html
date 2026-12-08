@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/visible-at-rest pass-reveal</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<div class="row"><span>Row one</span> <button class="actions">Edit</button></div>
+<div class="card" style="margin-top:16px"><a href="#top">Card link</a> <span class="hint">Shown when focus is inside the card</span></div>
+<div style="position:relative;margin-top:16px;display:inline-block;border:1px solid #767676;padding:8px 24px">
+  <span>Choose one</span>
+  <select aria-label="Choice" style="position:absolute;inset:0;width:100%;height:100%;opacity:0"><option>One</option><option>Two</option></select>
+</div>
+<div class="stack" style="position:relative;height:40px;margin-top:16px">
+  <div style="position:absolute;inset:0">Slide one is showing</div>
+  <div style="position:absolute;inset:0;opacity:0">Slide two waits for its turn</div>
+</div>
+<div aria-hidden="true" style="opacity:0">Inactive slide</div>
+<style>
+.actions{opacity:0;transition:opacity .2s}
+.hint{opacity:0}
+.row:hover .actions{opacity:1}
+.card:focus-within .hint{opacity:1}
+</style>
+</body>
+</html>

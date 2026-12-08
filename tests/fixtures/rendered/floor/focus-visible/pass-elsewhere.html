@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/focus-visible pass-elsewhere</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<label class="field" style="display:block;padding:8px;border-radius:6px"><span>Name</span> <input type="text" style="outline:none"></label>
+<p><a href="#top" class="pseudo" style="position:relative;display:inline-block;outline:none;padding:8px">Pseudo ring</a></p>
+<x-button></x-button>
+<style>
+.field:focus-within{box-shadow:0 0 0 3px #36c}
+.pseudo:focus-visible::after{content:"";position:absolute;inset:-4px;border:2px solid #36c;border-radius:6px}
+</style>
+<script>
+customElements.define('x-button', class extends HTMLElement {
+  constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<button>Inside a shadow root</button>'; }
+});
+</script>
+</body>
+</html>

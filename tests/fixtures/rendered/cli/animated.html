@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cli animated</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<h1>Orders</h1>
+<div class="mask"><span>Rises into its mask</span></div>
+<p>Review the orders that came in today.</p>
+<style>
+body{overflow-x:hidden}
+h1{margin:0 0 16px;animation:slide .6s ease-out forwards}
+@keyframes slide{from{transform:translateX(-120vw)}to{transform:none}}
+.mask{height:1.5em;overflow:hidden}
+.mask span{display:inline-block;animation:rise .6s ease-out forwards}
+@keyframes rise{from{transform:translateY(60%)}to{transform:none}}
+</style>
+</body>
+</html>
