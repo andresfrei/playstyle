@@ -1,12 +1,12 @@
 // floor/no-layout-transition: no `transition: all`; never animate width, height, top or left.
 // CSS and inline styles: transition / transition-property naming all or a layout property, and
-// layout properties inside @keyframes. Native and framer-motion: a with* animation helper (or any
-// value inside useAnimatedStyle) on a layout key, and layout keys in the animate, initial, exit and
+// layout properties inside @keyframes. Native and framer-motion: a with* animation helper on a
+// layout key, a layout key in the style useAnimatedStyle returns whose value depends on a shared value, and layout keys in the animate, initial, exit and
 // while* props of motion.* elements. Animated.Value bindings and LayoutAnimation are not followed,
 // because the file does not say which style property an Animated.Value drives.
 import { parseValue, splitCommas } from './lib/value.js';
 import { toSeconds } from './lib/units.js';
-import { walk, loc, keyName, calleePath, objectEntries } from './lib/ast.js';
+import { walk, loc, keyName, calleePath, objectEntries, unwrap } from './lib/ast.js';
 
 export const id = 'floor/no-layout-transition';
 
@@ -39,6 +39,36 @@ function transitionProblem(d) {
   return null;
 }
 
+// The object expressions a function returns (its expression body, or its return statements,
+// not counting nested functions).
+function returnedObjects(fn) {
+  const found = [];
+  const take = (node) => {
+    const n = unwrap(node);
+    if (n && n.type === 'ObjectExpression') found.push(n);
+  };
+  if (fn.body.type !== 'BlockStatement') {
+    take(fn.body);
+    return found;
+  }
+  walk(fn.body, (node) => {
+    if (node !== fn.body && /Function/.test(node.type)) return false;
+    if (node.type === 'ReturnStatement' && node.argument) take(node.argument);
+    return undefined;
+  });
+  return found;
+}
+
+function dependsOnShared(node) {
+  let found = false;
+  walk(node, (n) => {
+    if (n.type === 'MemberExpression' && !n.computed && n.property.name === 'value') found = true;
+    if (n.type === 'CallExpression' && WITH.has(calleePath(n))) found = true;
+    return undefined;
+  });
+  return found;
+}
+
 export function check({ model, report }) {
   for (const block of model.blocks) {
     for (const d of block.decls) {
@@ -60,16 +90,22 @@ export function check({ model, report }) {
     }
     return undefined;
   });
+  // Inside useAnimatedStyle only the keys of the style object the callback returns count, and a
+  // layout key counts when its value depends on a shared value (.value) or a with* animation.
+  // Destructuring patterns, constants and keys of other objects in the callback are ignored.
   for (const call of inAnimatedStyle) {
-    walk(call, (node) => {
-      if (node.type === 'ObjectProperty') {
-        const key = keyName(node);
-        // withTiming on a layout key is already reported above.
-        const alreadyReported = node.value.type === 'CallExpression' && WITH.has(calleePath(node.value));
-        if (key !== null && LAYOUT.has(key) && !alreadyReported) report(loc(node), `useAnimatedStyle sets ${key}: animate transform or opacity instead.`);
+    const fn = call.arguments[0];
+    if (!fn || (fn.type !== 'ArrowFunctionExpression' && fn.type !== 'FunctionExpression')) continue;
+    for (const object of returnedObjects(fn)) {
+      for (const prop of object.properties) {
+        if (prop.type !== 'ObjectProperty') continue;
+        const key = keyName(prop);
+        const direct = prop.value.type === 'CallExpression' && WITH.has(calleePath(prop.value)); // reported above
+        if (key !== null && LAYOUT.has(key) && !direct && dependsOnShared(prop.value)) {
+          report(loc(prop), `useAnimatedStyle sets ${key} from a shared value: animate transform or opacity instead.`);
+        }
       }
-      return undefined;
-    });
+    }
   }
   for (const el of model.elements) {
     if (!el.name.startsWith('motion.')) continue;

@@ -9,8 +9,9 @@
 // htmlFor matches its id, as a string or as the same expression (htmlFor={id} with id={id}). A
 // field is not reported when the pairing cannot be resolved: its id is an expression no label
 // matches while some label points by expression, or a Field / Control / Group / Item component
-// wraps it and may supply the label. A native Image inside a Pressable or Touchable (or any
-// accessible element) that has an accessibilityLabel is named by it.
+// wraps it and may supply the label. A native Image inside a Pressable, a Touchable*, a Button or
+// a component ending in Button or Btn needs no label of its own: that control is judged by itself.
+// Hidden elements are skipped, and so are the descendants of one.
 import { hasAttr, getAttr, strAttr, iconNames, isIconElement, ancestors } from './lib/jsx.js';
 import { loc } from './lib/ast.js';
 import { hasWord } from './lib/words.js';
@@ -21,19 +22,28 @@ const LABEL_ATTRS = ['aria-label', 'aria-labelledby', 'accessibilityLabel', 'acc
 const TOUCHABLES = new Set(['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback', 'TouchableNativeFeedback']);
 const PRIMITIVES = new Set(['View', 'Text', 'Image', 'ImageBackground', 'Pressable', 'ScrollView', 'SafeAreaView', 'Fragment']);
 const FIELD_SKIP_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
-const HIDDEN = ['aria-hidden', 'accessibilityElementsHidden'];
+const HIDDEN = ['aria-hidden', 'accessibilityElementsHidden', 'hidden'];
 
 const isFalse = (el, name) => {
   const a = getAttr(el, name);
   return a !== null && a.kind === 'boolean' && a.value === false;
 };
 
+const hiddenByAttr = (el) =>
+  HIDDEN.some((n) => hasAttr(el, n) && !isFalse(el, n) && strAttr(el, n) !== 'false') || strAttr(el, 'type') === 'hidden';
+
+// Hidden from assistive technology: the element or an ancestor is hidden (the HTML hidden
+// attribute, type="hidden", aria-hidden, accessibilityElementsHidden), or it is marked
+// presentational or not accessible.
 const hidden = (el) =>
-  HIDDEN.some((n) => hasAttr(el, n) && !isFalse(el, n)) ||
+  hiddenByAttr(el) ||
+  [...ancestors(el)].some(hiddenByAttr) ||
   isFalse(el, 'accessible') ||
   ['no', 'no-hide-descendants'].includes(strAttr(el, 'importantForAccessibility')) ||
   strAttr(el, 'role') === 'presentation' ||
   strAttr(el, 'role') === 'none';
+
+const isButtonLike = (el) => !el.isHost && (el.name === 'Button' || el.name.endsWith('Button') || el.name.endsWith('Btn'));
 
 const isLabel = (el) => el.name === 'label' || el.name === 'Label' || (!el.isHost && el.name.endsWith('Label'));
 
@@ -88,8 +98,10 @@ export function check({ model, report }) {
     if (name === 'img') {
       if (!hasAttr(el, 'alt')) report(at, 'Image has no alt text (use alt="" if it is decorative).');
     } else if (name === 'Image' || name === 'ImageBackground') {
+      // Inside a Pressable, Touchable* or button-like component the control is judged on its own
+      // (below); an Image in it needs no label of its own.
       const named = [...ancestors(el)].some(
-        (a) => LABEL_ATTRS.some((n) => hasAttr(a, n)) && (TOUCHABLES.has(a.name) || hasAttr(a, 'accessible')),
+        (a) => TOUCHABLES.has(a.name) || isButtonLike(a) || (LABEL_ATTRS.some((n) => hasAttr(a, n)) && hasAttr(a, 'accessible')),
       );
       if (!hasAttr(el, 'alt', ...LABEL_ATTRS) && !named) report(at, 'Image has no accessibilityLabel or alt text (or accessible={false} if it is decorative).');
     } else if (name === 'button' || strAttr(el, 'role') === 'button' || (name === 'a' && hasAttr(el, 'href')) || strAttr(el, 'role') === 'link') {

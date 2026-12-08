@@ -136,9 +136,11 @@ export function buildCssModel(file, source) {
     }
   });
 
-  root.walkRules((rule) => {
+  // One block for a container of declarations: a rule, or an at-rule nested in a rule
+  // (.a { @media (...) { color: red } } is a block with .a's selector and the @media as context).
+  const addBlock = (container, ruleForSelector, atRules, atNode) => {
     const decls = [];
-    for (const child of rule.nodes ?? []) {
+    for (const child of container.nodes ?? []) {
       if (child.type !== 'decl') continue;
       const rawProp = child.prop;
       const lower = rawProp.toLowerCase();
@@ -160,9 +162,8 @@ export function buildCssModel(file, source) {
         valueNode: null,
       });
     }
-    const atRules = atRulesOf(rule);
-    const keyframesAt = atRules.find((a) => a.startsWith('keyframes') || a.includes('keyframes'));
-    const fullSelector = resolveSelectors(rule).join(', ');
+    if (decls.length === 0 && container.type !== 'rule') return;
+    const fullSelector = resolveSelectors(ruleForSelector).join(', ');
     const selectors = parseSelectors(fullSelector);
     const block = {
       kind: 'css',
@@ -170,16 +171,28 @@ export function buildCssModel(file, source) {
       selector: fullSelector,
       selectors,
       atRules,
-      inKeyframes: keyframesAt !== undefined,
+      inKeyframes: atRules.some((x) => x.includes('keyframes')),
       decls,
       dynamic: false,
-      line: rule.source.start.line,
-      column: rule.source.start.column,
+      line: atNode.source.start.line,
+      column: atNode.source.start.column,
       element: null,
     };
     for (const d of decls) d.block = block;
     blocks.push(block);
+  };
+
+  root.walkRules((rule) => addBlock(rule, rule, atRulesOf(rule), rule));
+
+  // Declarations directly inside an at-rule that sits inside a rule.
+  root.walkAtRules((at) => {
+    if (at.name.endsWith('keyframes') || !at.nodes) return;
+    let parent = at.parent;
+    while (parent && parent.type === 'atrule') parent = parent.parent;
+    if (!parent || parent.type !== 'rule') return;
+    addBlock(at, parent, [...atRulesOf(at), `${at.name} ${at.params}`.trim().toLowerCase()], at);
   });
+  blocks.sort((x, y) => x.line - y.line || x.column - y.column);
 
   return {
     file,

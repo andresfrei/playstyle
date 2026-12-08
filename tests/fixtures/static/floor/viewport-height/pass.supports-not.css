@@ -1,0 +1,9 @@
+.screen {
+  height: 100dvh;
+}
+
+@supports not (height: 100dvh) {
+  .screen {
+    height: 100vh;
+  }
+}

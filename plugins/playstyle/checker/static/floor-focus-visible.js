@@ -2,16 +2,21 @@
 // Static half: (1) a rule that turns the outline off with no focus indicator: a box-shadow,
 // border or outline set in a :focus or :focus-visible rule for the same selector (a border or
 // box-shadow in the rule that removes the outline is always on, so it is no focus ring); (2) a
-// focus rule that changes outline or box-shadow when that same property is transitioned with a
-// duration, which fades the ring in. CSS nesting is resolved first, so `&:focus-visible` inside
-// `.btn` counts as `.btn:focus-visible`.
-// Inline style objects cannot express :focus, so an inline outline: none is always reported.
-// Not reported, because the rule cannot show a gap: outline removal on a selector that cannot take
-// keyboard focus by itself (main, section, headings, body and similar tags, or [tabindex="-1"],
-// which only script focuses), and outline: none inside :not(:focus-visible).
+// focus rule that changes the ring (outline, outline-color, outline-width, outline-style,
+// box-shadow, border, border-color; not outline-offset) when that same property is transitioned
+// with a duration, which fades the ring in. CSS nesting is resolved first, so `&:focus-visible`
+// inside `.btn` counts as `.btn:focus-visible`, and a selector list is read one selector at a time.
+// Inline style objects cannot express :focus, so an inline outline: none is reported, except on
+// an element that cannot take keyboard focus by itself.
+// Not reported, because the rule cannot show a gap: outline removal on a selector or element that
+// cannot take keyboard focus by itself (main, section, headings, body and similar tags, or
+// [tabindex="-1"] / tabIndex={-1}, which only script focuses); outline: none inside
+// :not(:focus-visible); and inline styles whose element is unknown (a style object in a variable).
 // The rendered half (does a ring show on Tab) is the rendered checker's. Tailwind classes are not read.
 import { parseValue, splitCommas } from './lib/value.js';
 import { toSeconds } from './lib/units.js';
+import { getAttr } from './lib/jsx.js';
+import { literalValue } from './lib/ast.js';
 
 export const id = 'floor/focus-visible';
 
@@ -20,6 +25,8 @@ const NOT_FOCUSABLE_TAGS = new Set([
   'main', 'section', 'article', 'header', 'footer', 'aside', 'nav', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p',
   'ul', 'ol', 'li', 'body', 'html', 'form', 'img', 'svg', 'table', 'span',
 ]);
+const OUTLINE_PROPS = new Set(['outline', 'outline-color', 'outline-width', 'outline-style']);
+const BORDER_PROPS = new Set(['border', 'border-color']);
 
 function outlineOff(d) {
   if (d.text === null) return false;
@@ -30,39 +37,50 @@ function outlineOff(d) {
   return false;
 }
 
-// Does the selector style a focused element (and not the :not(:focus-visible) "off" state)?
-const isFocusRule = (block) => block.selector.includes(':focus') && !block.selector.includes(':not(:focus');
+const shadowOn = (d) => d.text === null || d.text.trim().toLowerCase() !== 'none';
 
-const hasIndicator = (block) =>
-  isFocusRule(block) &&
-  block.decls.some((d) => {
-    if (d.prop === 'box-shadow') return d.text === null || d.text.trim().toLowerCase() !== 'none';
-    if (d.prop === 'outline' || d.prop === 'outline-style') return d.text !== null && !outlineOff(d);
-    return d.prop === 'border' || d.prop === 'border-color' || d.prop === 'border-bottom';
+// Does this one selector style a focused element (and not the :not(:focus-visible) "off" state)?
+const isFocusSelector = (selector) => selector.includes(':focus') && !selector.includes(':not(:focus');
+
+// The selector list of each block, split: one entry per selector, with its block and subject.
+const entriesOf = (blocks) =>
+  blocks.flatMap((block) => block.selectors.map(({ text, subject }) => ({ block, selector: text, subject })));
+
+const hasIndicator = (entry) =>
+  isFocusSelector(entry.selector) &&
+  entry.block.decls.some((d) => {
+    if (d.prop === 'box-shadow') return shadowOn(d);
+    if (OUTLINE_PROPS.has(d.prop)) return d.text !== null && !outlineOff(d);
+    return BORDER_PROPS.has(d.prop) || d.prop === 'border-bottom';
   });
 
 const base = (selector) =>
   selector.split(':focus-visible').join('').split(':focus-within').join('').split(':focus').join('').split(' ').filter((p) => p !== '').join(' ');
 
 // A selector no keyboard user reaches by Tab on its own.
-function notFocusable(block) {
-  return block.selectors.every(({ subject }) => {
-    if (subject.attrs.some((a) => a.replace(/['"\s]/g, '') === '[tabindex=-1]')) return true;
-    return subject.tag !== null && NOT_FOCUSABLE_TAGS.has(subject.tag) && subject.classes.length === 0 && subject.ids.length === 0;
-  });
+function notFocusableSelector({ subject }) {
+  if (subject.attrs.some((a) => a.split("'").join('').split('"').join('').split(' ').join('') === '[tabindex=-1]')) return true;
+  return subject.tag !== null && NOT_FOCUSABLE_TAGS.has(subject.tag) && subject.classes.length === 0 && subject.ids.length === 0;
+}
+
+// An element in JSX that no keyboard user reaches by Tab on its own.
+function notFocusableElement(el) {
+  if (el.isHost && NOT_FOCUSABLE_TAGS.has(el.name)) return true;
+  const tab = getAttr(el, 'tabIndex', 'tabindex');
+  if (!tab) return false;
+  if (tab.kind === 'string') return tab.value.trim() === '-1';
+  return tab.valueNode ? literalValue(tab.valueNode).value === -1 : false;
 }
 
 // The properties a rule transitions with a positive duration: Set of names, 'all' included.
 function transitioned(block) {
   const out = new Set();
   for (const d of block.decls) {
-    if (d.text === null) continue;
-    if (d.prop === 'transition') {
-      for (const group of splitCommas(parseValue(d.text))) {
-        const words = group.filter((n) => n.type === 'word').map((n) => n.value.toLowerCase());
-        const property = words.find((w) => toSeconds(w) === null && !EASING.has(w) && Number.isNaN(Number(w))) ?? 'all';
-        if (words.some((w) => (toSeconds(w) ?? 0) > 0)) out.add(property);
-      }
+    if (d.text === null || d.prop !== 'transition') continue;
+    for (const group of splitCommas(parseValue(d.text))) {
+      const words = group.filter((n) => n.type === 'word').map((n) => n.value.toLowerCase());
+      const property = words.find((w) => toSeconds(w) === null && !EASING.has(w) && Number.isNaN(Number(w))) ?? 'all';
+      if (words.some((w) => (toSeconds(w) ?? 0) > 0)) out.add(property);
     }
   }
   // transition-property with a transition-duration in the same rule
@@ -74,50 +92,62 @@ function transitioned(block) {
   return out;
 }
 
-// The ring properties a focus rule sets: 'outline' and/or 'box-shadow'.
+// The ring a focus rule sets: 'outline', 'box-shadow' and/or 'border'. outline-offset moves the
+// ring but is not one.
 function ringChanges(block) {
   const out = new Set();
   for (const d of block.decls) {
-    if (d.prop.startsWith('outline') && !outlineOff(d)) out.add('outline');
-    if (d.prop === 'box-shadow' && (d.text === null || d.text.trim().toLowerCase() !== 'none')) out.add('box-shadow');
+    if (OUTLINE_PROPS.has(d.prop) && !outlineOff(d)) out.add('outline');
+    if (d.prop === 'box-shadow' && shadowOn(d)) out.add('box-shadow');
+    if (BORDER_PROPS.has(d.prop)) out.add('border');
   }
   return out;
 }
 
-const coversRing = (names, ring) => names.has('all') || (ring === 'outline' ? [...names].some((n) => n.startsWith('outline')) : names.has(ring));
+const RING_NAMES = {
+  outline: OUTLINE_PROPS,
+  'box-shadow': new Set(['box-shadow']),
+  border: BORDER_PROPS,
+};
+
+// Is the ring property itself in the transitioned set? outline-offset does not count.
+const coversRing = (names, ring) => names.has('all') || [...names].some((n) => RING_NAMES[ring].has(n));
 
 export function check({ model, report }) {
   const cssBlocks = model.blocks.filter((b) => b.kind === 'css');
-  const focusBlocks = cssBlocks.filter(isFocusRule);
-  const hasFocusRuleFor = (selector) => focusBlocks.some((f) => base(f.selector) === base(selector) && hasIndicator(f));
+  const entries = entriesOf(cssBlocks);
+  const focusEntries = entries.filter((e) => isFocusSelector(e.selector));
+  const hasFocusRuleFor = (selector) => focusEntries.some((f) => base(f.selector) === base(selector) && hasIndicator(f));
 
   for (const block of model.blocks) {
     for (const d of block.decls) {
       if (!outlineOff(d)) continue;
       if (block.kind !== 'css') {
-        report(d, 'Inline outline removal: an inline style cannot show a focus ring.');
-      } else if (
-        !block.selector.includes(':not(:focus') &&
-        !notFocusable(block) &&
-        !hasIndicator(block) &&
-        !hasFocusRuleFor(block.selector)
-      ) {
-        report(d, `Outline removed on ${block.selector} with no focus indicator in a :focus or :focus-visible rule.`);
+        // Only an inline style on a known element: a style object in a variable has no element to judge.
+        if (block.element && !notFocusableElement(block.element)) {
+          report(d, 'Inline outline removal: an inline style cannot show a focus ring.');
+        }
+        continue;
+      }
+      for (const entry of entriesOf([block])) {
+        if (entry.selector.includes(':not(:focus') || notFocusableSelector(entry)) continue;
+        if (hasIndicator(entry) || hasFocusRuleFor(entry.selector)) continue;
+        report(d, `Outline removed on ${entry.selector} with no focus indicator in a :focus or :focus-visible rule.`);
       }
     }
   }
 
-  // A fading ring: the focus rule changes outline or box-shadow, and that property is transitioned
-  // with a duration, in the focus rule itself or in the same selector's base rule.
-  for (const focus of focusBlocks) {
-    const changes = ringChanges(focus);
+  // A fading ring: a focus selector changes the ring, and that property is transitioned with a
+  // duration, in its own rule or in the base rule of the same selector.
+  for (const focus of focusEntries) {
+    const changes = ringChanges(focus.block);
     if (changes.size === 0) continue;
-    const sources = [focus, ...cssBlocks.filter((b) => !isFocusRule(b) && base(b.selector) === base(focus.selector))];
+    const sources = [focus, ...entries.filter((e) => !isFocusSelector(e.selector) && base(e.selector) === base(focus.selector))];
     for (const source of sources) {
-      const names = transitioned(source);
+      const names = transitioned(source.block);
       for (const ring of changes) {
         if (!coversRing(names, ring)) continue;
-        const at = source.decls.find((d) => d.prop === 'transition' || d.prop === 'transition-property') ?? source;
+        const at = source.block.decls.find((d) => d.prop === 'transition' || d.prop === 'transition-property') ?? source.block;
         report(at, `${focus.selector} changes ${ring} on focus and ${source === focus ? 'transitions it' : `${source.selector} transitions it`}: the ring must show at once, not fade in.`);
       }
     }

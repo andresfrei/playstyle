@@ -101,6 +101,8 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
   // the run goes on, unless every file failed.
   const direct = new Set(paths.map((p) => resolve(p)).filter((p) => statOrUsage(p).isFile()));
   const explicitTokens = tokens ? new Set(collectFiles(tokens)) : null;
+  // Token files named directly with --tokens (not found by walking a directory they were given as).
+  const tokenDirect = new Set((tokens ?? []).map((p) => resolve(p)).filter((p) => statOrUsage(p).isFile()));
   const isTokenFile = explicitTokens ? (f) => explicitTokens.has(f) : defaultIsTokenFile;
 
   const errors = [];
@@ -116,7 +118,7 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
       }
       models.push(model);
     } catch (error) {
-      errors.push(parseError(display(file, cwd), error, direct.has(file)));
+      errors.push(parseError(display(file, cwd), error, direct.has(file) || tokenDirect.has(file)));
     }
   }
   const extra = [];
@@ -125,7 +127,7 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
     try {
       extra.push(readModel(file));
     } catch (error) {
-      errors.push(parseError(display(file, cwd), error, true));
+      errors.push(parseError(display(file, cwd), error, tokenDirect.has(file)));
     }
   }
   if (models.length === 0 && files.length > 0 && errors.length > 0) for (const e of errors) e.fatal = true;
