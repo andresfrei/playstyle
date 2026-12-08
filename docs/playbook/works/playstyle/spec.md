@@ -1,6 +1,6 @@
 # Spec: playstyle
 
-Status: accepted (playstyle-13). Next unit: 11, `mock`.
+Status: accepted (playstyle-13). Next unit: 12, the pilot.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -82,7 +82,7 @@ Each unit has its own branch and pull request (playstyle-11).
 | 9 | Redesign guard: a before-and-after snapshot of links, fields, handlers and headings, taken from the code (playstyle-29, -30). | A redesign that drops a link fails; one that keeps them passes. | Done |
 | 10a | `critique`: a fresh-context critic agent that judges hierarchy, usability, states and the critic rules of a screen or a mockup (playstyle-31). | It runs on a puntoverde screen and changes no file. | Done |
 | 10b | `audit`: runs the static, rendered and critic rules on an app or a route and reports the findings in priority order, Floor first, with waived findings apart (playstyle-31, -33, -34). | It runs on a puntoverde screen and changes no file. | Done |
-| 11 | `mock`: a new screen on a Design canvas that installs the product's Design System, with decisions recorded in playbook. | A puntoverde screen is mocked up on a canvas with its system installed. | Pending |
+| 11 | `mock`: a new screen on a Design canvas that installs the product's Design System, with decisions recorded in playbook (playstyle-35). | A puntoverde screen is mocked up on a canvas with its system installed. | Done |
 | 12 | Pilot: the whole check above, run end to end on puntoverde. | Every step of the Check passes. | Pending |
 
 ## Known limits of the built units
@@ -93,6 +93,7 @@ Each unit has its own branch and pull request (playstyle-11).
 - 10a: the skill resolves routes and probes the dev server by its own instructions, not through `gate-rendered.js`'s exports. Its check ran on puntoverde's `/ingresar` with code only (no `Dev server:` line there), so the screenshot path was tested by `capture.js`'s tests, not on the pilot.
 - 10b: its check ran on a copy of puntoverde with a `## Screen modes` row for `apps/panel /ingresar` and the dev server stopped, so the rendered path was tested by `audit.js`'s tests (with an injected renderer), not on the pilot. The installed plugin did not list the `critic` agent in that session, so the critic ran as a general-purpose agent following `agents/critic.md`. Rendered findings are merged across widths, and `floor/no-load-errors` is not re-rendered as the gate does.
 - 9: a `redesign/dropped` waiver holds for its file for good, and two edits at the same moment can lose a copy.
+- 11: its check mocked puntoverde's app Home (with no home set, loading and offline states) on https://claude.ai/artifact/FvcZqLJNems4pq6vWDaLDE, with the system's `tokens.json` installed; no design choice came up, so no decision was recorded. puntoverde's system has only 8 colours, so the surface, border, muted and light-green values came from its accepted sketches (`design/screens/index.html`), not from tokens. The `Design canvas:` line in puntoverde's `design.md` is not committed there.
 - 5: puntoverde's Design System artifact is https://claude.ai/artifact/1r1bNxD2dBuHwCboz81nJA.
 
 Units 4, 6 and 7 change different files, and none of them uses what another builds, so they can be built at the same time.
