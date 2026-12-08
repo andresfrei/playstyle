@@ -53,7 +53,7 @@ test('installs when the data folder is empty: copies package.json, runs npm, the
   assert.deepEqual([calls[0].command, ...calls[0].args], ['npm', 'install', '--omit=dev', '--no-audit', '--no-fund']);
   assert.equal(calls[0].cwd, data);
   assert.equal(calls[1].command, process.execPath);
-  assert.deepEqual(calls[1].args, [join(data, 'node_modules', 'playwright', 'cli.js'), 'install', 'chromium']);
+  assert.deepEqual(calls[1].args, [join(data, 'node_modules', 'playwright', 'cli.js'), 'install', '--only-shell', 'chromium']);
   assert.equal(calls[1].env.PLAYWRIGHT_BROWSERS_PATH, join(data, 'browsers'));
 });
 
@@ -95,6 +95,20 @@ test('installs only the browser when the dependencies are in place and the brows
   const result = await installDeps({ root, data, exec, hasBrowser });
   assert.deepEqual(calls.map((c) => c.command), [process.execPath]);
   assert.equal(result.browser, true);
+});
+
+test('an install killed half way is redone: package.json copied but no success record', async () => {
+  const { root, data } = setup();
+  // The listed dependencies are in place, but npm was killed before it finished their own.
+  for (const name of ['alpha', 'beta']) {
+    mkdirSync(join(data, 'node_modules', name), { recursive: true });
+    writeFileSync(join(data, 'node_modules', name, 'package.json'), '{}');
+  }
+  writeFileSync(join(data, 'package.json'), readFileSync(join(root, 'package.json'), 'utf8'));
+  const runner = fakeRunner();
+  const result = await installDeps({ root, data, exec: runner.exec, hasBrowser: async () => true });
+  assert.equal(result.installed, true);
+  assert.equal(existsSync(join(data, '.playstyle-installed')), true);
 });
 
 test('a failed npm install removes the copied package.json, skips the browser and warns', async () => {

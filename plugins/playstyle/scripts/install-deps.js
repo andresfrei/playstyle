@@ -6,15 +6,16 @@
 //
 // The data folder is the argument, else CLAUDE_PLUGIN_DATA, else derived from where the plugin
 // is installed (lib/deps.js). The steps:
-//   1. package.json in the plugin differs from the one in the data folder, or that one is missing,
-//      or an installed dependency is missing: copy it in and run `npm install` there. When the
+//   1. package.json in the plugin differs from the copy recorded after the last successful install
+//      (<data>/.playstyle-installed), or that record is missing, or an installed dependency is
+//      missing: copy it in and run `npm install` there. When the
 //      install fails the copy is removed, so the next session tries again.
 //   2. Chromium is not in <data>/browsers: install it there with the installed Playwright's CLI.
 // When both are in place it does nothing and ends at once.
 //
-// It never blocks or breaks a session (playstyle-25): the exit code is always 0, a failure is one
-// warning line on stderr, and nothing goes to stdout (a SessionStart hook's stdout is read as
-// context). The scripts that need what failed say so themselves, as JSON with exit 2.
+// It never blocks or breaks a session (playstyle-25): the exit code is always 0, and a failure is
+// one warning line, printed on stdout as the hook's JSON {"systemMessage"} so the owner sees it,
+// and on stderr. Nothing else goes to stdout (a SessionStart hook's stdout is read as context). The scripts that need what failed say so themselves, as JSON with exit 2.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -38,7 +39,7 @@ export function run(command, args, { cwd, env = process.env } = {}) {
   return { status: result.status ?? 1, message: last };
 }
 
-// True when Chromium and its headless shell, the revision of the installed Playwright, are in
+// True when Chromium's headless shell, the revision of the installed Playwright, are in
 // <data>/browsers.
 export async function browserPresent(data) {
   try {
@@ -53,9 +54,10 @@ export async function browserPresent(data) {
       if (saved === undefined) delete process.env.PLAYWRIGHT_BROWSERS_PATH;
       else process.env.PLAYWRIGHT_BROWSERS_PATH = saved;
     }
-    if (!existsSync(executable)) return false;
+    // The checker launches headless, which runs the headless shell only (installed with
+    // --only-shell); the full browser's path just names the revision.
     const revision = /chromium-(\d+)/.exec(executable)?.[1];
-    if (!revision) return true;
+    if (!revision) return existsSync(executable);
     const shell = join(data, 'browsers', `chromium_headless_shell-${revision}`);
     return existsSync(join(shell, 'INSTALLATION_COMPLETE'));
   } catch {
@@ -80,12 +82,16 @@ export async function installDeps({ root = ROOT, data, exec = run, hasBrowser = 
   const warnings = [];
   const wanted = join(root, 'package.json');
   const kept = join(data, 'package.json');
+  // Written only after npm succeeds, so an install that was killed half way (a timeout, a closed
+  // session) does not look finished to the next session.
+  const marker = join(data, '.playstyle-installed');
   const done = { installed: false, browser: false, warnings };
   mkdirSync(data, { recursive: true });
 
   const missing = () =>
     dependenciesOf(wanted).some((name) => !existsSync(join(data, 'node_modules', name, 'package.json')));
-  if (!sameFile(wanted, kept) || missing()) {
+  if (!sameFile(wanted, marker) || missing()) {
+    rmSync(marker, { force: true });
     copyFileSync(wanted, kept);
     const npm = exec('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: data });
     if (npm.status !== 0) {
@@ -93,13 +99,14 @@ export async function installDeps({ root = ROOT, data, exec = run, hasBrowser = 
       warnings.push(`npm install failed${npm.message ? `: ${npm.message}` : ''}`);
       return done;
     }
+    copyFileSync(wanted, marker);
     done.installed = true;
   }
 
   if (!(await hasBrowser(data))) {
     const cli = join(data, 'node_modules', 'playwright', 'cli.js');
     const env = { ...process.env, PLAYWRIGHT_BROWSERS_PATH: join(data, 'browsers') };
-    const install = exec(process.execPath, [cli, 'install', 'chromium'], { cwd: data, env });
+    const install = exec(process.execPath, [cli, 'install', '--only-shell', 'chromium'], { cwd: data, env });
     if (install.status !== 0) {
       warnings.push(`Chromium install failed${install.message ? `: ${install.message}` : ''}`);
       return done;
@@ -110,7 +117,12 @@ export async function installDeps({ root = ROOT, data, exec = run, hasBrowser = 
 }
 
 // Always returns 0.
-export async function main(argv, { root = ROOT, env = process.env, warn = console.error, ...steps } = {}) {
+const showWarning = (line) => {
+  console.error(line);
+  process.stdout.write(`${JSON.stringify({ systemMessage: line })}\n`);
+};
+
+export async function main(argv, { root = ROOT, env = process.env, warn = showWarning, ...steps } = {}) {
   try {
     const given = argv[0] && !argv[0].includes('${') ? resolve(argv[0]) : null;
     const data = given ?? findDataDir({ env });
