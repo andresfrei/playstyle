@@ -13,5 +13,6 @@
     "@babel/parser": "8.1.5",
     "playwright": "1.65.2",
     "postcss": "8.5.34"
-  }
+  },
+  "license": "MIT"
 }

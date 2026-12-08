@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-No work is open. The first version, [playstyle](works/playstyle/spec.md), is closed; its known limits are in the spec. puntoverde's branch `playstyle-pilot` (a worktree at `../puntoverde-pilot`) is for its owner to merge or drop. Open: the license (the plugin validator reports none; not decided).
+No work is open. The first version, [playstyle](works/playstyle/spec.md), is closed; its known limits are in the spec. puntoverde's branch `playstyle-pilot` (a worktree at `../puntoverde-pilot`) is for its owner to merge or drop. The license is MIT (audit-2026-12-08-3).
 
 ## Pages
 
