@@ -63,3 +63,30 @@ test('finish/straggler fails a heading that ends in one word', async () => {
   const findings = await run(browser, 'finish/straggler', 'fail');
   assert.deepEqual(selectors(findings), ['#alone']);
 });
+
+test('floor/contrast skips text over an image, and uses the dark canvas of color-scheme: dark', async () => {
+  assert.deepEqual(await run(browser, 'floor/contrast', 'pass-over-image', { widths: ALL }), []);
+  assert.deepEqual(await run(browser, 'floor/contrast', 'pass-dark', { widths: ALL }), []);
+});
+
+test('floor/contrast reads text inside display: contents elements', async () => {
+  assert.deepEqual(await run(browser, 'floor/contrast', 'pass-contents', { widths: ALL }), []);
+  const findings = await run(browser, 'floor/contrast', 'fail-contents');
+  assert.deepEqual(selectors(findings), ['#in-wrapper', '#own']);
+});
+
+test('floor/contrast passes icons, field edges and focus rings that reach 3:1', async () => {
+  assert.deepEqual(await run(browser, 'floor/contrast', 'pass-controls', { widths: ALL }), []);
+});
+
+test('floor/contrast fails a faint icon-only button, a faint field edge and a faint focus ring', async () => {
+  const findings = await run(browser, 'floor/contrast', 'fail-controls');
+  assert.deepEqual(selectors(findings), ['#icon > svg', '#edge', '#ring']);
+  assert.match(findings[0].message, /Icon/);
+  assert.match(findings[1].message, /Field edge/);
+  assert.match(findings[2].message, /Focus ring/);
+});
+
+test('floor/min-text-size does not check text inside an svg', async () => {
+  assert.deepEqual(await run(browser, 'floor/min-text-size', 'pass-svg', { widths: ALL }), []);
+});

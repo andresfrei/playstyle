@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>floor/text-overflow pass-deliberate</title>
+<style>body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}</style>
+</head>
+<body>
+<div role="region" aria-roledescription="carousel" aria-label="Offers" style="width:300px;overflow:hidden">
+  <div style="display:flex;gap:16px;width:900px">
+    <div style="width:240px;flex:none"><h3 style="margin:0;white-space:nowrap">A card title that is long</h3></div>
+    <div style="width:240px;flex:none"><h3 style="margin:0;white-space:nowrap">Second card, half in view</h3></div>
+    <div style="width:240px;flex:none"><h3 style="margin:0;white-space:nowrap">Third card is out of view</h3></div>
+  </div>
+</div>
+<div style="width:300px;overflow-x:hidden;scroll-snap-type:x mandatory;margin-top:16px">
+  <div style="display:flex;width:900px"><div style="width:280px;flex:none"><p style="margin:0;white-space:nowrap">Snap slide with a long caption that runs on</p></div></div>
+</div>
+<div style="margin-top:16px">
+  <div id="clamp" style="max-height:24px;overflow:hidden">Long text that is clamped to one line for now and opens with the button below it. It goes on and on over several lines of this box so that it is cut.</div>
+  <button type="button" style="min-height:44px">Show more</button>
+</div>
+<div style="margin-top:16px;max-height:24px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 40%,transparent)">A teaser that fades out at the bottom, over several lines of text in a narrow column that is cut off on purpose. It goes on.</div>
+</body>
+</html>

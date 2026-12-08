@@ -1,10 +1,20 @@
 // Helpers that run inside the page. `installHelpers` is added as an init script, so
 // every rule can read them from `window.__playstyle` inside `page.evaluate`.
 // It must stay self-contained: Playwright serializes it as text.
+//
+// The checker backs a blocking hook, so a helper that cannot decide returns null or
+// false and the rule does not flag. A false positive costs more than a miss.
 
 export function installHelpers() {
   if (window.__playstyle) return;
   const ps = {};
+
+  const parentOf = (e) => {
+    if (e.parentElement) return e.parentElement;
+    const root = e.getRootNode();
+    return root instanceof ShadowRoot ? root.host : null;
+  };
+  ps.parentOf = parentOf;
 
   // A short CSS-like path that points at an element in a finding.
   ps.selectorOf = (el) => {
@@ -30,11 +40,28 @@ export function installHelpers() {
     return parts.join(' > ');
   };
 
-  ps.isRendered = (el) => el.checkVisibility({ checkVisibilityCSS: true });
+  const isContents = (e) => getComputedStyle(e).display === 'contents';
+
+  // The nearest element that has a box: an element with `display: contents` has none.
+  ps.boxHost = (el) => {
+    let host = el;
+    while (host && isContents(host)) host = host.parentElement;
+    return host;
+  };
+
+  ps.isRendered = (el) => {
+    const host = ps.boxHost(el);
+    if (!host) return true;
+    if (!host.checkVisibility({ checkVisibilityCSS: true })) return false;
+    const visibility = getComputedStyle(el).visibility;
+    return visibility !== 'hidden' && visibility !== 'collapse';
+  };
 
   // The "visually hidden" idiom: a box of 1 px or less, kept for screen readers.
+  // An element with `display: contents` has no box, so it never counts.
   ps.isSrOnly = (el) => {
     for (let e = el; e && e !== document.body; e = e.parentElement) {
+      if (isContents(e)) continue;
       const r = e.getBoundingClientRect();
       if (r.width <= 1 && r.height <= 1) return true;
     }
@@ -43,6 +70,13 @@ export function installHelpers() {
 
   ps.isInert = (el) =>
     !!el.closest('[aria-hidden="true"], [hidden], [inert], template, noscript');
+
+  // The focused element, following shadow roots down to the innermost one.
+  ps.activeElement = () => {
+    let el = document.activeElement;
+    while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+    return el;
+  };
 
   // Text nodes with something to read, in elements that are rendered and not
   // visually hidden.
@@ -85,20 +119,50 @@ export function installHelpers() {
     fg[2] * alpha + bg[2] * (1 - alpha),
   ];
 
-  // The colour behind an element, or null when a gradient or image makes it unknown.
-  ps.backgroundAt = (el) => {
+  // What the page paints when nothing sets a background: white, or the dark canvas
+  // when the page asks for color-scheme: dark (and not light).
+  ps.canvasColor = () => {
+    const scheme = getComputedStyle(document.documentElement).colorScheme;
+    const dark =
+      /\bdark\b/.test(scheme) &&
+      (!/\blight\b/.test(scheme) || matchMedia('(prefers-color-scheme: dark)').matches);
+    return dark ? [18, 18, 18] : [255, 255, 255];
+  };
+
+  const MEDIA = /^(img|video|canvas|iframe|picture|svg|object|embed)$/;
+
+  // The colour painted behind the point (x, y) of an element, read from what the
+  // browser stacks at that point. Returns null (unknown) when an image, video, canvas,
+  // gradient or blend mode is behind it, when something else paints in front of it,
+  // or when the point is not in the viewport. `includeSelf` counts the element's own
+  // background as part of what is behind.
+  ps.backgroundBehind = (el, x, y, includeSelf) => {
+    const host = ps.boxHost(el);
+    if (!host || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null;
+    const stack = document.elementsFromPoint(x, y);
+    const at = stack.indexOf(host);
+    if (at === -1) return null;
+    for (let k = 0; k < at; k++) {
+      const front = stack[k];
+      if (host.contains(front)) continue;
+      const cs = getComputedStyle(front);
+      if (MEDIA.test(front.localName) || cs.backgroundImage !== 'none') return null;
+      if (ps.parseColor(cs.backgroundColor)[3] > 0) return null;
+    }
     const layers = [];
-    for (let e = el; e; e = e.parentElement) {
+    for (const e of stack.slice(includeSelf ? at : at + 1)) {
       const cs = getComputedStyle(e);
-      if (cs.backgroundImage !== 'none') return null;
+      if ((e !== host && MEDIA.test(e.localName)) || cs.backgroundImage !== 'none') return null;
+      if (cs.mixBlendMode !== 'normal') return null;
       const c = ps.parseColor(cs.backgroundColor);
-      if (c[3] > 0) layers.push(c);
-      if (c[3] >= 1) break;
+      const alpha = c[3] * (e.contains(host) ? 1 : Number(cs.opacity));
+      if (alpha > 0) {
+        layers.push([c, alpha]);
+        if (alpha >= 1) break;
+      }
     }
-    let result = [255, 255, 255];
-    for (let i = layers.length - 1; i >= 0; i--) {
-      result = ps.blend(layers[i], result, layers[i][3]);
-    }
+    let result = ps.canvasColor();
+    for (let i = layers.length - 1; i >= 0; i--) result = ps.blend(layers[i][0], result, layers[i][1]);
     return result;
   };
 
@@ -116,6 +180,24 @@ export function installHelpers() {
     let opacity = 1;
     for (let e = el; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
     return opacity;
+  };
+
+  // The centre of the first line box of a node, scrolled into the middle of the
+  // viewport when it is outside it. Null when it has no box in the viewport.
+  ps.pointOf = (node, el) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const first = () => [...range.getClientRects()].find((r) => r.width > 0 && r.height > 0);
+    let r = first();
+    if (!r) return null;
+    if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) {
+      el.scrollIntoView({ block: 'center', inline: 'center' });
+      r = first();
+      if (!r) return null;
+    }
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    return x < 0 || y < 0 || x > innerWidth || y > innerHeight ? null : { x, y };
   };
 
   window.__playstyle = ps;

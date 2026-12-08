@@ -34,8 +34,12 @@ test('floor/tap-target fails targets under 44 px', async () => {
   assert.deepEqual(selectors(findings), ['#tiny', '#short']);
 });
 
-test('floor/tap-target does not apply at desktop width', async () => {
-  assert.deepEqual(await run(browser, 'floor/tap-target', 'fail', { widths: [1440] }), []);
+test('floor/tap-target applies at the phone width only: the smallest width of the run', async () => {
+  const both = await run(browser, 'floor/tap-target', 'fail', { widths: [390, 1440] });
+  assert.deepEqual(selectors(both), ['#tiny', '#short']);
+  assert.ok(both.every((f) => f.width === 390));
+  const wide = await run(browser, 'floor/tap-target', 'fail', { widths: [820, 1440] });
+  assert.ok(wide.length > 0 && wide.every((f) => f.width === 820));
 });
 
 test('floor/text-overflow passes an ellipsis, a scroll box, a collapsed panel and a clear overlay', async () => {
@@ -56,4 +60,30 @@ test('floor/visible-at-rest passes an animation that ends visible, tooltips, hid
 test('floor/visible-at-rest fails content left at opacity 0 or moved off the page', async () => {
   const findings = await run(browser, 'floor/visible-at-rest', 'fail');
   assert.deepEqual(selectors(findings), ['#reveal', '#gone']);
+});
+
+test('floor/no-sideways-scroll passes an off-canvas drawer and hidden content under overflow-x hidden', async () => {
+  assert.deepEqual(await run(browser, 'floor/no-sideways-scroll', 'pass-drawer', { widths: ALL }), []);
+});
+
+test('floor/text-overflow passes wrapped inline text and a stretched-link card', async () => {
+  assert.deepEqual(await run(browser, 'floor/text-overflow', 'pass-inline', { widths: ALL }), []);
+});
+
+test('floor/text-overflow passes text under a fixed bottom bar', async () => {
+  assert.deepEqual(await run(browser, 'floor/text-overflow', 'pass-fixed-nav', { widths: ALL }), []);
+});
+
+test('floor/text-overflow passes carousels, scroll-snap, a max-height clamp with a Show more button and a mask', async () => {
+  assert.deepEqual(await run(browser, 'floor/text-overflow', 'pass-deliberate', { widths: ALL }), []);
+});
+
+test('floor/text-overflow fails wrapped text cut off at the bottom of a box with no max-height', async () => {
+  const findings = await run(browser, 'floor/text-overflow', 'fail-vertical');
+  assert.deepEqual(selectors(findings), ['#short']);
+  assert.match(findings[0].message, /bottom/);
+});
+
+test('floor/visible-at-rest passes content shown on hover or focus, a select at opacity 0 and cross-fade slides', async () => {
+  assert.deepEqual(await run(browser, 'floor/visible-at-rest', 'pass-reveal', { widths: ALL }), []);
 });

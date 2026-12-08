@@ -5,7 +5,9 @@
 //
 // Each URL (http, https or file://) is rendered at phone 390, tablet 820 and desktop
 // 1440 px unless --widths says otherwise. --mode tells the rules which kind of screen
-// it is; reflex/line-length runs only on a Read screen.
+// it is; reflex/line-length runs only on a Read screen. --timeout (30000 ms) is the
+// total budget of each URL at each width, load and rules together: a page that goes busy
+// is closed and reported in `errors`.
 //
 // Output, on stdout, as JSON:
 //   { findings: [{ rule, tier, url, width, selector, message }],
@@ -15,11 +17,11 @@
 // Exit codes:
 //   0  no Floor finding (Reflex and Finish findings do not change the code)
 //   1  at least one Floor finding
-//   2  a usage error, a page that cannot load, or a rule that failed to run
+//   2  a usage error, a page that cannot load or runs out of time, or a rule that failed to run
 //      (it wins over 1: the result is not complete)
-import { resolve } from 'node:path';
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { checkUrls, DEFAULT_WIDTHS } from '../checker/rendered/index.js';
+import { DEFAULT_WIDTHS } from '../checker/rendered/widths.js';
 
 const USAGE =
   'usage: check-rendered.js [--widths 390,820,1440] [--mode read|operate] [--timeout ms] <url>...';
@@ -78,13 +80,25 @@ async function main(argv) {
     return 2;
   }
   const { urls, ...rest } = options;
-  const { findings, errors, summary } = await checkUrls(urls, rest);
-  console.log(JSON.stringify({ findings, errors, summary }, null, 2));
-  if (errors.length > 0) return 2;
-  return findings.some((f) => f.tier === 'floor') ? 1 : 0;
+  try {
+    // Loaded here, not at the top, so that a missing dependency (Playwright, or its
+    // browser) is reported as JSON with exit 2, never as a crash or as exit 1.
+    const { checkUrls } = await import('../checker/rendered/index.js');
+    const { findings, errors, summary } = await checkUrls(urls, rest);
+    console.log(JSON.stringify({ findings, errors, summary }, null, 2));
+    if (errors.length > 0) return 2;
+    return findings.some((f) => f.tier === 'floor') ? 1 : 0;
+  } catch (error) {
+    const message = `The checker could not run: ${String(error.message).split('\n')[0]}`;
+    const summary = { urls: urls.length, widths: rest.widths, total: 0, byTier: { floor: 0, reflex: 0, finish: 0 }, byRule: {}, errors: 1 };
+    console.log(JSON.stringify({ findings: [], errors: [{ message }], summary }, null, 2));
+    return 2;
+  }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Runs when executed, also through a symlink (the plugin may be installed that way).
+const here = fileURLToPath(import.meta.url);
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(here)) {
   try {
     process.exitCode = await main(process.argv.slice(2));
   } catch (error) {

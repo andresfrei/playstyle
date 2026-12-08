@@ -45,3 +45,20 @@ test('floor/no-load-errors fails a script error, a missing script and a broken i
   assert.ok(findings.some((f) => /missing-script\.js/.test(f.message)));
   assert.ok(findings.some((f) => f.selector === '#missing'));
 });
+
+test('floor/focus-visible passes rings drawn by :focus-within, by a ::after and inside a shadow root', async () => {
+  assert.deepEqual(await run(browser, 'floor/focus-visible', 'pass-elsewhere', { widths: ALL }), []);
+});
+
+test('floor/focus-visible follows the focus into a shadow root', async () => {
+  const findings = await run(browser, 'floor/focus-visible', 'fail-shadow');
+  assert.deepEqual(selectors(findings), ['button']);
+});
+
+test('floor/focus-visible ignores a slow transition on a property that did not change', async () => {
+  assert.deepEqual(await run(browser, 'floor/focus-visible', 'pass-other-transition', { widths: ALL }), []);
+});
+
+test('floor/no-load-errors does not report an svg image', async () => {
+  assert.deepEqual(await run(browser, 'floor/no-load-errors', 'pass-svg', { widths: ALL }), []);
+});

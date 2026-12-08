@@ -8,6 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { installHelpers } from './dom.js';
+import { DEFAULT_WIDTHS } from './widths.js';
 
 import * as contrast from './floor/contrast.js';
 import * as tapTarget from './floor/tap-target.js';
@@ -22,7 +23,7 @@ import * as straggler from './finish/straggler.js';
 import * as reservedHelper from './finish/reserved-helper.js';
 import * as focusVisible from './floor/focus-visible.js';
 
-export const DEFAULT_WIDTHS = [390, 820, 1440];
+export { DEFAULT_WIDTHS };
 const HEIGHT = 900;
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -68,56 +69,87 @@ async function settle(page, ms) {
   await page.waitForTimeout(ms);
 }
 
+// One page at one width. `timeout` is a budget for everything the page takes (the load
+// and every rule), so a page that goes busy cannot hang the run: when it runs out, the
+// context is closed and the page is reported in `errors`.
 async function checkPage(browser, url, width, options) {
-  const { rules: chosen, mode, timeout, settleMs } = options;
+  const { timeout } = options;
   const findings = [];
   const errors = [];
   const context = await browser.newContext({ viewport: { width, height: HEIGHT } });
+  let timer;
+  let over = false;
+  const limit = new Promise((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), timeout);
+  });
+  const work = runPage(context, url, width, options, findings, errors, () => over);
   try {
-    const page = await context.newPage();
-    await page.addInitScript(installHelpers);
-    const ctx = { width, mode };
-    const active = chosen.filter((rule) => !rule.appliesAt || rule.appliesAt(ctx));
-    const collectors = new Map();
-    for (const rule of active) if (rule.setup) collectors.set(rule, rule.setup(page));
-
-    let response;
-    try {
-      response = await page.goto(url, { waitUntil: 'load', timeout });
-    } catch (error) {
-      errors.push({ url, width, message: `The page did not load: ${error.message.split('\n')[0]}` });
-      return { findings, errors };
-    }
-    if (response && response.status() >= 400) {
-      errors.push({ url, width, message: `The page answered ${response.status()}` });
-      return { findings, errors };
-    }
-    if (url.startsWith('http')) {
-      await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
-    }
-    await settle(page, settleMs);
-
-    for (const rule of active) {
-      try {
-        const result = collectors.has(rule) ? await collectors.get(rule)() : await rule.check(page, ctx);
-        for (const item of result) {
-          findings.push({
-            rule: rule.id,
-            tier: rule.tier,
-            url,
-            width,
-            selector: item.selector,
-            message: item.message,
-          });
-        }
-      } catch (error) {
-        errors.push({ url, width, rule: rule.id, message: `The rule failed to run: ${error.message.split('\n')[0]}` });
-      }
+    if ((await Promise.race([work.then(() => 'done'), limit])) === 'timeout') {
+      over = true;
+      errors.length = 0;
+      findings.length = 0;
+      errors.push({ url, width, message: `The page did not finish within ${timeout} ms` });
+      work.catch(() => {});
     }
   } finally {
-    await context.close();
+    clearTimeout(timer);
+    let guard;
+    await Promise.race([
+      context.close().catch(() => {}),
+      new Promise((done) => {
+        guard = setTimeout(done, 5000);
+      }),
+    ]);
+    clearTimeout(guard);
   }
   return { findings, errors };
+}
+
+async function runPage(context, url, width, options, findings, errors, isOver) {
+  const { rules: chosen, mode, widths, timeout, settleMs } = options;
+  const page = await context.newPage();
+  await page.addInitScript(installHelpers);
+  const ctx = { width, widths, mode };
+  const active = chosen.filter((rule) => !rule.appliesAt || rule.appliesAt(ctx));
+  const collectors = new Map();
+  for (const rule of active) if (rule.setup) collectors.set(rule, rule.setup(page));
+
+  let response;
+  try {
+    response = await page.goto(url, { waitUntil: 'load', timeout });
+  } catch (error) {
+    if (!isOver()) errors.push({ url, width, message: `The page did not load: ${error.message.split('\n')[0]}` });
+    return;
+  }
+  if (response && response.status() >= 400) {
+    errors.push({ url, width, message: `The page answered ${response.status()}` });
+    return;
+  }
+  if (url.startsWith('http')) {
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
+  }
+  await settle(page, settleMs);
+
+  for (const rule of active) {
+    if (isOver()) return;
+    try {
+      const result = collectors.has(rule) ? await collectors.get(rule)() : await rule.check(page, ctx);
+      if (isOver()) return;
+      for (const item of result) {
+        findings.push({
+          rule: rule.id,
+          tier: rule.tier,
+          url,
+          width,
+          selector: item.selector,
+          message: item.message,
+        });
+      }
+    } catch (error) {
+      if (isOver()) return;
+      errors.push({ url, width, rule: rule.id, message: `The rule failed to run: ${error.message.split('\n')[0]}` });
+    }
+  }
 }
 
 export function summarize(findings, errors, urls, widths) {
@@ -130,7 +162,8 @@ export function summarize(findings, errors, urls, widths) {
   return { urls: urls.length, widths, total: findings.length, byTier, byRule, errors: errors.length };
 }
 
-// options: widths, mode ('read' or 'operate'), rules, browser, timeout (ms), settleMs.
+// options: widths, mode ('read' or 'operate'), rules, browser, settleMs, and timeout (ms):
+// the total budget of each page at each width, load included.
 export async function checkUrls(urls, options = {}) {
   const widths = options.widths ?? DEFAULT_WIDTHS;
   const settings = {
@@ -138,6 +171,7 @@ export async function checkUrls(urls, options = {}) {
     mode: options.mode,
     timeout: options.timeout ?? 30000,
     settleMs: options.settleMs ?? 100,
+    widths,
   };
   const browser = options.browser ?? (await chromium.launch());
   const findings = [];

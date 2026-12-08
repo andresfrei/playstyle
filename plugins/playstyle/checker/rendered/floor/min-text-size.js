@@ -3,6 +3,7 @@
 // summary, legend, caption, figcaption, small, nav, an option, or an element with a
 // button, tab, menuitem or navigation role; and any text block of fewer than 60
 // characters. Everything else is running text. The size is the computed font size.
+// Text inside an <svg> (chart labels) is not checked: its size is scaled by the viewBox.
 export const id = 'floor/min-text-size';
 
 export async function check(page) {
@@ -22,7 +23,7 @@ export async function check(page) {
     const found = [];
     const seen = new Set();
     for (const { el } of ps.textNodes(document.body)) {
-      if (seen.has(el)) continue;
+      if (seen.has(el) || el.closest('svg')) continue;
       seen.add(el);
       const size = parseFloat(getComputedStyle(el).fontSize);
       if (size >= RUNNING_MIN) continue;

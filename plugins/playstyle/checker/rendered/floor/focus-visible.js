@@ -1,83 +1,122 @@
 // floor/focus-visible: every interactive element shows a focus ring, at once.
-// Tabs through the page with the keyboard. For each element reached it compares the
-// focused look with the unfocused look: an outline, a box-shadow or a border colour
-// or width must change. A ring that is set to fade in with a transition longer than
-// 200 ms is a finding too. Only elements the Tab key reaches are checked.
+// Tabs through the page. For each element reached it compares the focused look with
+// the unfocused look in the places a ring can be drawn: the element itself, its
+// ::before and ::after, and its ancestors up to three levels (:focus-within). A change
+// of outline, box-shadow or border (and, on a pseudo-element, display, opacity or
+// background) counts as a ring. The focus is followed into open shadow roots.
+// A ring that fades in is a finding too, judged only on the transitions that the
+// focus really started on the property that changed: more than 200 ms is too slow.
+// Only elements the Tab key reaches are checked. A ring drawn in some other way, such
+// as a sibling that a script moves, cannot be told apart from no ring, so it is a miss
+// of this check, not a finding.
+import { tabThrough } from '../tab.js';
+
 export const id = 'floor/focus-visible';
 
-const MAX_TABS = 300;
 const MAX_FADE_SECONDS = 0.2;
 
 export async function check(page) {
-  // Resting transitions, read before transitions are switched off for measuring.
-  await page.evaluate((maxFade) => {
-    window.scrollTo(0, 0);
-    if (document.activeElement && document.activeElement !== document.body) {
-      document.activeElement.blur();
-    }
+  await page.evaluate(() => {
     const ps = window.__playstyle;
-    const seconds = (v) => (v.endsWith('ms') ? parseFloat(v) / 1000 : parseFloat(v));
-    const RING = /^(all|outline.*|box-shadow|border.*)$/;
-    ps.fade = new Map();
-    for (const el of document.querySelectorAll('*')) {
-      const cs = getComputedStyle(el);
-      const props = cs.transitionProperty.split(',').map((s) => s.trim());
-      const times = cs.transitionDuration.split(',').map((s) => seconds(s.trim()));
-      let longest = 0;
-      props.forEach((p, i) => {
-        if (RING.test(p)) longest = Math.max(longest, times[i % times.length]);
+    ps.focused = new Map();
+    ps.ringSignature = (el) => {
+      const group = (cs, pseudo) => ({
+        outline:
+          cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) === 0
+            ? 'none'
+            : [cs.outlineStyle, cs.outlineWidth, cs.outlineColor, cs.outlineOffset].join(' '),
+        shadow: cs.boxShadow,
+        border: ['Top', 'Right', 'Bottom', 'Left']
+          .map((s) => cs[`border${s}Color`] + cs[`border${s}Width`])
+          .join(' '),
+        look: pseudo ? [cs.display, cs.opacity, cs.backgroundColor, cs.content].join(' ') : '',
       });
-      if (longest > maxFade) ps.fade.set(el, longest);
-    }
+      const parts = {
+        own: group(getComputedStyle(el), false),
+        '::before': group(getComputedStyle(el, '::before'), true),
+        '::after': group(getComputedStyle(el, '::after'), true),
+      };
+      let a = ps.parentOf(el);
+      for (let n = 1; n <= 3 && a; n++, a = ps.parentOf(a)) parts[`ancestor${n}`] = group(getComputedStyle(a), false);
+      return parts;
+    };
+  });
+
+  await tabThrough(page, async () => {
+    const ps = window.__playstyle;
+    const el = ps.activeElement();
+    if (!el || el === document.body || el === document.documentElement) return 'end';
+    if (ps.focused.has(el)) return 'end';
+    // Which element and part each running transition is on, for the ring's properties.
+    const targets = new Map([[el, 'own']]);
+    let a = ps.parentOf(el);
+    for (let n = 1; n <= 3 && a; n++, a = ps.parentOf(a)) targets.set(a, `ancestor${n}`);
+    const groupOf = (property) =>
+      property.startsWith('outline')
+        ? 'outline'
+        : property === 'box-shadow'
+          ? 'shadow'
+          : property.startsWith('border')
+            ? 'border'
+            : 'look';
+    const running = document
+      .getAnimations()
+      .filter((x) => x.transitionProperty && targets.has(x.effect?.target));
+    const fades = running.map((x) => {
+      const pseudo = x.effect.pseudoElement;
+      return {
+        part: pseudo || targets.get(x.effect.target),
+        group: groupOf(x.transitionProperty),
+        seconds: x.effect.getComputedTiming().endTime / 1000,
+      };
+    });
+    await Promise.race([
+      Promise.all(running.map((x) => x.finished.catch(() => {}))),
+      new Promise((done) => setTimeout(done, 1500)),
+    ]);
+    ps.focused.set(el, { signature: ps.ringSignature(el), fades });
+    return 'next';
+  });
+
+  return page.evaluate((maxFade) => {
+    const ps = window.__playstyle;
     const style = document.createElement('style');
     style.dataset.playstyle = 'no-motion';
     style.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
     document.head.append(style);
-    ps.focused = new Map();
-    ps.ringOf = (el) => {
-      const cs = getComputedStyle(el);
-      const outline =
-        cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) === 0
-          ? 'none'
-          : [cs.outlineStyle, cs.outlineWidth, cs.outlineColor, cs.outlineOffset].join(' ');
-      const border = ['Top', 'Right', 'Bottom', 'Left']
-        .map((s) => cs[`border${s}Color`] + cs[`border${s}Width`])
-        .join(' ');
-      return [outline, cs.boxShadow, border].join('|');
-    };
-  }, MAX_FADE_SECONDS);
-  for (let i = 0; i < MAX_TABS; i++) {
-    await page.keyboard.press('Tab');
-    const status = await page.evaluate(() => {
-      const ps = window.__playstyle;
-      const el = document.activeElement;
-      if (!el || el === document.body || el === document.documentElement) return 'end';
-      if (ps.focused.has(el)) return 'end';
-      ps.focused.set(el, ps.ringOf(el));
-      return 'next';
-    });
-    if (status === 'end') break;
-  }
-  const findings = await page.evaluate(() => {
-    const ps = window.__playstyle;
     document.activeElement?.blur();
     const found = [];
-    for (const [el, ring] of ps.focused) {
-      if (ps.ringOf(el) === ring) {
+    for (const [el, { signature, fades }] of ps.focused) {
+      const rest = ps.ringSignature(el);
+      const changed = [];
+      for (const part of Object.keys(signature)) {
+        for (const group of Object.keys(signature[part])) {
+          if (rest[part] && signature[part][group] !== rest[part][group]) changed.push({ part, group });
+        }
+      }
+      if (changed.length === 0) {
         found.push({
           selector: ps.selectorOf(el),
-          message: 'No visible focus ring: outline, box-shadow and border look the same when focused',
+          message: 'No visible focus ring: the element, its ::before and ::after and its ancestors look the same when focused',
         });
-      } else if (ps.fade.has(el)) {
+        continue;
+      }
+      // Only the transitions on the properties that changed on focus count.
+      const slow = Math.max(
+        0,
+        ...fades
+          .filter((f) => changed.some((c) => c.part === f.part && c.group === f.group))
+          .map((f) => f.seconds),
+      );
+      if (slow > maxFade) {
         found.push({
           selector: ps.selectorOf(el),
-          message: `The focus ring fades in over ${Math.round(ps.fade.get(el) * 1000)} ms; it must show at once`,
+          message: `The focus ring fades in over ${Math.round(slow * 1000)} ms; it must show at once`,
         });
       }
     }
-    document.querySelector('style[data-playstyle="no-motion"]')?.remove();
+    style.remove();
     window.scrollTo(0, 0);
     return found;
-  });
-  return findings;
+  }, MAX_FADE_SECONDS);
 }

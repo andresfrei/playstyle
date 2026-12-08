@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
+import { cpSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fixtureUrl } from './browser.js';
 import { parseArgs } from '../../plugins/playstyle/scripts/check-rendered.js';
@@ -73,4 +75,51 @@ test('parseArgs reads widths, mode and timeout, and defaults to the three widths
   assert.equal(options.mode, 'read');
   assert.equal(options.timeout, 5000);
   assert.deepEqual(options.urls, [clean]);
+});
+
+test('runs through a symlink to the script', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'check-rendered-'));
+  try {
+    const link = join(dir, 'check-rendered.js');
+    symlinkSync(script, link);
+    const result = spawnSync(process.execPath, [link, '--widths', '390', clean], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).summary.total, 0);
+    // With no URL it must still run main and answer with the usage error.
+    const usage = spawnSync(process.execPath, [link], { encoding: 'utf8' });
+    assert.equal(usage.status, 2);
+    assert.match(usage.stderr, /usage:/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('exit 2 and an error in `errors` when a page goes busy and runs out of time', () => {
+  const busy = pathToFileURL(
+    resolve(dirname(fileURLToPath(import.meta.url)), '../fixtures/rendered/cli/busy.html'),
+  ).href;
+  const started = Date.now();
+  const result = cli('--widths', '390', '--timeout', '3000', busy);
+  assert.equal(result.status, 2, result.stderr);
+  const out = JSON.parse(result.stdout);
+  assert.match(out.errors[0].message, /did not finish within 3000 ms/);
+  assert.equal(out.summary.errors, 1);
+  assert.ok(Date.now() - started < 20000, 'the run must not hang');
+});
+
+test('a missing dependency gives a JSON error and exit 2, never exit 1', () => {
+  // A copy of the plugin in a folder with no node_modules above it: Playwright is missing.
+  const dir = mkdtempSync(join(tmpdir(), 'check-rendered-nodeps-'));
+  try {
+    cpSync(resolve(dirname(script), '..'), join(dir, 'playstyle'), { recursive: true });
+    const copy = join(dir, 'playstyle/scripts/check-rendered.js');
+    const result = spawnSync(process.execPath, [copy, '--widths', '390', clean], { encoding: 'utf8' });
+    assert.equal(result.status, 2, result.stderr);
+    const out = JSON.parse(result.stdout);
+    assert.deepEqual(out.findings, []);
+    assert.match(out.errors[0].message, /could not run/);
+    assert.equal(out.summary.errors, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
