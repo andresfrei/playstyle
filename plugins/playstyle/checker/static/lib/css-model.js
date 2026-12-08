@@ -1,6 +1,9 @@
 // Reads a CSS file with postcss into the common model of blocks and declarations.
-import postcss from 'postcss';
+import { loadPostcss } from '../../../lib/deps.js';
 import { parseValue, hasFunc } from './value.js';
+
+// Loaded once, when this module is first imported; a missing postcss throws from the import.
+const postcss = await loadPostcss();
 
 const VENDOR = ['-webkit-', '-moz-', '-ms-', '-o-'];
 

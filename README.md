@@ -4,6 +4,7 @@
 
 - Playstyle is a Claude Code plugin that helps an agent design apps, web and mobile (Expo), that look intentional rather than generated and stay consistent across many screens.
 - Install: `/plugin marketplace add andresfrei/playstyle`, then `/plugin install playstyle@playstyle`. It needs Claude Code 2.1.339 or later and Node 22 or later.
+- First session: a `SessionStart` hook (`plugins/playstyle/scripts/install-deps.js`) installs the npm dependencies (@babel/parser, postcss, Playwright) and Playwright's Chromium into the plugin's data folder (`${CLAUDE_PLUGIN_DATA}`), about 700 MB on disk (it needs the network that session). Later sessions install nothing unless `plugins/playstyle/package.json` changes. A failed install only prints a warning and is retried at the next session; the check scripts then exit 2 with a JSON error that says what is missing.
 - It works on projects that have playbook installed: it reads and writes playbook's wiki instead of keeping a second one.
 - The source is `plugins/playstyle/`.
 

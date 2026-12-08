@@ -6,7 +6,10 @@
 // `readRn`). A spread of an object literal in the same file is resolved; a value that is
 // not a literal (an identifier, a call, a template with expressions, an array) and a
 // spread that cannot be resolved go to `skipped`.
-import { parse } from '@babel/parser';
+import { loadParser } from '../lib/deps.js';
+
+// Loaded once, when this module is first imported; a missing @babel/parser throws from the import.
+const parse = await loadParser();
 
 const ROOT_WORDS = new Set(
   ('theme themes color colors colour colours palette spacing space radius radii shadow shadows ' +
