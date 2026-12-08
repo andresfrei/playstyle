@@ -1,0 +1,10 @@
+:root {
+  --ink: #111111;
+  --paper: #ffffff;
+}
+
+.card {
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid transparent;
+}

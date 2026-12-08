@@ -1,0 +1,10 @@
+.label {
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.banner {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 18px;
+}
