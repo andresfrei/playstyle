@@ -81,7 +81,7 @@ Each unit has its own branch and pull request (playstyle-11).
 | 8c | Rendered gate: for a web app, the gate renders the routes of `design.md`'s `## Screen modes` with each mode, from the app's running dev server, and falls back to static when it does not answer (playstyle-24, -27, -28). | On puntoverde's `apps/panel` with its dev server running, a rendered Floor violation blocks and a fix passes; with it stopped, static only, saying so. | Done |
 | 9 | Redesign guard: a before-and-after snapshot of links, fields, handlers and headings, taken from the code (playstyle-29, -30). | A redesign that drops a link fails; one that keeps them passes. | Done |
 | 10a | `critique`: a fresh-context critic agent that judges hierarchy, usability, states and the critic rules of a screen or a mockup (playstyle-31). | It runs on a puntoverde screen and changes no file. | Done |
-| 10b | `audit`: runs the static, rendered and critic rules on the code and reports the findings in priority order, Floor first (playstyle-31). | It runs on a puntoverde screen and changes no file. | Pending |
+| 10b | `audit`: runs the static, rendered and critic rules on an app or a route and reports the findings in priority order, Floor first, with waived findings apart (playstyle-31, -33, -34). | It runs on a puntoverde screen and changes no file. | Pending |
 | 11 | `mock`: a new screen on a Design canvas that installs the product's Design System, with decisions recorded in playbook. | A puntoverde screen is mocked up on a canvas with its system installed. | Pending |
 | 12 | Pilot: the whole check above, run end to end on puntoverde. | Every step of the Check passes. | Pending |
 
