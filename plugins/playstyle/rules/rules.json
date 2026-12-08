@@ -1,0 +1,689 @@
+[
+  {
+    "id": "floor/token-color",
+    "tier": "floor",
+    "requires": "No literal colour outside the token definitions",
+    "why": "A colour defined in one place changes everywhere at once, so the app stays consistent and themeable.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 48",
+      "Impeccable design-system-color",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "floor/token-type",
+    "tier": "floor",
+    "requires": "No literal font family or font size outside the tokens",
+    "why": "Type set from tokens keeps text sizes and families consistent across every screen.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 48",
+      "Impeccable design-system-font",
+      "Impeccable design-system-font-size"
+    ]
+  },
+  {
+    "id": "floor/contrast",
+    "tier": "floor",
+    "requires": "Text 4.5:1; large text, icons, field edges and focus rings 3:1",
+    "why": "People with low vision, or anyone in sunlight, cannot read or find what lacks contrast.",
+    "checks": [
+      "rendered",
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 40",
+      "Impeccable low-contrast",
+      "Taste Skill \"One system\""
+    ]
+  },
+  {
+    "id": "floor/focus-visible",
+    "tier": "floor",
+    "requires": "Every interactive element shows a visible focus ring, at once, not faded in",
+    "why": "Keyboard users need to see where they are to use the page at all.",
+    "checks": [
+      "static",
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Hallmark 26a, 15",
+      "Taste Skill \"Keyboard and head\""
+    ]
+  },
+  {
+    "id": "floor/accessible-name",
+    "tier": "floor",
+    "requires": "Every control has a name (visible label or accessibilityLabel); images have alt text",
+    "why": "Screen reader users cannot use a control or image that has no name.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Taste Skill \"Keyboard and head\"",
+      "Hallmark 33"
+    ]
+  },
+  {
+    "id": "floor/tap-target",
+    "tier": "floor",
+    "requires": "Touch targets at least 44 px, hit area included (hitSlop or padding)",
+    "why": "Small targets are hard to hit with a thumb and cause mis-taps.",
+    "checks": [
+      "static",
+      "rendered"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Taste Skill \"820, 768, 390 and 320\"",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "floor/no-sideways-scroll",
+    "tier": "floor",
+    "requires": "No horizontal page scroll at phone, tablet and desktop widths",
+    "why": "A page that scrolls sideways is hard to read and looks broken on a phone.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Hallmark 34",
+      "Taste Skill \"Equal edges\"",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "floor/text-overflow",
+    "tier": "floor",
+    "requires": "No text clipped by its container or covered by another element",
+    "why": "Text that is cut off or hidden cannot be read.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Impeccable text-overflow",
+      "Impeccable text-occlusion",
+      "Impeccable clipped-overflow-container",
+      "Hallmark 73"
+    ]
+  },
+  {
+    "id": "floor/viewport-height",
+    "tier": "floor",
+    "requires": "No `100vh` for full-height layouts: `100dvh`, `100svh` or `100%`",
+    "why": "On a phone `100vh` ignores the browser bars and pushes content under them.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Hallmark 6a",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "floor/reduced-motion",
+    "tier": "floor",
+    "requires": "Every animation has a reduced-motion fallback",
+    "why": "Motion can make people with vestibular disorders ill, and they ask the system to turn it off.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 27",
+      "Taste Skill \"Motion\"",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "floor/visible-at-rest",
+    "tier": "floor",
+    "requires": "No content left at opacity 0 or off-screen waiting for an animation",
+    "why": "If the animation never fires, the user sees an empty page.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Impeccable content-hidden-at-rest",
+      "Hallmark 62",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "floor/no-layout-transition",
+    "tier": "floor",
+    "requires": "No `transition: all`; never animate width, height, top or left",
+    "why": "Animating layout properties makes the screen stutter and shifts what the user is reading.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 10a"
+    ]
+  },
+  {
+    "id": "floor/no-load-errors",
+    "tier": "floor",
+    "requires": "No script errors on load and no broken images",
+    "why": "A script error or broken image means a part of the app does not work or show.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Impeccable script-error",
+      "Impeccable broken-image",
+      "Hallmark 76"
+    ]
+  },
+  {
+    "id": "floor/min-text-size",
+    "tier": "floor",
+    "requires": "Running text at least 13 px, functional text at least 11 px",
+    "why": "Text that is too small cannot be read without zooming.",
+    "checks": [
+      "static",
+      "rendered"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 75",
+      "Impeccable tiny-text",
+      "Impeccable undersized-ui-text",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "floor/spacing-token",
+    "tier": "floor",
+    "requires": "No raw spacing value where a spacing token exists",
+    "why": "Spacing from tokens keeps the rhythm of every screen the same.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 24a"
+    ]
+  },
+  {
+    "id": "reflex/no-eyebrow",
+    "tier": "reflex",
+    "requires": "No short label above a heading that only names what follows",
+    "why": "A label that repeats the heading adds noise and delays the real content.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Impeccable kicker-above-heading",
+      "Hallmark 54",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/no-tracked-caps",
+    "tier": "reflex",
+    "requires": "No tracked-capital labels at 15 px or under",
+    "why": "Small spaced-out capitals are slower to read and look like a template.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 67",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/no-nested-cards",
+    "tier": "reflex",
+    "requires": "No card inside a card; boxes nest two deep at most",
+    "why": "Boxes inside boxes waste space and blur what belongs together.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Impeccable nested-cards",
+      "Hallmark 4",
+      "Taste Skill \"One system\""
+    ]
+  },
+  {
+    "id": "reflex/no-side-stripe",
+    "tier": "reflex",
+    "requires": "No thick coloured stripe on one side of a card",
+    "why": "The stripe is a decoration that says nothing and makes every card look alike.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Impeccable side-tab",
+      "Impeccable border-accent-on-rounded",
+      "Hallmark 3",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/no-gradient-text",
+    "tier": "reflex",
+    "requires": "No gradient-filled text",
+    "why": "Gradient text is harder to read and its contrast cannot be checked.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Impeccable gradient-text",
+      "Hallmark 2a, 2b"
+    ]
+  },
+  {
+    "id": "reflex/no-glow",
+    "tier": "reflex",
+    "requires": "No glow or blurred blobs behind content, no neon-on-dark accents",
+    "why": "Glows lower contrast and distract from the content.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Impeccable dark-glow",
+      "Hallmark 29",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/no-soft-shadow",
+    "tier": "reflex",
+    "requires": "No hairline border with a wide soft shadow; no big soft shadows",
+    "why": "Heavy soft shadows blur edges and make the interface look generic.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Impeccable gpt-thin-border-wide-shadow",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/no-bounce",
+    "tier": "reflex",
+    "requires": "No bounce or elastic easing on state changes",
+    "why": "Bouncing motion slows the user down and feels toy-like in a tool.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Impeccable bounce-easing",
+      "Hallmark 12"
+    ]
+  },
+  {
+    "id": "reflex/no-emoji-icons",
+    "tier": "reflex",
+    "requires": "No emoji standing in for an icon; one icon library",
+    "why": "Emoji look different on every device and clash with the rest of the icons.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 30a, 30b",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/no-dot-meta",
+    "tier": "reflex",
+    "requires": "No middle-dot meta strings, decorative status dots or pulsing dots",
+    "why": "Dots and pulses give a false sense of status and clutter the line.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 63",
+      "Impeccable pulsing-dot",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/off-scale",
+    "tier": "reflex",
+    "requires": "No spacing, radius or size off the token scale",
+    "why": "Values off the scale make screens feel slightly wrong without a clear reason.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 24b",
+      "Impeccable design-system-radius"
+    ]
+  },
+  {
+    "id": "reflex/heading-order",
+    "tier": "reflex",
+    "requires": "Heading levels step one at a time",
+    "why": "Screen reader users navigate by headings, and a skipped level breaks the outline.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Impeccable skipped-heading",
+      "Taste Skill \"Keyboard and head\""
+    ]
+  },
+  {
+    "id": "reflex/line-length",
+    "tier": "reflex",
+    "requires": "Prose on Read screens within 45 to 75 characters a line",
+    "why": "Lines that are too long or too short tire the eye and lose the reader.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Hallmark 25",
+      "Impeccable line-length"
+    ]
+  },
+  {
+    "id": "reflex/screen-states",
+    "tier": "reflex",
+    "requires": "Every screen that loads data has empty, loading and error states",
+    "why": "Without these states the user sees a blank or stuck screen and does not know why.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "playstyle spec",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/honest-feedback",
+    "tier": "reflex",
+    "requires": "No success message without a real request; toasts only for failures or effects not on screen",
+    "why": "A success message that is not true makes the user trust the app less.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 70, 16",
+      "Taste Skill \"Copy and links\""
+    ]
+  },
+  {
+    "id": "reflex/copy-tells",
+    "tier": "reflex",
+    "requires": "No placeholder names, buzzwords or em-dash asides in UI copy",
+    "why": "Filler copy tells the user nobody wrote this for them and says nothing useful.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark 19",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "finish/tabular-numbers",
+    "tier": "finish",
+    "requires": "Numeric columns and figures use tabular numerals",
+    "why": "Aligned digits make numbers easy to compare and stop them jumping as they change.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark F6",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "finish/one-primary",
+    "tier": "finish",
+    "requires": "One filled primary button per screen region",
+    "why": "With several primary buttons the user cannot tell which action matters most.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark F4",
+      "Taste Skill \"Copy and links\""
+    ]
+  },
+  {
+    "id": "finish/one-system",
+    "tier": "finish",
+    "requires": "One button style, one card style, one radius per nesting level",
+    "why": "A single set of components makes the app feel like one product.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark F15",
+      "Taste Skill \"One system\""
+    ]
+  },
+  {
+    "id": "finish/font-weights",
+    "tier": "finish",
+    "requires": "At most three font weights in running use",
+    "why": "Too many weights make the hierarchy noisy and the type look unplanned.",
+    "checks": [
+      "static"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Hallmark F19"
+    ]
+  },
+  {
+    "id": "finish/heading-rhythm",
+    "tier": "finish",
+    "requires": "A heading sits closer to its content than to what precedes it",
+    "why": "Spacing that groups a heading with its content makes the structure clear at a glance.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Impeccable heading-rhythm",
+      "Hallmark 71"
+    ]
+  },
+  {
+    "id": "finish/straggler",
+    "tier": "finish",
+    "requires": "No heading ending in a one-word last line at phone or desktop width",
+    "why": "A lone word on the last line looks like a mistake and weakens the heading.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Impeccable unbalanced-heading",
+      "Impeccable straggler",
+      "Hallmark F26"
+    ]
+  },
+  {
+    "id": "finish/reserved-helper",
+    "tier": "finish",
+    "requires": "Field helper and error text reserve their space, so the layout does not jump",
+    "why": "A form that jumps when an error appears can make the user lose their place or tap the wrong thing.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "sources": [
+      "Hallmark F14",
+      "Taste Skill \"each form error sits under its own field\""
+    ]
+  },
+  {
+    "id": "finish/button-labels",
+    "tier": "finish",
+    "requires": "Buttons read as a verb plus an object",
+    "why": "A label like \"Save changes\" tells the user what will happen, and \"OK\" does not.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Taste Skill \"Copy and links\""
+    ]
+  },
+  {
+    "id": "finish/hierarchy",
+    "tier": "finish",
+    "requires": "A clear type hierarchy: body clearly smaller than headings, weights contrasted",
+    "why": "A clear hierarchy shows the user what to read first.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "sources": [
+      "Impeccable flat-type-hierarchy",
+      "Artifacts"
+    ]
+  }
+]

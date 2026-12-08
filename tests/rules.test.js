@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { validateRule, validateRules } from '../plugins/playstyle/rules/schema.js';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const rules = JSON.parse(readFileSync(resolve(root, 'plugins/playstyle/rules/rules.json'), 'utf8'));
+const credits = readFileSync(resolve(root, 'CREDITS.md'), 'utf8');
+
+const valid = () => ({
+  id: 'reflex/no-example',
+  tier: 'reflex',
+  requires: 'No example',
+  why: 'Examples confuse users.',
+  checks: ['static'],
+  platforms: ['web'],
+  sources: ['playstyle spec'],
+});
+
+test('every rule in rules.json validates', () => {
+  assert.deepEqual(validateRules(rules), []);
+});
+
+test('the set has 15 floor, 16 reflex and 9 finish rules', () => {
+  const count = (tier) => rules.filter((r) => r.tier === tier).length;
+  assert.equal(count('floor'), 15);
+  assert.equal(count('reflex'), 16);
+  assert.equal(count('finish'), 9);
+  assert.equal(rules.length, 40);
+});
+
+test('rule ids are unique', () => {
+  assert.equal(new Set(rules.map((r) => r.id)).size, rules.length);
+});
+
+test('every rule id appears in the table of CREDITS.md', () => {
+  const rows = credits.split('\n').filter((line) => line.startsWith('|'));
+  for (const { id } of rules) {
+    assert.ok(
+      rows.some((row) => row.split('|')[1].trim() === `\`${id}\``),
+      `${id} has a row in CREDITS.md`,
+    );
+  }
+});
+
+test('the validator accepts a valid rule', () => {
+  assert.deepEqual(validateRule(valid()), []);
+});
+
+test('the validator rejects an unknown tier', () => {
+  const errors = validateRule({ ...valid(), id: 'bogus/no-example', tier: 'bogus' });
+  assert.ok(errors.some((e) => e.includes('tier')));
+});
+
+test('the validator rejects a tier and id prefix mismatch', () => {
+  const errors = validateRule({ ...valid(), tier: 'finish' });
+  assert.ok(errors.some((e) => e.includes('id prefix')));
+});
+
+test('the validator rejects an unknown field', () => {
+  const errors = validateRule({ ...valid(), severity: 'high' });
+  assert.ok(errors.some((e) => e.includes('unknown field')));
+});
+
+test('the validator rejects an empty checks array', () => {
+  const errors = validateRule({ ...valid(), checks: [] });
+  assert.ok(errors.some((e) => e.includes('checks')));
+});
+
+test('the validator rejects a floor rule checked only by critic', () => {
+  const errors = validateRule({ ...valid(), id: 'floor/no-example', tier: 'floor', checks: ['critic'] });
+  assert.ok(errors.some((e) => e.includes('floor rule')));
+});
+
+test('the validator rejects duplicate ids', () => {
+  const errors = validateRules([valid(), valid()]);
+  assert.ok(errors.some((e) => e.includes('duplicate id')));
+});
