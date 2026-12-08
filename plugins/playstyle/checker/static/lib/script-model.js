@@ -3,8 +3,11 @@
 //   elements  the JSX tree, with attributes, text and the style each element uses
 //   imports, texts, sheets and the AST itself for rules that need to look at calls.
 import { extname } from 'node:path';
-import { parse } from '@babel/parser';
+import { loadParser } from '../../../lib/deps.js';
 import { walk, loc, memberPath, unwrap, leaves, staticString, kebab, keyName } from './ast.js';
+
+// Loaded once, when this module is first imported; a missing @babel/parser throws from the import.
+const parse = await loadParser();
 
 const STYLE_TYPES = new Set(['ViewStyle', 'TextStyle', 'ImageStyle', 'CSSProperties']);
 

@@ -5,7 +5,10 @@
 // (see `settleDefaults`). Any other selector, such as `.dark .card`, is component-scoped,
 // and its custom properties go to `skipped`.
 // Within one file the later declaration of a name in a theme wins, as in CSS.
-import postcss from 'postcss';
+import { loadPostcss } from '../lib/deps.js';
+
+// Loaded once, when this module is first imported; a missing postcss throws from the import.
+const postcss = await loadPostcss();
 
 const BASE = '(?:html|body|:root)?';
 const ATTR_THEME = new RegExp(`^${BASE}\\[data-(?:theme|mode|color-scheme|bs-theme)\\s*[~|^$*]?=\\s*["']?([\\w-]+)["']?\\s*\\]$`, 'i');

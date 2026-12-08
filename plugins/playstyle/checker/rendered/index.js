@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { loadChromium } from '../../lib/deps.js';
 import { installHelpers } from './dom.js';
 import { DEFAULT_WIDTHS } from './widths.js';
 
@@ -173,7 +173,7 @@ export async function checkUrls(urls, options = {}) {
     settleMs: options.settleMs ?? 100,
     widths,
   };
-  const browser = options.browser ?? (await chromium.launch());
+  const browser = options.browser ?? (await (await loadChromium()).launch());
   const findings = [];
   const errors = [];
   try {

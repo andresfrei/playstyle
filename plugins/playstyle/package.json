@@ -1,0 +1,14 @@
+{
+  "name": "playstyle-runtime",
+  "private": true,
+  "type": "module",
+  "description": "Runtime dependencies of the playstyle plugin, installed into the plugin's data folder by the SessionStart hook. Keep the versions equal to the root package.json (a test checks it).",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@babel/parser": "8.1.5",
+    "playwright": "1.65.2",
+    "postcss": "8.5.34"
+  }
+}
