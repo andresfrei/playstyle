@@ -1,0 +1,21 @@
+# Playstyle wiki
+
+The source of truth for this repository: what the product is, the decisions behind it, and the work in progress. It holds only what the code does not say.
+
+Project owner: Andres Frei.
+
+Every statement is Decided (a row of a work's `decisions.md`, with the decider's words), Proposed (waiting for the owner), or Open.
+
+## The product
+
+Playstyle is a design tool for Claude Code: a plugin that helps an agent design interfaces that look intentional rather than generated, built on Claude Code's own rules, its artifact types (Design System and Design), and playbook's conventions (playstyle-1). It lives in its own repository, a sibling of playbook (playstyle-2).
+
+## Open work
+
+Open work: [playstyle](works/playstyle/spec.md), the first version, being defined.
+
+## Pages
+
+| Page | What it holds |
+|------|---------------|
+| `works/<work>/` | Per work: `spec.md`, its definition and units, and `decisions.md` |
