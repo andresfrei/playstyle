@@ -29,6 +29,14 @@ test('a folder is read: every CSS and script file under it', () => {
   assert.ok(tokens.color.tokens.some((t) => t.name === 'surface-100'));
 });
 
+test('a folder with files that do not parse exits 0 and lists them in skipped', () => {
+  const r = run(`${fixtures}/broken`);
+  assert.equal(r.status, 0);
+  const { skipped } = JSON.parse(r.stdout);
+  assert.equal(skipped.length, 2);
+  assert.ok(skipped.every((s) => /could not be parsed/.test(s.reason)));
+});
+
 test('--name sets the name of the system', () => {
   const r = run('--name', 'Acme', `${fixtures}/css/media.css`);
   assert.equal(r.status, 0);

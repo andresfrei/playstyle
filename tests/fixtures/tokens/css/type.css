@@ -1,0 +1,9 @@
+@theme {
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-orphan--line-height: 30px;
+  --font-weight-bold: 700;
+  --font-weight-orphan: 600;
+}

@@ -1,0 +1,8 @@
+:root {
+  --primary: #17803a;
+  --current: currentColor;
+  --with-fallback: var(--missing, #abcdef);
+  --defined-fallback: var(--primary, #000000);
+  --space-fallback: var(--missing-space, 8px);
+  --loop: var(--loop);
+}

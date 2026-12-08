@@ -2,9 +2,10 @@
 // It reads top-level `const` object literals whose name says they hold tokens (`colors`,
 // `spacing`, `radius`, `fontSize`, `theme`, `brand`, `lightTheme`, ...: the first or last word
 // of the name is one of those), exported or not,
-// with `as const` / `satisfies` allowed. Light and dark variants are found in the path:
-// `colors.light.x`, `darkColors.x` or `groundDark`. A value that is not a literal
-// (an identifier, a call, a template with expressions, an array) goes to `skipped`.
+// with `as const` / `satisfies` allowed. Light and dark come from structure only (see
+// `readRn`). A spread of an object literal in the same file is resolved; a value that is
+// not a literal (an identifier, a call, a template with expressions, an array) and a
+// spread that cannot be resolved go to `skipped`.
 import { parse } from '@babel/parser';
 
 const ROOT_WORDS = new Set(
@@ -71,20 +72,10 @@ function keyOf(prop) {
   return null;
 }
 
-// Turns a path such as ['brand', 'colors', 'groundLight'] into a declaration:
-// the theme comes from a `light` / `dark` word, the name from the other words.
-// A last key that is only `light` or `dark` is a theme branch only when its siblings are
-// themes too (`primary: { light, dark }`); in `colors: { primary, dark }` it is a name.
-function declarationOf(path, value, usage, location, siblingsAreThemes) {
-  let theme = 'light';
-  const words = [];
-  path.forEach((segment, at) => {
-    const bare = at === path.length - 1 && !siblingsAreThemes;
-    for (const word of wordsOf(segment)) {
-      if (THEME_WORDS.has(word) && !(bare && wordsOf(segment).length === 1)) theme = word;
-      else words.push(word);
-    }
-  });
+// Turns a path of keys, such as ['brand', 'colors', 'ground'], into a declaration. The
+// theme is decided by the walk, from structure only; the name is every word of the path.
+function declarationOf(path, theme, value, usage, location) {
+  const words = path.flatMap(wordsOf);
   const isColor = words.some((w) => COLOR_WORDS.has(w));
   const drop = (w) => GENERIC.has(w) || (isColor && COLOR_WORDS.has(w));
   let kept = words.filter((w) => !drop(w));
@@ -101,45 +92,20 @@ function declarationOf(path, value, usage, location, siblingsAreThemes) {
   };
 }
 
+// A theme is inferred only from structure, never from the key of one token:
+// - a root object named like `lightColors` or `darkTheme` (a `light` or `dark` word);
+// - an object-valued key `light` or `dark`, as in `colors: { light: {...}, dark: {...} }`;
+// - a `light` or `dark` key whose siblings are all themes, as in `primary: { light, dark }`.
+// So `primaryDark` and `lightGray` stay tokens with their full names.
 export function readRn(text, file) {
   const ast = parse(text, { sourceType: 'module', plugins: pluginsFor(file) });
   const lines = text.split(/\r?\n/);
-  const declarations = [];
   const skipped = [];
+  const note = (name, reason, location) => skipped.push({ name, value: null, reason, location });
 
-  function walk(object, path) {
-    const siblingsAreThemes = object.properties.every((p) => THEME_WORDS.has(String(keyOf(p)).toLowerCase()));
-    for (const prop of object.properties) {
-      const location = `${file}:${prop.loc.start.line}`;
-      if (prop.type !== 'ObjectProperty') {
-        skipped.push({ name: path.join('.'), value: null, reason: 'spread or method in a theme object', location });
-        continue;
-      }
-      const key = keyOf(prop);
-      if (key === null) {
-        skipped.push({ name: path.join('.'), value: null, reason: 'computed key in a theme object', location });
-        continue;
-      }
-      const here = [...path, key];
-      const value = unwrap(prop.value);
-      if (value.type === 'ObjectExpression') {
-        walk(value, here);
-        continue;
-      }
-      const literal = literalOf(value);
-      if (!literal) {
-        skipped.push({
-          name: here.join('.'),
-          value: null,
-          reason: `JS expression (${value.type}), not a literal`,
-          location,
-        });
-        continue;
-      }
-      declarations.push(declarationOf(here, literal.value, usageOf(prop, ast.comments, lines), location, siblingsAreThemes));
-    }
-  }
-
+  // Every top-level object literal by name, so a spread of one can be resolved.
+  const known = new Map();
+  const roots = [];
   for (const statement of ast.program.body) {
     const declaration = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
     if (declaration?.type !== 'VariableDeclaration') continue;
@@ -147,11 +113,79 @@ export function readRn(text, file) {
       if (d.id.type !== 'Identifier' || !d.init) continue;
       const init = unwrap(d.init);
       if (init.type !== 'ObjectExpression') continue;
+      known.set(d.id.name, init);
       const rootWords = wordsOf(d.id.name);
-      if (!ROOT_WORDS.has(rootWords[0]) && !ROOT_WORDS.has(rootWords.at(-1))) continue;
-      walk(init, [d.id.name]);
+      if (ROOT_WORDS.has(rootWords[0]) || ROOT_WORDS.has(rootWords.at(-1))) roots.push([d.id.name, init]);
     }
   }
 
-  return { declarations, skipped };
+  // Returns Map(id -> declaration); a later key replaces an earlier one, as in JavaScript.
+  function collect(object, path, theme, spreading) {
+    const found = new Map();
+    const objectProps = object.properties.filter((p) => p.type === 'ObjectProperty');
+    const siblingsAreThemes =
+      objectProps.length > 0 && objectProps.every((p) => THEME_WORDS.has(String(keyOf(p)).toLowerCase()));
+    for (const prop of object.properties) {
+      const location = `${file}:${prop.loc.start.line}`;
+      const label = path.join('.');
+      if (prop.type === 'SpreadElement') {
+        const argument = unwrap(prop.argument);
+        if (argument.type === 'ObjectExpression') {
+          for (const [id, d] of collect(argument, path, theme, spreading)) found.set(id, d);
+          continue;
+        }
+        const target = argument.type === 'Identifier' ? known.get(argument.name) : null;
+        if (!target) {
+          note(label, `spread of ${argument.type === 'Identifier' ? `\`${argument.name}\`, not an object literal in this file` : argument.type}, not resolved`, location);
+        } else if (spreading.includes(argument.name)) {
+          note(label, `spread of \`${argument.name}\` loops back to itself`, location);
+        } else {
+          for (const [id, d] of collect(target, path, theme, [...spreading, argument.name])) found.set(id, d);
+        }
+        continue;
+      }
+      if (prop.type !== 'ObjectProperty') {
+        note(label, 'method or accessor in a theme object', location);
+        continue;
+      }
+      const key = keyOf(prop);
+      if (key === null) {
+        note(label, 'computed key in a theme object', location);
+        continue;
+      }
+      const isThemeKey = THEME_WORDS.has(key.toLowerCase());
+      const value = unwrap(prop.value);
+      if (value.type === 'ObjectExpression') {
+        const inner = isThemeKey ? collect(value, path, key.toLowerCase(), spreading) : collect(value, [...path, key], theme, spreading);
+        for (const [id, d] of inner) found.set(id, d);
+        continue;
+      }
+      const literal = literalOf(value);
+      if (!literal) {
+        note([...path, key].join('.'), `JS expression (${value.type}), not a literal`, location);
+        continue;
+      }
+      const leafTheme = isThemeKey && siblingsAreThemes ? key.toLowerCase() : theme;
+      const leafPath = isThemeKey && siblingsAreThemes ? path : [...path, key];
+      const id = `${leafTheme}\u0000${leafPath.join('.')}`;
+      found.set(id, declarationOf(leafPath, leafTheme, literal.value, usageOf(prop, ast.comments, lines), location));
+    }
+    return found;
+  }
+
+  const declarations = [];
+  for (const [name, init] of roots) {
+    const rootWords = wordsOf(name);
+    const theme = rootWords.find((w) => THEME_WORDS.has(w)) ?? 'light';
+    const rest = rootWords.filter((w) => !THEME_WORDS.has(w)).join('-');
+    declarations.push(...collect(init, rest ? [rest] : [], theme, [name]).values());
+  }
+
+  // A spread is walked once for each object that uses it and once on its own.
+  const seen = new Set();
+  const unique = skipped.filter((s) => {
+    const key = `${s.location}\u0000${s.reason}`;
+    return seen.has(key) ? false : seen.add(key);
+  });
+  return { declarations, skipped: unique };
 }

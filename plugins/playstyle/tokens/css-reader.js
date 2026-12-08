@@ -1,21 +1,27 @@
 // Reads CSS custom properties with postcss and returns declarations, not tokens.
-// Themes: `:root` (and `html`, `body`) is the default theme `light`; `[data-theme="x"]`,
-// `.dark` / `.light` and a `prefers-color-scheme: dark` block give the theme their name.
-// A custom property under any other selector is component-scoped and goes to `skipped`.
+// Themes: a theme selector is the WHOLE selector: `.dark`, `[data-theme="dark"]`,
+// `:root.dark`, or `:root` inside a `prefers-color-scheme` block. `:root` (and `html`,
+// `body`) on its own is the default theme: light, unless an explicit light block exists
+// (see `settleDefaults`). Any other selector, such as `.dark .card`, is component-scoped,
+// and its custom properties go to `skipped`.
+// Within one file the later declaration of a name in a theme wins, as in CSS.
 import postcss from 'postcss';
 
+const BASE = '(?:html|body|:root)?';
+const ATTR_THEME = new RegExp(`^${BASE}\\[data-(?:theme|mode|color-scheme|bs-theme)\\s*[~|^$*]?=\\s*["']?([\\w-]+)["']?\\s*\\]$`, 'i');
+const CLASS_THEME = new RegExp(`^${BASE}\\.(dark|light)$`, 'i');
 const ROOTY = /^(:root|html|body|\*)$/i;
-const ATTR_THEME = /\[data-(?:theme|mode|color-scheme|bs-theme)\s*[~|^$*]?=\s*["']?([\w-]+)["']?\s*\]/i;
-const CLASS_THEME = /(?:^|[\s>])(?:html|body|:root)?\.(dark|light)(?![\w-])/i;
 
-// The theme id a selector stands for, or null when it is not a theme or root selector.
+// What a selector stands for, or null when it is not a theme or root selector:
+// { id, explicit }. A bare `:root` is { id: 'default', explicit: false } outside a
+// prefers-color-scheme block.
 export function themeOfSelector(selector, scheme) {
   const s = selector.replace(/:not\([^)]*\)/gi, '').trim();
   const attr = ATTR_THEME.exec(s);
-  if (attr) return attr[1].toLowerCase();
+  if (attr) return { id: attr[1].toLowerCase(), explicit: true };
   const cls = CLASS_THEME.exec(s);
-  if (cls) return cls[1].toLowerCase();
-  if (ROOTY.test(s)) return scheme ?? 'light';
+  if (cls) return { id: cls[1].toLowerCase(), explicit: true };
+  if (ROOTY.test(s)) return scheme ? { id: scheme, explicit: true } : { id: 'default', explicit: false };
   return null;
 }
 
@@ -36,15 +42,43 @@ function usageOf(decl) {
   return '';
 }
 
+// `:root` is the default theme. It is light, unless the sheet has an explicit light block:
+// then a name that block also sets means `:root` is the other theme, which is dark when
+// no dark block exists. With a dark block as well, that cannot be told, and the value is
+// listed in `skipped`. A name the light block does not set stays light.
+function settleDefaults(items, skipped) {
+  const light = new Set(items.filter((i) => i.theme === 'light').map((i) => i.name));
+  const hasDark = items.some((i) => i.theme === 'dark');
+  const settled = [];
+  for (const item of items) {
+    if (item.theme !== 'default') {
+      settled.push(item);
+    } else if (!light.has(item.name)) {
+      settled.push({ ...item, theme: 'light' });
+    } else if (!hasDark) {
+      settled.push({ ...item, theme: 'dark' });
+    } else {
+      skipped.push({
+        name: item.name,
+        value: item.value,
+        reason:
+          'the `:root` value overlaps an explicit light block next to a dark block, so which theme `:root` is cannot be told',
+        location: item.location,
+      });
+    }
+  }
+  return settled;
+}
+
 export function readCss(text, file) {
   const root = postcss.parse(text, { from: file });
-  const declarations = [];
+  const items = [];
   const skipped = [];
 
   function handleRule(rule, scheme) {
     const props = rule.nodes.filter((n) => n.type === 'decl' && n.prop.startsWith('--'));
     if (props.length === 0) return;
-    const themes = [...new Set(rule.selectors.map((s) => themeOfSelector(s, scheme)).filter(Boolean))];
+    const themes = [...new Set(rule.selectors.map((s) => themeOfSelector(s, scheme)?.id).filter(Boolean))];
     for (const decl of props) {
       const location = `${file}:${decl.source.start.line}`;
       const name = decl.prop.slice(2).replace(/\\/g, '');
@@ -58,9 +92,7 @@ export function readCss(text, file) {
         continue;
       }
       const usage = usageOf(decl);
-      for (const theme of themes) {
-        declarations.push({ name, theme, value: decl.value, usage, location, source: 'css' });
-      }
+      for (const theme of themes) items.push({ name, theme, value: decl.value, usage, location, source: 'css' });
     }
   }
 
@@ -83,5 +115,25 @@ export function readCss(text, file) {
   }
 
   visit(root, null);
+
+  // The later declaration of a name in a theme wins; it keeps the place of the first.
+  const declarations = [];
+  const at = new Map();
+  for (const item of settleDefaults(items, skipped)) {
+    const key = `${item.theme}\u0000${item.name}`;
+    if (!at.has(key)) {
+      at.set(key, declarations.length);
+      declarations.push(item);
+      continue;
+    }
+    const earlier = declarations[at.get(key)];
+    skipped.push({
+      name: earlier.name,
+      value: earlier.value,
+      reason: `overridden by a later declaration of the same name in theme \`${item.theme}\` (${item.location})`,
+      location: earlier.location,
+    });
+    declarations[at.get(key)] = { ...item, usage: item.usage || earlier.usage };
+  }
   return { declarations, skipped };
 }

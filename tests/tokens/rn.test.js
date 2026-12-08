@@ -20,9 +20,82 @@ test('lightColors and darkColors objects become light and dark values of one tok
   assert.equal(color(tokens, 'background').usage, 'Page background.');
 });
 
-test('groundLight and groundDark keys join into one token', () => {
+test('groundLight and groundDark are two tokens with their full names, not themes', () => {
   const { tokens } = read('theme.ts');
-  assert.deepEqual(color(tokens, 'ground').value, { light: '#f4efe3', dark: '#15181b' });
+  assert.deepEqual(color(tokens, 'ground-light').value, { light: '#f4efe3' });
+  assert.deepEqual(color(tokens, 'ground-dark').value, { light: '#15181b' });
+  assert.equal(color(tokens, 'ground'), undefined);
+});
+
+test('shade names are not theme variants', () => {
+  const { tokens } = read('shades.ts');
+  for (const [name, value] of [
+    ['primary', '#17803a'],
+    ['primary-light', '#4cae6a'],
+    ['primary-dark', '#0f6b2f'],
+    ['light-gray', '#eeeeee'],
+    ['gray', '#999999'],
+    ['dark', '#26292d'],
+  ]) {
+    assert.deepEqual(color(tokens, name).value, { light: value }, name);
+  }
+});
+
+test('an object whose keys are light and dark is a theme', () => {
+  const { tokens } = read('shades.ts');
+  assert.deepEqual(color(tokens, 'ink').value, { light: '#111111', dark: '#f5f5f5' });
+});
+
+test('a spread of a known object is resolved, and a later key wins', () => {
+  const { tokens } = read('spread.ts');
+  assert.deepEqual(color(tokens, 'background').value, { light: '#ffffff', dark: '#000000' });
+  assert.deepEqual(color(tokens, 'text').value, { light: '#111111', dark: '#111111' });
+});
+
+test('a spread that cannot be resolved is listed, and does not stop the read', () => {
+  const { tokens, skipped } = read('spread.ts');
+  assert.deepEqual(color(tokens, 'accent').value, { light: '#ffcc00' });
+  assert.ok(skipped.some((s) => /spread of `shared`/.test(s.reason) && /spread\.ts:\d+$/.test(s.location)));
+  assert.ok(skipped.some((s) => /loops back/.test(s.reason)));
+  assert.deepEqual(color(tokens, 'loop-a').value, { light: '#abcdef' });
+});
+
+test('a spread inside the object that crashed before: darkColors = { ...lightColors, background }', () => {
+  const { tokens } = readTokens([join(fixtures, 'spread.ts')]);
+  assert.ok(color(tokens, 'background'));
+});
+
+test('plural scales: fontSizes, lineHeights, fontFamilies', () => {
+  const { tokens } = read('plural.ts');
+  assert.deepEqual(tokens.type.groups[0].styles, [
+    { name: 'sm', fontSize: '12px', lineHeight: '16px' },
+    { name: 'md', fontSize: '14px', lineHeight: '20px' },
+  ]);
+  assert.deepEqual(tokens.type.families, { sans: 'Inter', mono: 'Menlo' });
+});
+
+test('plural weights and a line height with no font size are listed, not emitted', () => {
+  const { tokens, skipped } = read('plural.ts');
+  for (const style of tokens.type.groups[0].styles) assert.ok('fontSize' in style);
+  assert.ok(skipped.some((s) => /no fontSize/.test(s.reason) && s.name === 'font-weights-bold'));
+  assert.ok(skipped.some((s) => /no fontSize/.test(s.reason) && s.name === 'typography-orphan-line-height'));
+});
+
+test('RN duplicates: a repeated key is the last one, a name used twice keeps the first', () => {
+  const { tokens, skipped } = read('dupes.ts');
+  assert.equal(color(tokens, 'primary').value, '#222222');
+  assert.equal(color(tokens, 'surface').value, '#ffffff');
+  const dup = skipped.find((s) => s.name === 'surface');
+  assert.equal(dup.value, '#eeeeee');
+  assert.match(dup.reason, /duplicate name/);
+});
+
+test('lists, not maps, and the name grammar hold on RN output too', () => {
+  const { tokens } = read('theme.ts', 'dupes.ts', 'shades.ts');
+  for (const family of [tokens.color, tokens.spacing, tokens.radius]) assert.ok(Array.isArray(family.tokens));
+  const names = [...tokens.color.tokens, ...tokens.spacing.tokens, ...tokens.radius.tokens].map((t) => t.name);
+  assert.equal(new Set(names).size, names.length);
+  for (const name of names) assert.match(name, /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/);
 });
 
 test('a theme object with light and dark branches is read', () => {

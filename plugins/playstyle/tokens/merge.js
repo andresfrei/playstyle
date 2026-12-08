@@ -20,6 +20,8 @@ const FIRST_THEME = 'light';
 // A token name in the grammar of the Design System page, or null when nothing is left.
 export function normalizeName(raw) {
   const name = String(raw)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/\\/g, '')
     .replace(/[/.]/g, '-')
     .replace(/[^A-Za-z0-9_-]/g, '-')
@@ -53,19 +55,18 @@ function familyOf(lc) {
   if (/(^|-)(radius|radii|rounded)/.test(lc)) return { family: 'radius' };
   if (/(^|-)(space|spacing|gap|pad)/.test(lc)) return { family: 'spacing' };
   const type = [
-    ['lineHeight', /(^|-)(line-height|leading)(?=-|$)/],
-    ['fontWeight', /(^|-)(font-weight|weight)(?=-|$)/],
-    ['fontSize', /(^|-)(font-size|text-size|fontsize)(?=-|$)|^text(?=-)/],
-    ['family', /(^|-)(font-family|fonts?|family|typeface)(?=-|$)/],
+    ['lineHeight', /(^|-)(line-heights?|leadings?)(?=-|$)/],
+    ['fontWeight', /(^|-)(font-weights?|weights?)(?=-|$)/],
+    ['fontSize', /(^|-)(font-sizes?|text-sizes?|fontsizes?)(?=-|$)|^text(?=-)/],
+    ['family', /(^|-)(font-famil(?:y|ies)|fonts?|famil(?:y|ies)|typefaces?)(?=-|$)/],
   ];
   for (const [prop, re] of type) {
-    const m = re.exec(lc);
-    if (!m) continue;
+    if (!re.test(lc)) continue;
     const rest = lc
       .replace(re, '-')
       .split('-')
       .filter(Boolean)
-      .filter((w, i) => !(i === 0 && ['typography', 'type'].includes(w)));
+      .filter((w, i) => !(i === 0 && prop !== 'family' && ['typography', 'type', 'text'].includes(w)));
     return { family: 'type', prop, key: rest.join('-') };
   }
   return null;
@@ -133,6 +134,7 @@ export function mergeTokens(declarations, options = {}) {
   const owner = new Map(); // name -> family, for the unique-name rule
   const families = new Map(); // type.families
   const styles = new Map(); // type style key -> { name, fontSize, lineHeight, fontWeight }
+  const styleAt = new Map(); // type style key -> { name, value, location } of its first value
 
   function claim(d, name, family) {
     if (owner.has(name) && owner.get(name) !== family) {
@@ -201,6 +203,7 @@ export function mergeTokens(declarations, options = {}) {
     if (spec.prop in style) return skip(d, `duplicate ${spec.prop} for \`${key}\`; the first one is kept`);
     style[spec.prop] = value;
     styles.set(key, style);
+    if (!styleAt.has(key)) styleAt.set(key, { name: d.name, value: d.value ?? null, location: d.location });
     return undefined;
   }
 
@@ -269,22 +272,27 @@ export function mergeTokens(declarations, options = {}) {
     }
   }
 
-  // Aliases must point at a colour token that exists, and not at themselves.
-  for (const [name, entry] of colors) {
-    for (const [theme, value] of Object.entries(entry.values)) {
-      const m = /^\{(.+)\}$/.exec(value);
-      if (!m) continue;
-      if (m[1] === name || !colors.has(m[1])) {
-        skipped.push({
-          name,
-          value,
-          reason: `alias to \`${m[1]}\`, which is not a colour token`,
-          location: entry.location,
-        });
-        delete entry.values[theme];
+  // Aliases must point at a colour token that exists, and not at themselves. Dropping one
+  // can leave another without a target, so this runs until nothing changes.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const [name, entry] of colors) {
+      for (const [theme, value] of Object.entries(entry.values)) {
+        const m = /^\{(.+)\}$/.exec(value);
+        if (!m) continue;
+        if (m[1] === name || !colors.has(m[1])) {
+          skipped.push({
+            name,
+            value,
+            reason: `alias to \`${m[1]}\`, which is not a colour token`,
+            location: entry.location,
+          });
+          delete entry.values[theme];
+          changed = true;
+        }
       }
+      if (Object.keys(entry.values).length === 0) colors.delete(name);
     }
-    if (Object.keys(entry.values).length === 0) colors.delete(name);
   }
 
   const usedThemes = themeIds.filter((id) => id === FIRST_THEME || [...colors.values()].some((c) => id in c.values));
@@ -302,7 +310,20 @@ export function mergeTokens(declarations, options = {}) {
       .filter((t) => t.family === family)
       .map(({ name, value, usage }) => ({ name, value, usage }));
 
-  const groupStyles = [...styles.values()];
+  const groupStyles = [];
+  for (const [key, style] of styles) {
+    if ('fontSize' in style) {
+      groupStyles.push(style);
+    } else {
+      const at = styleAt.get(key);
+      skipped.push({
+        name: at.name,
+        value: at.value,
+        reason: `type style \`${key}\` has no fontSize; a style needs one`,
+        location: at.location,
+      });
+    }
+  }
   const type = {
     fonts: [],
     families: Object.fromEntries(families),

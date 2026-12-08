@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readTokens } from '../../plugins/playstyle/tokens/read.js';
@@ -16,7 +18,7 @@ test('light is the first theme and dark follows, from a theme selector', () => {
     { id: 'dark', name: 'Dark' },
   ]);
   assert.deepEqual(color(tokens, 'surface-100').value, { light: '#fbf7f1', dark: '#1d1a17' });
-  assert.deepEqual(color(tokens, 'ink').value, { light: '#2b2118', dark: '#f3ece3' });
+  assert.deepEqual(color(tokens, 'ink').value, { light: '#000000', dark: '#f3ece3' });
 });
 
 test('a prefers-color-scheme: dark block gives the dark value', () => {
@@ -53,7 +55,7 @@ test('a length that references a variable gets the literal value', () => {
 
 test('a shadow that references a colour variable gets the literal value', () => {
   const { tokens } = read('theme.css');
-  assert.equal(tokens.shadow.tokens[0].value, '0 1px 4px #2b2118');
+  assert.equal(tokens.shadow.tokens[0].value, '0 1px 4px #000000');
 });
 
 test('calc() and color-mix() are skipped and noted', () => {
@@ -72,12 +74,22 @@ test('named colours are dropped and listed', () => {
   assert.match(skippedFor(skipped, 'overlay')[0].reason, /named colour `transparent`/);
 });
 
-test('a duplicate name keeps the first value and lists the other', () => {
+test('in one file the later declaration of a name wins, and the earlier one is listed', () => {
   const { tokens, skipped } = read('theme.css');
-  assert.equal(color(tokens, 'ink').value.light, '#2b2118');
+  assert.equal(color(tokens, 'ink').value.light, '#000000');
   const [entry] = skippedFor(skipped, 'ink');
+  assert.equal(entry.value, '#2b2118');
+  assert.match(entry.reason, /overridden by a later declaration/);
+});
+
+test('across files the first file read wins and the second goes to skipped', () => {
+  const { tokens, skipped } = read('media.css', 'other.css');
+  assert.equal(color(tokens, 'ground').value.light, '#f4efe3');
+  const [entry] = skippedFor(skipped, 'ground');
   assert.equal(entry.value, '#000000');
   assert.match(entry.reason, /duplicate name/);
+  assert.match(entry.location, /other\.css:\d+$/);
+  assert.equal(color(tokens, 'other-only').value.light, '#123456');
 });
 
 test('a name with / or . is normalized', () => {
@@ -103,7 +115,7 @@ test('type: families, and sizes paired with line heights and weights', () => {
 test('usage comes from the comment above or on the same line', () => {
   const { tokens } = read('theme.css');
   assert.equal(color(tokens, 'surface-100').usage, 'Page background.');
-  assert.equal(color(tokens, 'ink').usage, 'Text on surface-100.');
+  assert.equal(color(tokens, 'ink').usage, 'Text on surface-100.'); // kept from the overridden declaration
   assert.equal(color(tokens, 'brand').usage, '');
 });
 
@@ -127,4 +139,109 @@ test('meta says the tokens come from code, with the paths and the date', () => {
 
 test('a CSS syntax error throws with the file name', () => {
   assert.throws(() => readTokens([join(fixtures, '../broken/broken.css')]), /broken\.css/);
+});
+
+test('currentColor is a named colour: dropped and listed', () => {
+  const { tokens, skipped } = read('fallback.css');
+  assert.equal(color(tokens, 'current'), undefined);
+  assert.match(skippedFor(skipped, 'current')[0].reason, /named colour `currentColor`/);
+});
+
+test('var() with a fallback: the fallback when the variable is missing, an alias when it exists', () => {
+  const { tokens } = read('fallback.css');
+  assert.equal(color(tokens, 'with-fallback').value, '#abcdef');
+  assert.equal(color(tokens, 'defined-fallback').value, '{primary}');
+  assert.equal(tokens.spacing.tokens.find((t) => t.name === 'space-fallback').value, '8px');
+});
+
+test('--a: var(--a) is dropped as a cycle and listed', () => {
+  const { tokens, skipped } = read('fallback.css');
+  assert.equal(color(tokens, 'loop'), undefined);
+  assert.match(skippedFor(skipped, 'loop')[0].reason, /cycle/);
+});
+
+test('the same name in two families: the first family keeps it, the other is listed', () => {
+  const { tokens, skipped } = read('names.css');
+  assert.equal(tokens.radius.tokens.find((t) => t.name === 'radius-z').value, '4px');
+  assert.equal(color(tokens, 'radius-z'), undefined);
+  assert.match(skippedFor(skipped, 'radius.z')[0].reason, /already used by a radius token/);
+});
+
+test('name grammar edge cases', () => {
+  const { tokens, skipped } = read('names.css');
+  assert.ok(color(tokens, 'under'), 'a leading _ is dropped');
+  assert.ok(color(tokens, 'triple'), 'a leading - is dropped');
+  assert.ok(color(tokens, 'cafe-1'), 'accents are removed');
+  const long = tokens.color.tokens.find((t) => t.name.startsWith('aaaaaaaaaabbbbbbbbbb'));
+  assert.equal(long.name.length, 64);
+  assert.equal(color(tokens, '日本'), undefined);
+  assert.match(skippedFor(skipped, '日本')[0].reason, /no letter or digit/);
+  for (const t of tokens.color.tokens) assert.match(t.name, /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/);
+});
+
+test('a dark block that comes before :root still gives light first', () => {
+  const { tokens } = read('dark-first.css');
+  assert.deepEqual(tokens.color.themes.map((t) => t.id), ['light', 'dark']);
+  assert.deepEqual(color(tokens, 'bg').value, { light: '#ffffff', dark: '#111111' });
+  assert.deepEqual(Object.keys(color(tokens, 'bg').value), ['light', 'dark']);
+});
+
+test('a theme selector is the whole selector: `.dark .card` is a component, `html.dark` is a theme', () => {
+  const { tokens, skipped } = read('scoped.css');
+  assert.deepEqual(color(tokens, 'bg').value, { light: '#ffffff', dark: '#000000' });
+  assert.equal(color(tokens, 'card-bg'), undefined);
+  assert.match(skippedFor(skipped, 'card-bg')[0].reason, /component selector `\.dark \.card`/);
+});
+
+test('with an explicit light block and no dark block, the :root value it overrides is dark', () => {
+  const { tokens } = read('explicit-light.css');
+  assert.deepEqual(tokens.color.themes.map((t) => t.id), ['light', 'dark']);
+  assert.deepEqual(color(tokens, 'bg').value, { light: '#fafafa', dark: '#0b0b0b' });
+  assert.equal(tokens.spacing.tokens[0].value, '16px', 'a name the light block does not set stays light');
+});
+
+test('with explicit light and dark blocks, an overlapping :root value is listed, not guessed', () => {
+  const { tokens, skipped } = read('explicit-both.css');
+  assert.deepEqual(color(tokens, 'bg').value, { light: '#fafafa', dark: '#000000' });
+  assert.deepEqual(color(tokens, 'fg').value, { light: '#eeeeee' });
+  assert.match(skippedFor(skipped, 'bg')[0].reason, /cannot be told/);
+});
+
+test('Tailwind 4 --text-sm pairs with --text-sm--line-height', () => {
+  const { tokens } = read('type.css');
+  assert.deepEqual(tokens.type.groups[0].styles, [
+    { name: 'sm', fontSize: '14px', lineHeight: '20px' },
+    { name: 'lg', fontSize: '18px', lineHeight: '28px' },
+  ]);
+});
+
+test('a type style with no fontSize is never emitted: it is listed', () => {
+  const { tokens, skipped } = read('type.css');
+  for (const style of tokens.type.groups[0].styles) assert.ok('fontSize' in style);
+  assert.match(skippedFor(skipped, 'text-orphan--line-height')[0].reason, /no fontSize/);
+  assert.match(skippedFor(skipped, 'font-weight-bold')[0].reason, /no fontSize/);
+});
+
+test('an alias chain a -> b -> c where c is dropped drops b, then a', () => {
+  const { tokens, skipped } = read('chain.css');
+  assert.equal(color(tokens, 'a'), undefined);
+  assert.equal(color(tokens, 'b'), undefined);
+  assert.match(skippedFor(skipped, 'b')[0].reason, /alias to `radius-z`/);
+  assert.match(skippedFor(skipped, 'a')[0].reason, /alias to `b`/);
+});
+
+test('a CSS file that fails to parse in a folder read is listed and the read goes on', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tokens-'));
+  writeFileSync(join(dir, 'ok.css'), ':root { --a: #111111; }\n');
+  writeFileSync(join(dir, 'bad.css'), ':root { --a: #fff;\n.oops {\n');
+  mkdirSync(join(dir, '.next'));
+  writeFileSync(join(dir, '.next', 'ignored.css'), ':root { --ignored: #222222; }\n');
+  mkdirSync(join(dir, 'out'));
+  writeFileSync(join(dir, 'out', 'ignored.css'), ':root { --ignored2: #333333; }\n');
+  const { tokens, skipped } = readTokens([dir]);
+  assert.deepEqual(tokens.color.tokens.map((t) => t.name), ['a']);
+  assert.equal(skipped.length, 1);
+  assert.match(skipped[0].name, /bad\.css$/);
+  assert.match(skipped[0].reason, /could not be parsed/);
+  assert.throws(() => readTokens([join(dir, 'bad.css')]), /bad\.css/);
 });

@@ -1,0 +1,12 @@
+:root {
+  --bg: #0b0b0b;
+  --fg: #eeeeee;
+}
+
+[data-theme="light"] {
+  --bg: #fafafa;
+}
+
+[data-theme="dark"] {
+  --bg: #000000;
+}
