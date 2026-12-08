@@ -32,7 +32,22 @@ function tidyToken(token) {
   return out;
 }
 
-function mergeList(codeFamily, currentFamily, report) {
+// The code's value, keeping each theme value the page set for a theme the code lacks.
+// A plain string is the first theme's value.
+function mergeValue(before, next, firstTheme) {
+  if (!isObject(before) || !firstTheme) return clone(next);
+  const out = isObject(next) ? clone(next) : { [firstTheme]: next };
+  let extra = false;
+  for (const [theme, v] of Object.entries(before)) {
+    if (!(theme in out)) {
+      out[theme] = v;
+      extra = true;
+    }
+  }
+  return extra || isObject(next) ? out : clone(next);
+}
+
+function mergeList(codeFamily, currentFamily, report, firstTheme) {
   const current = currentFamily?.tokens ?? [];
   const byName = new Map(current.map((t) => [t.name, t]));
   const codeNames = new Set(codeFamily.tokens.map((t) => t.name));
@@ -44,8 +59,9 @@ function mergeList(codeFamily, currentFamily, report) {
       tokens.push(tidyToken(clone(t)));
       continue;
     }
-    if (!sameJson(before.value, t.value)) report.updated.push({ name: t.name, from: clone(before.value), to: clone(t.value) });
-    tokens.push(tidyToken({ ...clone(before), ...clone(t), usage: present(before.usage) ? before.usage : t.usage ?? '' }));
+    const value = mergeValue(before.value, t.value, firstTheme);
+    if (!sameJson(before.value, value)) report.updated.push({ name: t.name, from: clone(before.value), to: clone(value) });
+    tokens.push(tidyToken({ ...clone(before), ...clone(t), value, usage: present(before.usage) ? before.usage : t.usage ?? '' }));
   }
   for (const t of current) {
     if (codeNames.has(t.name)) continue;
@@ -63,17 +79,17 @@ function mergeList(codeFamily, currentFamily, report) {
 }
 
 function mergeColor(code, current, report) {
-  const merged = mergeList(code, current, report);
-  const themes = clone(code.themes ?? []);
+  const merged = mergeList(code, current, report, code.themes?.[0]?.id);
+  const named = new Map((current?.themes ?? []).map((t) => [t.id, t]));
+  const themes = (code.themes ?? []).map((t) => ({ ...clone(t), ...(named.get(t.id)?.name ? { name: named.get(t.id).name } : {}) }));
   for (const t of current?.themes ?? []) if (!themes.some((x) => x.id === t.id)) themes.push(clone(t));
   return { ...merged, themes };
 }
 
-const STYLE_KEYS = new Set(['name', 'fontSize', 'lineHeight', 'fontWeight']);
-
+// The code's keys win; a key the code does not set (a line height set on the page) is kept.
 function mergeStyle(codeStyle, currentStyle) {
   const out = clone(codeStyle);
-  for (const [k, v] of Object.entries(currentStyle ?? {})) if (!STYLE_KEYS.has(k) && !(k in out)) out[k] = clone(v);
+  for (const [k, v] of Object.entries(currentStyle ?? {})) if (!(k in out)) out[k] = clone(v);
   return out;
 }
 
@@ -126,6 +142,8 @@ function mergeType(code, current, report) {
   return { fonts, families, groups, ...clone(restPrev), ...clone(restCode) };
 }
 
+const READER_FAMILIES = new Set(['color', 'spacing', 'radius', 'shadow']);
+
 const LEAD = ['version', 'name', 'color', 'type', 'spacing', 'radius', 'shadow'];
 
 export function planSync(codeInput, currentInput, { synced } = {}) {
@@ -155,6 +173,9 @@ export function planSync(codeInput, currentInput, { synced } = {}) {
   if ('type' in code || 'type' in current) merged.type = mergeType(code.type, current.type, report);
   for (const [k, v] of Object.entries(current)) {
     if (k === 'meta' || k in merged) continue;
+    // The reader leaves out a family it found no token for, so a family it writes that
+    // the code no longer has is a set of tokens the code dropped: list them.
+    if (READER_FAMILIES.has(k) && isFamily(v)) for (const t of v.tokens) report.removed.push(t.name);
     merged[k] = clone(v);
   }
   if (current.name !== undefined || code.name !== undefined) merged.name = current.name ?? code.name;

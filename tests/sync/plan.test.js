@@ -195,3 +195,41 @@ test('cli: a missing file, an unknown option and a bad date exit 2', () => {
   assert.equal(run('--code', ok, '--wat', 'x').status, 2);
   assert.equal(run('--code', ok, '--synced', 'yesterday').status, 2);
 });
+
+test('a reader family the code no longer has lists its tokens as removed', () => {
+  const c = code();
+  c.shadow = { tokens: [{ name: 'shadow-1', value: '0 1px 2px #0003', usage: '' }] };
+  const r = planSync(code(), first(c).tokens, { synced: SYNCED });
+  assert.deepEqual(r.removed, ['shadow-1']);
+  assert.equal(r.tokens.shadow.tokens[0].name, 'shadow-1');
+});
+
+test('a colour value for a theme added on the page is kept', () => {
+  const current = first().tokens;
+  current.color.themes.push({ id: 'sepia', name: 'Sepia' });
+  current.color.tokens[0].value = { light: '#ffffff', sepia: '#f4ecd8' };
+  const r = planSync(code(), current, { synced: SYNCED });
+  assert.deepEqual(r.tokens.color.tokens[0].value, { light: '#ffffff', sepia: '#f4ecd8' });
+  assert.equal(r.changed, false);
+  const changedCode = code();
+  changedCode.color.tokens[0].value = '#fafafa';
+  const r2 = planSync(changedCode, current, { synced: SYNCED });
+  assert.deepEqual(r2.tokens.color.tokens[0].value, { light: '#fafafa', sepia: '#f4ecd8' });
+});
+
+test('a type style key the code does not set is kept', () => {
+  const current = first().tokens;
+  const c = code();
+  delete c.type.groups[0].styles[0].lineHeight;
+  const r = planSync(c, current, { synced: SYNCED });
+  assert.equal(r.tokens.type.groups[0].styles[0].lineHeight, '24px');
+  assert.equal(r.changed, false);
+});
+
+test('a theme renamed on the page keeps its name', () => {
+  const current = first().tokens;
+  current.color.themes[0].name = 'Claro';
+  const r = planSync(code(), current, { synced: SYNCED });
+  assert.equal(r.tokens.color.themes[0].name, 'Claro');
+  assert.equal(r.changed, false);
+});
