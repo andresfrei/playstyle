@@ -1,10 +1,11 @@
 // floor/token-color: no literal colour outside the token definitions (web and native).
 // Reads colour-bearing properties of CSS rules, StyleSheet entries and inline style objects, and
 // colour attributes on JSX elements (color, fill, stroke, *Color). A custom property that defines
-// a colour is a definition when it sits in a token file or in a :root-style rule.
+// a colour is a definition when it sits in a token file, a :root-style rule, a theme rule (.dark,
+// [data-theme=...]) or a prefers-color-scheme block.
 import { parseValue } from './lib/value.js';
 import { findColorLiterals, isColorProp } from './lib/color.js';
-import { isRootSelector } from './lib/tokens.js';
+import { isDefinitionBlock } from './lib/tokens.js';
 import { loc } from './lib/ast.js';
 
 export const id = 'floor/token-color';
@@ -18,7 +19,7 @@ const isColorAttr = (name) => {
 export function check({ model, report }) {
   for (const block of model.blocks) {
     for (const d of block.decls) {
-      if (d.custom && block.selector && isRootSelector(block.selector)) continue;
+      if (d.custom && block.kind === 'css' && isDefinitionBlock(block)) continue;
       if (!d.custom && !isColorProp(d.prop)) continue;
       for (const value of d.values) {
         for (const found of findColorLiterals(parseValue(value))) {

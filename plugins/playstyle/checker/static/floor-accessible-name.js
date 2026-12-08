@@ -5,8 +5,15 @@
 // and TextInput need text, accessibilityLabel or aria-label. An element with a props spread is
 // skipped, and a child that is a custom component counts as content, because what it renders is
 // not visible from this file. Icon components (from icon libraries) never count as a name.
+// A form field is labelled by a <label> (or any Label / *Label component) that wraps it or whose
+// htmlFor matches its id, as a string or as the same expression (htmlFor={id} with id={id}). A
+// field is not reported when the pairing cannot be resolved: its id is an expression no label
+// matches while some label points by expression, or a Field / Control / Group / Item component
+// wraps it and may supply the label. A native Image inside a Pressable or Touchable (or any
+// accessible element) that has an accessibilityLabel is named by it.
 import { hasAttr, getAttr, strAttr, iconNames, isIconElement, ancestors } from './lib/jsx.js';
 import { loc } from './lib/ast.js';
+import { hasWord } from './lib/words.js';
 
 export const id = 'floor/accessible-name';
 
@@ -27,6 +34,16 @@ const hidden = (el) =>
   ['no', 'no-hide-descendants'].includes(strAttr(el, 'importantForAccessibility')) ||
   strAttr(el, 'role') === 'presentation' ||
   strAttr(el, 'role') === 'none';
+
+const isLabel = (el) => el.name === 'label' || el.name === 'Label' || (!el.isHost && el.name.endsWith('Label'));
+
+// A comparable key for an id or htmlFor value: its text for a string, its source for an expression.
+const attrKey = (model, attr) => {
+  if (!attr) return null;
+  if (attr.kind === 'string') return 's:' + attr.value;
+  if (attr.kind === 'expr') return 'e:' + model.source.slice(attr.valueNode.start, attr.valueNode.end);
+  return null;
+};
 
 // Does the element's content give it a name?
 function hasContentName(el, icons) {
@@ -54,11 +71,13 @@ function hasContentName(el, icons) {
 export function check({ model, report }) {
   const icons = iconNames(model);
   const labelTargets = new Set();
+  let labelsByExpression = 0;
   for (const el of model.elements) {
-    if (el.name === 'label') {
-      const f = strAttr(el, 'htmlFor', 'for');
-      if (f) labelTargets.add(f);
-    }
+    if (!isLabel(el)) continue;
+    const attr = getAttr(el, 'htmlFor', 'for');
+    const key = attrKey(model, attr);
+    if (key) labelTargets.add(key);
+    if (attr && attr.kind === 'expr') labelsByExpression += 1;
   }
 
   for (const el of model.elements) {
@@ -69,14 +88,22 @@ export function check({ model, report }) {
     if (name === 'img') {
       if (!hasAttr(el, 'alt')) report(at, 'Image has no alt text (use alt="" if it is decorative).');
     } else if (name === 'Image' || name === 'ImageBackground') {
-      if (!hasAttr(el, 'alt', ...LABEL_ATTRS)) report(at, 'Image has no accessibilityLabel or alt text (or accessible={false} if it is decorative).');
+      const named = [...ancestors(el)].some(
+        (a) => LABEL_ATTRS.some((n) => hasAttr(a, n)) && (TOUCHABLES.has(a.name) || hasAttr(a, 'accessible')),
+      );
+      if (!hasAttr(el, 'alt', ...LABEL_ATTRS) && !named) report(at, 'Image has no accessibilityLabel or alt text (or accessible={false} if it is decorative).');
     } else if (name === 'button' || strAttr(el, 'role') === 'button' || (name === 'a' && hasAttr(el, 'href')) || strAttr(el, 'role') === 'link') {
       if (!hasContentName(el, icons)) report(at, `<${name}> has no name: add text, aria-label or aria-labelledby.`);
     } else if (name === 'input' || name === 'select' || name === 'textarea') {
       if (FIELD_SKIP_TYPES.has(strAttr(el, 'type') ?? '')) continue;
-      const wrapped = [...ancestors(el)].some((a) => a.name === 'label');
-      const pointedAt = labelTargets.has(strAttr(el, 'id') ?? '\u0000');
-      if (!wrapped && !pointedAt && !LABEL_ATTRS.some((n) => hasAttr(el, n)) && !strAttr(el, 'title')) {
+      const above = [...ancestors(el)];
+      const wrapped = above.some(isLabel);
+      const idAttr = getAttr(el, 'id');
+      const pointedAt = labelTargets.has(attrKey(model, idAttr) ?? '');
+      const undecidable =
+        (idAttr && idAttr.kind === 'expr' && labelsByExpression > 0) ||
+        above.some((a) => !a.isHost && hasWord(a.name, 'field', 'control', 'group', 'item'));
+      if (!wrapped && !pointedAt && !undecidable && !LABEL_ATTRS.some((n) => hasAttr(el, n)) && !strAttr(el, 'title')) {
         report(at, `<${name}> has no label: wrap it in <label>, use htmlFor, or add aria-label.`);
       }
     } else if (TOUCHABLES.has(name)) {

@@ -110,6 +110,21 @@ function atRulesOf(node) {
   return names;
 }
 
+// The full selector list of a rule, with CSS nesting resolved: `&` is replaced by the parent's
+// selector, and a nested selector without `&` is a descendant of it.
+function resolveSelectors(rule) {
+  const own = splitTop(rule.selector);
+  let parent = rule.parent;
+  while (parent && parent.type !== 'root' && parent.type !== 'rule') parent = parent.parent;
+  if (!parent || parent.type !== 'rule') return own;
+  const outer = resolveSelectors(parent);
+  const out = [];
+  for (const o of own) {
+    for (const p of outer) out.push(o.includes('&') ? o.split('&').join(p) : `${p} ${o}`);
+  }
+  return out;
+}
+
 export function buildCssModel(file, source) {
   const root = postcss.parse(source, { from: file });
   const blocks = [];
@@ -147,11 +162,12 @@ export function buildCssModel(file, source) {
     }
     const atRules = atRulesOf(rule);
     const keyframesAt = atRules.find((a) => a.startsWith('keyframes') || a.includes('keyframes'));
-    const selectors = parseSelectors(rule.selector);
+    const fullSelector = resolveSelectors(rule).join(', ');
+    const selectors = parseSelectors(fullSelector);
     const block = {
       kind: 'css',
       name: blockName(selectors),
-      selector: rule.selector,
+      selector: fullSelector,
       selectors,
       atRules,
       inKeyframes: keyframesAt !== undefined,

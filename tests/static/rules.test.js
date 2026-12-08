@@ -49,7 +49,14 @@ test('every rule with a static check has a passing and a failing fixture for eac
   // fixture is *.native.tsx and imports react-native.
   for (const rule of staticRules) {
     const files = fixtureFiles(rule.id);
+    const module = STATIC_RULES.find((m) => m.id === rule.id);
     for (const platform of rule.platforms) {
+      if (module.platforms && !module.platforms.includes(platform)) {
+        // A platform the module skips: it must say so in its header comment.
+        const header = readFileSync(join(root, 'plugins/playstyle/checker/static', moduleName(rule.id)), 'utf8').split('\n').slice(0, 12).join('\n').toLowerCase();
+        assert.ok(header.includes(platform) && header.includes('skipped'), `${rule.id}: skips ${platform} without saying so in its header`);
+        continue;
+      }
       const covers = (prefix) =>
         files.some((f) => f.startsWith(prefix) && f.endsWith('.native.tsx') === (platform === 'native'));
       assert.ok(covers('pass.'), `${rule.id}: no passing ${platform} fixture`);

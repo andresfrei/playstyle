@@ -1,18 +1,19 @@
 // floor/tap-target: touch targets at least 44 px, hit area included.
-// Native: a Pressable or Touchable* whose resolved style gives a height, width, minHeight or
-// minWidth under 44, with hitSlop adding less than the difference. Web inline styles on button,
-// a, input and select get the same check. An element whose size comes from padding or content
-// has no number to read, so it is left to the rendered check; web CSS rules are skipped for the
-// same reason (the rendered checker measures them at phone width).
+// Native only. A Pressable or Touchable* whose resolved style gives a height, width, minHeight or
+// minWidth under 44, with hitSlop adding less than the difference. An element whose size comes
+// from padding or content has no number to read, so it is left to the rendered check.
+// Web is skipped on purpose: rules.md assigns the web half of this rule to the rendered checker,
+// which measures targets at phone width, so this module exports platforms = ['native'] and the
+// runner does not hand it web files.
 import { resolveStyle, stylePx } from './lib/style.js';
 import { objectEntries, loc } from './lib/ast.js';
 import { getAttr } from './lib/jsx.js';
 
 export const id = 'floor/tap-target';
+export const platforms = ['native'];
 
 const MIN = 44;
 const NATIVE = new Set(['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback', 'TouchableNativeFeedback']);
-const WEB = new Set(['button', 'a', 'input', 'select', 'summary']);
 
 // hitSlop as { top, bottom, left, right } in pixels, or null when it cannot be read.
 function hitSlop(el) {
@@ -37,7 +38,7 @@ function axis(style, props) {
 
 export function check({ model, report }) {
   for (const el of model.elements) {
-    if (!NATIVE.has(el.name) && !(el.isHost && WEB.has(el.name))) continue;
+    if (!NATIVE.has(el.name)) continue;
     if (el.hasSpread) continue;
     const style = resolveStyle(model, el);
     const slop = hitSlop(el);

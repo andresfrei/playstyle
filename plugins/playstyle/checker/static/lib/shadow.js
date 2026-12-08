@@ -1,7 +1,7 @@
 // Shadow layers of a block: CSS box-shadow, text-shadow and filter: drop-shadow(), and the React
 // Native shadow* properties. A layer is { x, y, blur, color, kind, decl } with lengths in pixels.
 import { parseValue, splitCommas } from './value.js';
-import { toPx } from './units.js';
+import { toPx, parseNumber } from './units.js';
 import { objectEntries } from './ast.js';
 import { parseColor } from './color.js';
 
@@ -9,17 +9,19 @@ function layerFromNodes(nodes, numberIsPx) {
   const lengths = [];
   let color = null;
   let inset = false;
+  let unknown = false;
   for (const n of nodes) {
     if (n.type === 'word') {
       const px = toPx(n.value, numberIsPx);
       if (px !== null) lengths.push(px);
+      else if (parseNumber(n.value)) unknown = true; // a length in em or similar: not resolvable
       else if (n.value.toLowerCase() === 'inset') inset = true;
       else color = n.value;
     } else if (n.type === 'func') {
       color = n.name === 'var' ? null : `${n.name}(${nodesText(n.args)})`;
     }
   }
-  if (lengths.length < 2) return null;
+  if (unknown || lengths.length < 2) return null;
   return { x: lengths[0], y: lengths[1], blur: lengths[2] ?? 0, color, inset };
 }
 

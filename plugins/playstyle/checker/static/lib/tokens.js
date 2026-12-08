@@ -20,28 +20,30 @@ export function defaultIsTokenFile(absPath) {
   return dirs.some((d) => TOKEN_DIRS.has(d));
 }
 
-// A selector that defines variables for the whole document, not for one component.
-export function isRootSelector(selector) {
-  const s = selector.toLowerCase();
-  return (
-    s.includes(':root') ||
-    s.includes(':host') ||
-    s === 'html' ||
-    s === 'body' ||
-    s === '*' ||
-    s.includes('[data-theme') ||
-    s.includes('[data-mode') ||
-    s.includes('[data-color')
-  );
+// Does this CSS block define variables for the whole document or for a theme, not for one
+// component? A :root, :host, html, body or * rule; a theme class or attribute (.dark, .light,
+// .theme-*, html.dark, :root.dark, [data-theme=...], [data-mode], [data-color]); or anything
+// inside a prefers-color-scheme media query.
+export function isDefinitionBlock(block) {
+  if (block.atRules.some((a) => a.includes('prefers-color-scheme'))) return true;
+  return block.selectors.some(({ subject }) => {
+    if (subject.pseudos.some((p) => p === 'root' || p === 'host' || p.startsWith('host('))) return true;
+    if (subject.tag === 'html' || subject.tag === 'body' || subject.tag === '*') return true;
+    if (subject.classes.some((c) => c === 'dark' || c === 'light' || c === 'theme' || c.startsWith('theme-'))) return true;
+    return subject.attrs.some((x) => x.startsWith('[data-theme') || x.startsWith('[data-mode') || x.startsWith('[data-color'));
+  });
 }
 
 const SPACING_WORDS = new Set(['space', 'spaces', 'spacing', 'spacings', 'spacer', 'gap', 'gutter']);
 const RADIUS_WORDS = new Set(['radius', 'radii', 'rounded', 'corner', 'corners']);
 const SIZE_WORDS = new Set(['size', 'sizes']);
 const NOT_SIZE = new Set(['font', 'text', 'type', 'line', 'typography']);
+// Letter, word and tracking spacing are type, not layout spacing.
+const NOT_SPACING = new Set(['letter', 'word', 'tracking', 'kerning']);
 
 function category(name) {
   const w = words(name);
+  if (w.some((x) => NOT_SPACING.has(x))) return null;
   if (w.some((x) => SPACING_WORDS.has(x))) return 'spacing';
   if (w.some((x) => RADIUS_WORDS.has(x))) return 'radius';
   if (w.some((x) => SIZE_WORDS.has(x)) && !w.some((x) => NOT_SIZE.has(x))) return 'size';
@@ -70,6 +72,9 @@ function flatten(node, prefix, out) {
 export function buildProject(models, isTokenFile, extraTokenModels = []) {
   const cssVars = new Map(); // --name -> value text
   const paths = new Map(); // dotted path -> literal
+  // A name defined with different values (light and dark themes, say) has no one value: a
+  // contrast check would be guessing which theme, so it is left out of resolution.
+  const ambiguous = new Set();
   const scales = { spacing: new Set(), radius: new Set(), size: new Set() };
   const tokenFiles = new Set();
 
@@ -86,9 +91,10 @@ export function buildProject(models, isTokenFile, extraTokenModels = []) {
     if (tokenFile) tokenFiles.add(model.file);
     if (model.kind === 'css') {
       for (const block of model.blocks) {
-        if (!tokenFile && !isRootSelector(block.selector)) continue;
+        if (!tokenFile && !isDefinitionBlock(block)) continue;
         for (const d of block.decls) {
           if (!d.custom) continue;
+          if (cssVars.has(d.prop) && cssVars.get(d.prop) !== d.value) ambiguous.add(d.prop);
           cssVars.set(d.prop, d.value);
           addScale(d.prop, d.value, false);
         }
@@ -106,12 +112,13 @@ export function buildProject(models, isTokenFile, extraTokenModels = []) {
         return undefined;
       });
       for (const [path, value] of flat) {
+        if (paths.has(path) && paths.get(path) !== value) ambiguous.add(path);
         paths.set(path, value);
         addScale(path, value, true);
       }
     }
   }
-  return { cssVars, paths, scales, tokenFiles };
+  return { cssVars, paths, scales, tokenFiles, ambiguous };
 }
 
 // The colour a token reference stands for, or null. Handles var(--x) chains and dotted TS paths.
@@ -124,8 +131,9 @@ export function resolveColorToken(decl, project) {
       if (nodes.length !== 1 || nodes[0].type !== 'func' || nodes[0].name !== 'var') return null;
       const first = nodes[0].args[0];
       if (!first || first.type !== 'word') return null;
-      const next = project.cssVars.get(first.value.toLowerCase());
-      if (next === undefined) return null;
+      const name = first.value.toLowerCase();
+      const next = project.cssVars.get(name);
+      if (next === undefined || project.ambiguous.has(name)) return null;
       const color = parseColor(next);
       if (color) return color;
       text = next;
@@ -135,7 +143,7 @@ export function resolveColorToken(decl, project) {
   const ref = decl.ref;
   if (!ref || !decl.dynamic) return null;
   const hits = [...project.paths.keys()].filter((k) => k === ref || k.endsWith(`.${ref}`) || ref.endsWith(`.${k}`));
-  if (hits.length !== 1) return null;
+  if (hits.length !== 1 || project.ambiguous.has(hits[0])) return null;
   const value = project.paths.get(hits[0]);
   return typeof value === 'string' ? parseColor(value) : null;
 }

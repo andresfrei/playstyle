@@ -3,7 +3,7 @@
 // A missing font size counts as 14 px in React Native (its default) and is skipped on the web,
 // where the size may come from the cascade. Also: a JSX element whose own static text is all
 // capitals and whose resolved style has positive letter-spacing at 15 px or under.
-import { toPx } from './lib/units.js';
+import { toPx, parseNumber } from './lib/units.js';
 import { lastDecl, resolveStyle, stylePx } from './lib/style.js';
 import { ownText } from './lib/jsx.js';
 import { loc } from './lib/ast.js';
@@ -15,8 +15,10 @@ const RN_DEFAULT = 14;
 
 const tracked = (decl) => {
   if (!decl || decl.literal === null) return false;
-  const px = toPx(decl.literal.trim(), decl.block.kind !== 'css');
-  return px !== null && px > 0;
+  // Only the sign matters, so a spacing in em (not resolvable to pixels) still counts.
+  const parsed = parseNumber(decl.literal.trim());
+  if (!parsed || parsed.n <= 0) return false;
+  return parsed.unit !== '' || decl.block.kind !== 'css';
 };
 
 export function check({ model, report }) {

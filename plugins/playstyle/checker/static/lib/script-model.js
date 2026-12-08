@@ -10,9 +10,9 @@ const STYLE_TYPES = new Set(['ViewStyle', 'TextStyle', 'ImageStyle', 'CSSPropert
 
 function pluginsFor(file) {
   const ext = extname(file).toLowerCase();
-  if (ext === '.ts' || ext === '.mts' || ext === '.cts') return ['typescript'];
-  if (ext === '.tsx') return ['jsx', 'typescript'];
-  return ['jsx'];
+  if (ext === '.ts' || ext === '.mts' || ext === '.cts') return ['typescript', 'decorators-legacy'];
+  if (ext === '.tsx') return ['jsx', 'typescript', 'decorators-legacy'];
+  return ['jsx', 'decorators-legacy'];
 }
 
 const isNativeSource = (source) =>

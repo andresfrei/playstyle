@@ -10,10 +10,9 @@ import { walk, loc, keyName, calleePath, objectEntries } from './lib/ast.js';
 
 export const id = 'floor/no-layout-transition';
 
-const LAYOUT = new Set([
-  'width', 'height', 'top', 'left', 'right', 'bottom', 'min-width', 'max-width', 'min-height', 'max-height',
-  'minWidth', 'maxWidth', 'minHeight', 'maxHeight',
-]);
+// Exactly the properties rules.md names. right, bottom and the min-/max- forms are left out on
+// purpose: the rule does not list them, and a blocking gate reports only what the rule says.
+const LAYOUT = new Set(['width', 'height', 'top', 'left']);
 const EASING = new Set(['ease', 'ease-in', 'ease-out', 'ease-in-out', 'linear', 'step-start', 'step-end']);
 const WITH = new Set(['withTiming', 'withSpring', 'withDecay', 'withDelay', 'withSequence', 'withRepeat']);
 const MOTION_PROPS = new Set(['animate', 'initial', 'exit', 'whileHover', 'whileTap', 'whileFocus', 'whileInView']);

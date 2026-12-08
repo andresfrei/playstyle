@@ -1,6 +1,6 @@
 // Runs the static rules over files and directories and returns { findings, summary }.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { extname, join, relative, resolve } from 'node:path';
+import { extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCssModel } from './lib/css-model.js';
 import { buildScriptModel } from './lib/script-model.js';
@@ -10,7 +10,21 @@ import { STATIC_RULES } from './index.js';
 export class UsageError extends Error {}
 
 export const EXTENSIONS = new Set(['.css', '.tsx', '.jsx', '.ts', '.js']);
-export const IGNORED_DIRS = new Set(['node_modules', 'dist', 'build', '.git']);
+// Directories a directory walk does not enter: dependencies, build output and caches, tool
+// folders, and the places tests, mocks, stories and fixtures live (they are not screens). A path
+// ending in one of IGNORED_SUBPATHS is skipped too. A file named directly is always checked.
+export const IGNORED_DIRS = new Set([
+  'node_modules', 'dist', 'build', '.git', '.next', '.expo', 'web-build', 'out', '.turbo',
+  'storybook-static', 'coverage', '.claude',
+  '__tests__', '__mocks__', 'e2e', 'fixtures',
+]);
+export const IGNORED_SUBPATHS = [['ios', 'Pods'].join(sep), ['android', 'build'].join(sep)];
+// Files a directory walk skips by name: *.test.*, *.spec.* and *.stories.*.
+const TEST_MARKERS = ['.test.', '.spec.', '.stories.'];
+
+const isIgnoredDir = (name, full) =>
+  IGNORED_DIRS.has(name) || IGNORED_SUBPATHS.some((sub) => full.endsWith(sep + sub));
+const isTestFile = (name) => TEST_MARKERS.some((m) => name.includes(m));
 
 const RULES_JSON = fileURLToPath(new URL('../../rules/rules.json', import.meta.url));
 
@@ -31,14 +45,15 @@ function walkDir(dir, out) {
   for (const entry of entries) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (!IGNORED_DIRS.has(entry.name)) walkDir(full, out);
-    } else if (entry.isFile() && EXTENSIONS.has(extname(entry.name).toLowerCase())) {
+      if (!isIgnoredDir(entry.name, full)) walkDir(full, out);
+    } else if (entry.isFile() && EXTENSIONS.has(extname(entry.name).toLowerCase()) && !isTestFile(entry.name)) {
       out.push(full);
     }
   }
 }
 
 // Absolute paths of the .css/.tsx/.jsx/.ts/.js files under the given paths, in order, without repeats.
+// Directories are walked (see IGNORED_DIRS); a file given by name is always included.
 export function collectFiles(paths) {
   const out = [];
   for (const p of paths) {
@@ -59,9 +74,10 @@ function readModel(file) {
   return extname(file).toLowerCase() === '.css' ? buildCssModel(file, source) : buildScriptModel(file, source);
 }
 
-function parseError(file, error) {
+function parseError(file, error, fatal) {
   return {
     file,
+    fatal,
     message: error.reason ?? error.message,
     line: error.line ?? error.loc?.line ?? null,
     column: error.column ?? (error.loc ? error.loc.column + 1 : null),
@@ -81,6 +97,9 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
   const selected = rules ? active.filter((r) => rules.includes(r.id)) : active;
 
   const files = collectFiles(paths);
+  // Files named directly: a parse failure there is fatal. In a directory walk it is reported and
+  // the run goes on, unless every file failed.
+  const direct = new Set(paths.map((p) => resolve(p)).filter((p) => statOrUsage(p).isFile()));
   const explicitTokens = tokens ? new Set(collectFiles(tokens)) : null;
   const isTokenFile = explicitTokens ? (f) => explicitTokens.has(f) : defaultIsTokenFile;
 
@@ -97,7 +116,7 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
       }
       models.push(model);
     } catch (error) {
-      errors.push(parseError(display(file, cwd), error));
+      errors.push(parseError(display(file, cwd), error, direct.has(file)));
     }
   }
   const extra = [];
@@ -106,9 +125,10 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
     try {
       extra.push(readModel(file));
     } catch (error) {
-      errors.push(parseError(display(file, cwd), error));
+      errors.push(parseError(display(file, cwd), error, true));
     }
   }
+  if (models.length === 0 && files.length > 0 && errors.length > 0) for (const e of errors) e.fatal = true;
 
   const project = buildProject(models, isTokenFile, extra);
   if (models.length > 0 && project.tokenFiles.size === 0) {
@@ -121,6 +141,8 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
     notes.push('No radius scale in the token files: reflex/off-scale (radius) found nothing to compare with.');
   }
 
+  for (const rule of selected) if (rule.prepare) rule.prepare(models, project);
+
   const findings = [];
   const seen = new Set();
   for (const model of models) {
@@ -128,6 +150,7 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
     for (const rule of selected) {
       const ruleMeta = meta.get(rule.id);
       if (!ruleMeta.platforms.includes(model.platform)) continue;
+      if (rule.platforms && !rule.platforms.includes(model.platform)) continue; // a platform the module skips
       if (rule.definitionsAllowed && isTokenFile(model.file)) continue;
       const report = (where, message) => {
         const finding = { rule: rule.id, tier: ruleMeta.tier, file, line: where.line, column: where.column, message };
@@ -139,7 +162,7 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
       try {
         rule.check({ model, project, report, platform: model.platform });
       } catch (error) {
-        errors.push({ file, rule: rule.id, message: `rule crashed: ${error.message}`, line: null, column: null });
+        errors.push({ file, fatal: true, rule: rule.id, message: `rule crashed: ${error.message}`, line: null, column: null });
       }
     }
   }

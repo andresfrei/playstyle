@@ -1,7 +1,9 @@
 // Lengths and durations in CSS and React Native values.
 import { parseValue } from './value.js';
 
-const UNIT_PX = { px: 1, rem: 16, em: 16, pt: 4 / 3, '': 1 };
+// em depends on the element's inherited font size, so it cannot be resolved statically and gives
+// null. rem is taken as 16 px, the browser default.
+const UNIT_PX = { px: 1, rem: 16, pt: 4 / 3, '': 1 };
 
 // { n, unit } of a word such as "12px", "-0.5em", "16"; null when it is not a number.
 export function parseNumber(word) {

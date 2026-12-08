@@ -1,30 +1,43 @@
 // floor/reduced-motion: every animation has a reduced-motion fallback (web and native).
 // CSS and inline styles: an `animation` or `animation-name` needs a @media (prefers-reduced-motion:
 // reduce) rule that has declarations somewhere in the same file, or must itself sit inside a
-// (prefers-reduced-motion: no-preference) block. A fallback in another file is not seen.
-// Script: Animated.timing/spring/decay/loop, Reanimated with* helpers and framer-motion's
-// motion.* elements need a marker in the same file: useReducedMotion, ReduceMotion,
+// (prefers-reduced-motion: no-preference) block. `@media not (prefers-reduced-motion: reduce)` is
+// the opposite of a fallback and does not count as one.
+// Script: Animated.timing/spring/decay/loop (React Native core) and framer-motion's motion.*
+// elements need a marker in the same file: useReducedMotion, ReduceMotion,
 // AccessibilityInfo.isReduceMotionEnabled, MotionConfig reducedMotion, or the string
-// prefers-reduced-motion. Plain transitions are not counted as animations here.
+// prefers-reduced-motion.
+// Not flagged, because the file cannot show a gap:
+//   - Reanimated's with* animations (withTiming, withSpring, ...): since Reanimated 3.5 they
+//     default to ReduceMotion.System, so they honour the setting unless the code opts out.
+//   - Anything covered by a project-wide fallback in another scanned file: <MotionConfig
+//     reducedMotion="user"> or a global @media (prefers-reduced-motion: reduce) rule with a
+//     universal (*) selector. The static checker sees only the files it was given, so a fallback
+//     in a file outside them is not seen.
+// Plain transitions are not counted as animations here.
 import { walk, loc, calleePath } from './lib/ast.js';
+import { getAttr } from './lib/jsx.js';
 
 export const id = 'floor/reduced-motion';
 
-const ANIMATION_CALLS = new Set([
-  'Animated.timing', 'Animated.spring', 'Animated.decay', 'Animated.loop',
-  'withTiming', 'withSpring', 'withDecay', 'withRepeat', 'withSequence', 'withDelay',
-]);
+const ANIMATION_CALLS = new Set(['Animated.timing', 'Animated.spring', 'Animated.decay', 'Animated.loop']);
 const MARKERS = new Set(['useReducedMotion', 'ReduceMotion', 'isReduceMotionEnabled', 'reduceMotionChanged', 'MotionConfig', 'useReduceMotion']);
 
 // 'reduce', 'no-preference' or null for a media query that mentions prefers-reduced-motion.
-function motionMode(atRule) {
+// A leading `not` swaps the two.
+export function motionMode(atRule) {
   const at = atRule.indexOf('prefers-reduced-motion');
   if (at === -1) return null;
+  const negated = atRule.slice(0, at).split(' ').includes('not');
   const colon = atRule.indexOf(':', at);
-  if (colon === -1) return 'reduce';
-  const rest = atRule.slice(colon + 1).trim();
-  if (rest.startsWith('no-preference')) return 'no-preference';
-  return rest.startsWith('reduce') ? 'reduce' : null;
+  let mode = 'reduce'; // a bare (prefers-reduced-motion) means reduce
+  if (colon !== -1) {
+    const rest = atRule.slice(colon + 1).trim();
+    if (rest.startsWith('no-preference')) mode = 'no-preference';
+    else if (!rest.startsWith('reduce')) return null;
+  }
+  if (!negated) return mode;
+  return mode === 'reduce' ? 'no-preference' : 'reduce';
 }
 
 const isAnimation = (d) =>
@@ -32,17 +45,28 @@ const isAnimation = (d) =>
   d.text !== null &&
   !['none', 'initial', 'unset'].includes(d.text.trim().toLowerCase());
 
-export function check({ model, report }) {
+const universal = (block) => block.selectors.some(({ subject }) => subject.tag === '*' && subject.classes.length === 0 && subject.ids.length === 0 && subject.attrs.length === 0);
+
+const reduceFallbackBlocks = (model) =>
+  model.blocks.filter((b) => b.decls.length > 0 && b.atRules.some((a) => motionMode(a) === 'reduce'));
+
+// Called once with every scanned model: does some file give the whole project a fallback?
+export function prepare(models, project) {
+  project.motionFallback = models.some((m) => {
+    if (m.kind === 'css') return reduceFallbackBlocks(m).some(universal);
+    return m.elements.some((el) => /MotionConfig$/.test(el.name) && getAttr(el, 'reducedMotion')?.value === 'user');
+  });
+}
+
+export function check({ model, project, report }) {
+  if (project.motionFallback) return;
   const marker = scriptMarker(model);
-  const decls = model.blocks.flatMap((b) => b.decls.map((d) => ({ d, block: b })));
-  const animated = decls.filter(({ d }) => isAnimation(d));
+  const animated = model.blocks.flatMap((b) => b.decls.filter(isAnimation).map((d) => ({ d, block: b })));
   if (animated.length > 0) {
-    const fallback = model.blocks.some((b) => b.decls.length > 0 && b.atRules.some((a) => motionMode(a) === 'reduce'));
+    const fallback = reduceFallbackBlocks(model).length > 0;
     for (const { d, block } of animated) {
       if (block.atRules.some((a) => motionMode(a) !== null)) continue;
-      if (!fallback && !marker) {
-        report(d, 'Animation with no prefers-reduced-motion fallback in this file.');
-      }
+      if (!fallback && !marker) report(d, 'Animation with no prefers-reduced-motion fallback in this file.');
     }
   }
   if (model.kind !== 'script') return;

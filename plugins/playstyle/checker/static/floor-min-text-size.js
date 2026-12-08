@@ -3,7 +3,8 @@
 // below the floor for every kind of text; (2) a size from 11 up to 13 px on running text it can
 // recognise: a CSS rule for p, li, blockquote, dd, article or body, or a JSX element whose own
 // static text is a sentence (six words or more). Other 11 to 13 px text is functional or
-// unknown and is left to the rendered check. rem and em count as 16 px.
+// unknown and is left to the rendered check. rem counts as 16 px; em is not resolved (it depends on
+// the parent), so a size in em is not reported.
 import { toPx } from './lib/units.js';
 import { resolveStyle, stylePx } from './lib/style.js';
 import { ownText } from './lib/jsx.js';
