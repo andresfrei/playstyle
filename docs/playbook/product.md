@@ -1,0 +1,35 @@
+# Product
+
+What playstyle does and for whom, as decided in the work [playstyle](works/playstyle/decisions.md).
+
+## Who and what
+
+- Playstyle is a Claude Code plugin that helps an agent design apps that look intentional rather than generated, compatible with Claude Code's rules, Claude's artifacts, and playbook (playstyle-1). It lives in its own repository, a sibling of playbook (playstyle-2).
+- It designs apps, web and mobile (Expo): products of many screens that share one design system. Landing pages and marketing sites are out of the first version (playstyle-4).
+- The first version is for the owner's projects, which have playbook installed; sharing with the community comes later (playstyle-3).
+- The code of each app is the source of truth for its design; the Design System artifact is a mirror published from it. Playstyle does not depend on `/design-sync` (playstyle-5).
+
+## Capabilities (playstyle-6)
+
+| Skill or hook | What it does | Decisions |
+|---------------|--------------|-----------|
+| `init` | Writes or extends playbook's `docs/playbook/design.md` with the audience and a mode for each kind of screen; it is the only design context | playstyle-13, -24, -27 |
+| `sync` | Publishes or updates the Design System artifact from the code's tokens: tokens, a README from `design.md`, the cover and the logos; no components. Its link is a `Design System artifact:` line in `design.md` | playstyle-16, -17, -18, -19 |
+| `mock` | Draws a new screen as an artboard on the product's one Design canvas, which installs its Design System; the canvas link is a `Design canvas:` line in `design.md` | playstyle-35 |
+| `critique` | A fresh-context critic judges one screen or mockup from its code, `design.md` and, when the dev server answers, screenshots; it changes no file | playstyle-31, -32 |
+| `audit` | Runs the static, rendered and critic rules on an app or a route and reports Floor first, with waived findings apart; it changes no file | playstyle-31, -33, -34 |
+| Gate | A `Stop` hook checks the files Edit and Write changed in the turn: Floor and unwaived Reflex findings block, Finish never does; it warns without blocking when it cannot run | playstyle-21, -22, -25 |
+| Rendered gate | For a web app, renders the routes of `## Screen modes` from a dev server already running, and falls back to static checks when it does not answer. Expo apps get static checks only unless they build for web; the USB phone is never used | playstyle-7, -24, -27 |
+| Redesign guard | Compares the links, fields, handlers and headings of a file before its first edit with the file now, and blocks on a drop unless waived | playstyle-29, -30 |
+
+Reflex findings and wanted drops are waived by rows of `docs/playbook/design-waivers.md`, per rule and file or route (playstyle-23, -28, -30).
+
+## Rules
+
+The rules are playstyle's own, written for apps, with ideas from Impeccable, Taste Skill, Hallmark and Claude's artifact types; `CREDITS.md` names each source and no code is copied (playstyle-8). The first version holds 40 rules (15 Floor, 16 Reflex, 9 Finish) as data in one `rules.json` with its own schema validator; a Floor rule is never checked by the critic alone (playstyle-14, -15).
+
+## Out of scope
+
+Dealing palettes, fonts or layouts at random, image generation, photo libraries, and Figma (playstyle-13); checks on the USB phone (playstyle-7); polish for projects without playbook (playstyle-3); screens behind a login in the rendered gate (playstyle-24).
+
+The known limits of the first version are in its [spec](works/playstyle/spec.md#known-limits-of-the-built-units).
