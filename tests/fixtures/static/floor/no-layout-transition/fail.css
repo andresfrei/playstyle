@@ -1,0 +1,7 @@
+.a {
+  transition: all 200ms ease;
+}
+
+.b {
+  transition: width 300ms;
+}

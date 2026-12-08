@@ -1,0 +1,4 @@
+a:focus-visible {
+  outline: 2px solid var(--ring);
+  transition: outline 200ms ease;
+}

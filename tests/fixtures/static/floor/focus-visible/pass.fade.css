@@ -1,0 +1,7 @@
+.link {
+  transition: opacity 200ms ease, color 200ms ease;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--ring);
+}

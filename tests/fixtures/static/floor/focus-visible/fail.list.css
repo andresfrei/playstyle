@@ -1,0 +1,8 @@
+.btn,
+.link {
+  outline: none;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+}

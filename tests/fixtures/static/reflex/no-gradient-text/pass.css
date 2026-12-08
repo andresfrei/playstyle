@@ -1,0 +1,3 @@
+.hero {
+  background: linear-gradient(90deg, var(--a), var(--b));
+}

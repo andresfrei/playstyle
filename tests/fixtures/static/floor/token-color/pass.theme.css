@@ -1,0 +1,30 @@
+.dark {
+  --ink: #f5f5f5;
+}
+
+.theme-sepia {
+  --ink: #3b2f1e;
+}
+
+html.dark {
+  --paper: #111111;
+}
+
+:root.light {
+  --paper: #ffffff;
+}
+
+[data-theme="contrast"] {
+  --ink: #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+  .card {
+    --line: #333333;
+  }
+}
+
+.card {
+  color: var(--ink);
+  background: var(--paper);
+}

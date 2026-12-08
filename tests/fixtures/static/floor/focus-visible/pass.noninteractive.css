@@ -1,0 +1,11 @@
+main {
+  outline: none;
+}
+
+[tabindex="-1"] {
+  outline: none;
+}
+
+h1:focus {
+  outline: none;
+}
