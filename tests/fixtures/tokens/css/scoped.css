@@ -1,0 +1,11 @@
+:root {
+  --bg: #ffffff;
+}
+
+.dark .card {
+  --card-bg: #101010;
+}
+
+html.dark {
+  --bg: #000000;
+}

@@ -1,0 +1,6 @@
+:root {
+  --a: var(--b);
+  --b: var(--radius\.z);
+  --radius-z: 4px;
+  --radius\.z: #666666;
+}
