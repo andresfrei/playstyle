@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-Open work: [playstyle](works/playstyle/spec.md), the first version, accepted (playstyle-13). Units 1 to 9, 10a, 10b and 11 are merged; their known limits are in the spec. Next: unit 12, the pilot (the whole Check on puntoverde), on its own branch from `main`. Open: the license (the plugin validator reports none; not decided).
+Open work: [playstyle](works/playstyle/spec.md), the first version, accepted (playstyle-13). Every unit, the pilot (unit 12) included, is built; their known limits are in the spec. Next: close the work with playbook's `close`. puntoverde's branch `playstyle-pilot` (a worktree at `../puntoverde-pilot`) is for its owner to merge or drop. Open: the license (the plugin validator reports none; not decided).
 
 ## Pages
 
