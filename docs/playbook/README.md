@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-Open work: [playstyle](works/playstyle/spec.md), the first version, accepted (playstyle-13). Units 1 to 9 are merged; their known limits are in the spec. Next: unit 10a, `critique` (playstyle-31). Open: the license (the plugin validator reports none; not decided).
+Open work: [playstyle](works/playstyle/spec.md), the first version, accepted (playstyle-13). Units 1 to 9 and 10a are merged; their known limits are in the spec. Next: unit 10b, `audit`, on its own branch from `main` (playstyle-31). Open: the license (the plugin validator reports none; not decided).
 
 ## Pages
 

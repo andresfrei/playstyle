@@ -1,6 +1,6 @@
 # Spec: playstyle
 
-Status: accepted (playstyle-13). Next unit: 10a, `critique`.
+Status: accepted (playstyle-13). Next unit: 10b, `audit`.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -80,7 +80,7 @@ Each unit has its own branch and pull request (playstyle-11).
 | 8b | Static gate: a `PostToolUse` hook records the files Edit and Write change; a `Stop` hook runs the static checker on them, blocks on Floor and on unwaived Reflex findings, reads waivers from `docs/playbook/design-waivers.md`, and warns without blocking when it cannot run (playstyle-21, -22, -23, -25). | A static Floor violation blocks the end of a turn and a fix lets it pass; a Reflex finding blocks until waived; a broken checker warns without blocking. On puntoverde's `apps/mobile`, static only, saying so. | Done |
 | 8c | Rendered gate: for a web app, the gate renders the routes of `design.md`'s `## Screen modes` with each mode, from the app's running dev server, and falls back to static when it does not answer (playstyle-24, -27, -28). | On puntoverde's `apps/panel` with its dev server running, a rendered Floor violation blocks and a fix passes; with it stopped, static only, saying so. | Done |
 | 9 | Redesign guard: a before-and-after snapshot of links, fields, handlers and headings, taken from the code (playstyle-29, -30). | A redesign that drops a link fails; one that keeps them passes. | Done |
-| 10a | `critique`: a fresh-context critic agent that judges hierarchy, usability, states and the critic rules of a screen or a mockup (playstyle-31). | It runs on a puntoverde screen and changes no file. | Pending |
+| 10a | `critique`: a fresh-context critic agent that judges hierarchy, usability, states and the critic rules of a screen or a mockup (playstyle-31). | It runs on a puntoverde screen and changes no file. | Done |
 | 10b | `audit`: runs the static, rendered and critic rules on the code and reports the findings in priority order, Floor first (playstyle-31). | It runs on a puntoverde screen and changes no file. | Pending |
 | 11 | `mock`: a new screen on a Design canvas that installs the product's Design System, with decisions recorded in playbook. | A puntoverde screen is mocked up on a canvas with its system installed. | Pending |
 | 12 | Pilot: the whole check above, run end to end on puntoverde. | Every step of the Check passes. | Pending |
@@ -90,6 +90,7 @@ Each unit has its own branch and pull request (playstyle-11).
 - Pilot: the install needs about 300 MB (the dependencies and Chromium's headless shell).
 - 8b: the gate checks the whole app and keeps the findings of the changed files, from `CLAUDE_PROJECT_DIR`. Files reached through a symlinked folder are not checked, and tokens kept in another workspace package are not seen. puntoverde's `apps/mobile` already has 11 Floor findings (no token files), so editing those files blocks at once.
 - 8c: the gate renders the routes of `## Screen modes` (playstyle-27) from a running dev server named by a `Dev server:` line, re-renders a route once before trusting `floor/no-load-errors` (Vite reloads after an edit), and keeps within 240 s of the 300 s hook. An HTTPS dev server with a local certificate reads as not answering. puntoverde's panel already has rendered Floor findings on `/ingresar` (field edge contrast 2.84:1, a 38 px tall button) and 27 static ones in `styles.css`, so editing the panel blocks at once; its own `design.md` has no `## Screen modes` yet (the pilot used a copy).
+- 10a: the skill resolves routes and probes the dev server by its own instructions, not through `gate-rendered.js`'s exports. Its check ran on puntoverde's `/ingresar` with code only (no `Dev server:` line there), so the screenshot path was tested by `capture.js`'s tests, not on the pilot.
 - 9: a `redesign/dropped` waiver holds for its file for good, and two edits at the same moment can lose a copy.
 - 5: puntoverde's Design System artifact is https://claude.ai/artifact/1r1bNxD2dBuHwCboz81nJA.
 
