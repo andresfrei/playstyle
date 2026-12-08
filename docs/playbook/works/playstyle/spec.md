@@ -1,6 +1,6 @@
 # Spec: playstyle
 
-Status: accepted (playstyle-13). Every unit is built; the pilot passed (unit 12).
+Status: closed. Every unit is built; the pilot passed (unit 12).
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 

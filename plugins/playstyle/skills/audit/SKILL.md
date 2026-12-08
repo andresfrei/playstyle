@@ -43,3 +43,7 @@ Report what an app or a route breaks, across the static rules, the rendered rule
    - **Not checked**: screens not rendered and why (`no dev server`, `not answering`, `error`), screens with no code found, the script's `notes` and `errors`, and what the critics could not see.
 
    Offer no edit unless the owner asks for one.
+
+## Gotchas
+
+- When the `critic` agent is not listed in the session, run a general-purpose agent with the content of `agents/critic.md` as its instructions, and say so in the report.

@@ -12,11 +12,12 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-Open work: [playstyle](works/playstyle/spec.md), the first version, accepted (playstyle-13). Every unit, the pilot (unit 12) included, is built; their known limits are in the spec. Next: close the work with playbook's `close`. puntoverde's branch `playstyle-pilot` (a worktree at `../puntoverde-pilot`) is for its owner to merge or drop. Open: the license (the plugin validator reports none; not decided).
+No work is open. The first version, [playstyle](works/playstyle/spec.md), is closed; its known limits are in the spec. puntoverde's branch `playstyle-pilot` (a worktree at `../puntoverde-pilot`) is for its owner to merge or drop. Open: the license (the plugin validator reports none; not decided).
 
 ## Pages
 
 | Page | What it holds |
 |------|---------------|
+| `product.md` | What playstyle does, its capabilities, rules and scope |
 | `technology.md` | What playstyle is built on, the delivery default, and the versioning |
 | `works/<work>/` | Per work: `spec.md`, its definition and units, and `decisions.md` |
