@@ -35,4 +35,4 @@ Have a critic with fresh context judge one screen or one mockup, and relay what 
 
 6. **Relay the report** to the owner, in the owner's language: findings in priority order (Floor, Reflex, Finish), each with its rule id, evidence and what to change; what works well; and what the critic could not see, with a note of anything this skill left out (no screenshots, a failed width). Do not soften or add findings of your own. Offer no edit unless the owner asks for one.
 
-The later `audit` skill (unit 10b) is where the rules are reported across the code; `critique` does not depend on it.
+To run the rules over a whole app or a route and get every finding in priority order, use `audit`; `critique` is the one screen's fresh-eyes read and does not depend on it.

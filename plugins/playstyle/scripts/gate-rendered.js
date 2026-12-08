@@ -166,7 +166,7 @@ const routeLabel = (route) => [route.app, route.path].filter(Boolean).join(' ');
 
 // A waiver row holds for a rendered finding when its rule matches and its File is the route as
 // written in the table (a bare path also as `<app dir> <path>`).
-function isWaived(waivers, rule, route) {
+export function isWaived(waivers, rule, route) {
   const names = new Set([route.written, routeLabel(route)].map(squash));
   if (route.bare) names.add(route.path);
   return waivers.some((w) => w.rule === rule && names.has(squash(String(w.file).replace(/`/g, ''))));
