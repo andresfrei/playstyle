@@ -1,6 +1,6 @@
 # Spec: playstyle
 
-Status: accepted (playstyle-13). Next unit: 8a, dependencies (unit 8 split, playstyle-26).
+Status: accepted (playstyle-13). Next unit: 8b, the static gate (unit 8 split, playstyle-26).
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -76,7 +76,7 @@ Each unit has its own branch and pull request (playstyle-11).
 | 5 | `sync`: publishes or updates the Design System artifact from the token reader, keeping page notes and listing removed tokens. | puntoverde's artifact is published; a second run changes nothing. | Done |
 | 6 | Static checker: runs the static rules with @babel/parser and postcss and reports JSON, with exit codes. | Each static rule has a passing and a failing fixture. It runs on puntoverde's `apps/mobile`. | Done |
 | 7 | Rendered checker: runs the rendered rules in Playwright at phone, tablet and desktop widths. | Each rendered rule has a passing and a failing fixture. It runs on puntoverde's `apps/panel`. | Done |
-| 8a | Dependencies: a `SessionStart` hook installs the plugin's npm dependencies and Chromium into `${CLAUDE_PLUGIN_DATA}` when `package.json` differs, and the scripts load them from there (playstyle-20). | From a copy of the plugin with no `node_modules` and an empty data folder, the hook installs and both checkers run; a second run installs nothing. | Pending |
+| 8a | Dependencies: a `SessionStart` hook installs the plugin's npm dependencies and Chromium into `${CLAUDE_PLUGIN_DATA}` when `package.json` differs, and the scripts load them from there (playstyle-20). | From a copy of the plugin with no `node_modules` and an empty data folder, the hook installs and both checkers run; a second run installs nothing. | Done |
 | 8b | Static gate: a `PostToolUse` hook records the files Edit and Write change; a `Stop` hook runs the static checker on them, blocks on Floor and on unwaived Reflex findings, reads waivers from `docs/playbook/design-waivers.md`, and warns without blocking when it cannot run (playstyle-21, -22, -23, -25). | A static Floor violation blocks the end of a turn and a fix lets it pass; a Reflex finding blocks until waived; a broken checker warns without blocking. On puntoverde's `apps/mobile`, static only, saying so. | Pending |
 | 8c | Rendered gate: for a web app, the gate renders the routes of `design.md`'s `## Screen modes` with each mode, from the app's running dev server, and falls back to static when it does not answer (playstyle-24). | On puntoverde's `apps/panel` with its dev server running, a rendered Floor violation blocks and a fix passes; with it stopped, static only, saying so. | Pending |
 | 9 | Redesign guard: a before-and-after snapshot of links, fields, handlers and headings. | A redesign that drops a link fails; one that keeps them passes. | Pending |
