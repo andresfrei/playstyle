@@ -1,26 +1,85 @@
 # Spec: playstyle
 
-Status: being defined.
+Status: proposed, waiting for the owner's acceptance.
+
+Delivery: one branch and one pull request per unit (playstyle-11).
 
 ## What and why
 
-Open.
+Playstyle is a Claude Code plugin that helps an agent design apps, web and mobile (Expo), that look intentional rather than generated, and that stay consistent across many screens (playstyle-1, -4). It is built on three things the owner asked it to be compatible with (playstyle-1):
 
-## Research inputs (2026-12-08)
+- **Claude Code**: it ships as a plugin with its own marketplace, as playbook does (playstyle-2, -10).
+- **Claude's artifacts**: each product's design system is published as a Design System artifact, and new screens are mocked up on a Design canvas that installs it.
+- **Playbook**: it reads and writes playbook's wiki instead of keeping a second one.
 
-- Impeccable, Apache 2.0: context in layers (`PRODUCT.md`, `DESIGN.md`, per-surface briefs); page modes (Persuade, Operate, Read, Experience); critique (design) kept apart from audit (implementation); a deterministic detector with JSON output and exit codes; checks on each edit through hooks.
-- Taste Skill, MIT: copy written before design; effects limited by the kind of business; a finish gate run as a `Stop` hook; a report that names every assumed fact and stand-in.
-- Hallmark, MIT: concrete rules in three tiers (Floor never waived, Reflex waivable with a recorded reason, Finish never blocking); themes as material, not layout; the hero built first and reviewed by a fresh-context agent; a before-and-after guard on redesigns; a log of builds.
-- Claude artifact types: "Design System" (tokens, brand book, live component previews, kept in sync from code by `/design-sync`) and "Design" (a canvas of artboards that installs a design system).
+The code of each app is the source of truth for its design; the Design System artifact is a mirror published from it (playstyle-5).
+
+The first version is for the owner's own projects, which have playbook installed; sharing it with the community comes later (playstyle-3).
+
+### Capabilities (playstyle-6)
+
+1. **Context and sync.**
+   - `init` writes the product's design context. Proposed: it is playbook's `docs/playbook/design.md` (type, colours, layout, each with its reason), plus the audience and a mode for each kind of screen (Operate for dashboards and forms, Read for content). Where `design.md` exists, it extends it; there is no separate `DESIGN.md` or `PRODUCT.md`.
+   - `sync` reads the tokens from the code (CSS custom properties, React Native theme objects) and publishes or updates the Design System artifact, following that type's procedure from code. It keeps notes written on the page and lists the tokens the code no longer defines.
+2. **Mockups.** `mock` designs a new screen on a Design canvas that installs the product's Design System, before any code is written. The design decisions the owner takes are recorded in the current work's `decisions.md`, with their words.
+3. **Critique and audit**, neither of which changes code.
+   - `critique`: a critic agent with no prior context judges hierarchy, usability and states (empty, loading, error) of a screen or a mockup.
+   - `audit`: runs the rules on the code and reports the findings in priority order, Floor first.
+4. **Gate.** A `Stop` hook runs the Floor rules on the screens changed in the turn and blocks the end of the turn while one is broken. A Reflex rule can be waived with a reason, which is recorded. Finish rules never block.
+   - Web apps are rendered in headless Chrome. Expo apps are rendered from their web build at phone width when the app supports web; otherwise only the static checks run, and the gate says so. It never uses the USB phone (playstyle-7).
+   - On a redesign, the gate also takes a snapshot of links, fields, handlers and headings before the change, and fails if any goes missing.
+
+### Rules (playstyle-8)
+
+The rules are our own, written for apps. Each rule is data: an id, a tier (Floor, Reflex or Finish), what it requires, why, and how it is checked (static, rendered, or by the critic). The ideas come from Impeccable, Taste Skill, Hallmark and the rules of Claude's artifact types, and `CREDITS.md` names where each one comes from. No code is copied.
 
 ## Out of scope
 
-Open.
+- Landing pages and marketing sites (playstyle-4).
+- Checks on the USB phone (playstyle-7).
+- Depending on `/design-sync` or claude.ai/design (playstyle-5).
+- Polish for projects without playbook (playstyle-3).
+- Proposed: dealing palettes, fonts or layouts at random, image generation, and photo libraries. Taste and Hallmark use these so that marketing pages differ from one another; an app needs its screens to stay consistent instead.
+- Proposed: Figma and other design tools.
+
+## Technology and skills
+
+See [technology.md](../../technology.md) (playstyle-10, -11, -12).
+
+Proposed skills to build playstyle: `skill-creator`, already available, for writing playstyle's own skills. No new skill for Playwright, @babel/parser or postcss: their current documentation through context7 is enough.
 
 ## Check
 
-Open.
+The pilot is puntoverde (playstyle-9). On it:
+
+1. `init` extends its `docs/playbook/design.md`.
+2. `sync` publishes its Design System artifact from the code; a second `sync` changes nothing.
+3. `mock` makes a new screen on a Design canvas with that system installed.
+4. `critique` and `audit` produce their reports without changing code.
+5. A Floor rule broken by hand blocks the gate, and the gate passes once it is fixed:
+   - on `apps/panel`, rendered;
+   - on `apps/mobile`, static only, saying so.
+6. A redesign that drops a link is caught by the before-and-after guard.
+
+Besides the pilot, `node:test` covers each rule with one fixture that passes and one that fails.
 
 ## Units
 
-Open.
+Each unit has its own branch and pull request (playstyle-11).
+
+| # | Unit | Check | Status |
+|---|------|-------|--------|
+| 1 | Plugin skeleton: marketplace, `plugin.json` at 0.1.0, `CREDITS.md`, README, a `node:test` setup. | The plugin installs from the local marketplace and its skills are listed. `npm test` runs. | Pending |
+| 2 | Rule set: the Floor, Reflex and Finish rules for apps as data, with a schema. | A test validates every rule against the schema; each rule names its source in `CREDITS.md`. | Pending |
+| 3 | `init`: writes or extends playbook's `design.md` with the audience and screen modes. | On a copy of puntoverde it extends `design.md` and keeps every line already there. | Pending |
+| 4 | Token reader: extracts tokens from CSS custom properties and React Native theme objects into the Design System `tokens.json` shape. | Fixtures for CSS and RN pass. On puntoverde it reads the colours that `design.md` lists. | Pending |
+| 5 | `sync`: publishes or updates the Design System artifact from the token reader, keeping page notes and listing removed tokens. | puntoverde's artifact is published; a second run changes nothing. | Pending |
+| 6 | Static checker: runs the static rules with @babel/parser and postcss and reports JSON, with exit codes. | Each static rule has a passing and a failing fixture. It runs on puntoverde's `apps/mobile`. | Pending |
+| 7 | Rendered checker: runs the rendered rules in Playwright at phone, tablet and desktop widths. | Each rendered rule has a passing and a failing fixture. It runs on puntoverde's `apps/panel`. | Pending |
+| 8 | Gate: a `Stop` hook over the screens changed in the turn, with Reflex waivers recorded and a static-only fallback. | A Floor violation blocks the end of a turn and a fix lets it pass, on both apps of puntoverde. | Pending |
+| 9 | Redesign guard: a before-and-after snapshot of links, fields, handlers and headings. | A redesign that drops a link fails; one that keeps them passes. | Pending |
+| 10 | `critique` and `audit`: a fresh-context critic agent, and a report of the rules in priority order. | Both run on a puntoverde screen and change no file. | Pending |
+| 11 | `mock`: a new screen on a Design canvas that installs the product's Design System, with decisions recorded in playbook. | A puntoverde screen is mocked up on a canvas with its system installed. | Pending |
+| 12 | Pilot: the whole check above, run end to end on puntoverde. | Every step of the Check passes. | Pending |
+
+Units 4, 6 and 7 change different files, and none of them uses what another builds, so they can be built at the same time.

@@ -12,10 +12,11 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-Open work: [playstyle](works/playstyle/spec.md), the first version, being defined.
+Open work: [playstyle](works/playstyle/spec.md), the first version, proposed and waiting for the owner's acceptance.
 
 ## Pages
 
 | Page | What it holds |
 |------|---------------|
+| `technology.md` | What playstyle is built on, the delivery default, and the versioning |
 | `works/<work>/` | Per work: `spec.md`, its definition and units, and `decisions.md` |
