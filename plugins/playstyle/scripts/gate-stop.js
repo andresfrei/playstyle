@@ -29,14 +29,21 @@
 //      counts. A server that does not answer means static checks only for that app, said in
 //      the message. A rendered Reflex finding is waived by a row whose File is the route as written
 //      in the table (such as `apps/panel /lugares`). The gate never starts a dev server.
-//   5. Floor findings and unwaived Reflex findings, static or rendered, block: stdout is
+//   5. The redesign guard (gate-guard.js, playstyle-29, -30): the "before" copies kept by
+//      gate-before.js (<data>/gate/<session_id>.before.json) are compared with the files now: a link,
+//      field, handler or heading that was in a copy and is in none of the files changed is a Reflex
+//      finding `redesign/dropped`, in the file it was in. A row of design-waivers.md with that Rule
+//      and that File waives all the drops of that file. A copy or a file that does not parse: no
+//      verdict, a warning, the copies kept. The copy of a file goes when the file passes; all go when
+//      the list is cleared.
+//   6. Floor findings and unwaived Reflex findings, static or rendered, block: stdout is
 //      {"decision":"block","reason":...}. The files that pass leave the list, the files that block
 //      stay (all the changed files of an app with a blocking rendered finding). When nothing blocks
 //      the list is cleared and stdout is a one-line {"systemMessage": "playstyle gate: N changed
 //      file(s) pass (static checks only)."} that says what ran. It keeps blocking while a finding
 //      stands, also when stop_hook_active is true: Claude Code ends the loop itself after a few
 //      blocks in a row.
-//   6. When the gate cannot run (the checker does not load, a dependency or Chromium is missing, a
+//   7. When the gate cannot run (the checker does not load, a dependency or Chromium is missing, a
 //      changed file does not parse, a rule crashes, a page does not load, design.md is unreadable,
 //      anything throws), it never blocks (playstyle-25): stdout is
 //      {"systemMessage": "playstyle gate could not run: <error>"} and the files affected are kept,
@@ -44,9 +51,10 @@
 //
 // The exit code is always 0.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readList, sessionFile, writeList } from './gate-record.js';
+import { beforeFile, JSX_EXTENSIONS, readBefore, writeBefore } from './gate-before.js';
 import { runRendered } from './gate-rendered.js';
 
 export const WAIVERS = join('docs', 'playbook', 'design-waivers.md');
@@ -103,9 +111,10 @@ const line = (f) => ({ tier: f.tier, text: `${f.file}:${f.line} ${f.rule} (${f.t
 
 const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-function blockReason(blocking, note, errors) {
+function blockReason(blocking, note, errors, unchecked = []) {
   const floor = blocking.filter((f) => f.tier === 'floor');
-  const reflex = blocking.filter((f) => f.tier === 'reflex');
+  const reflex = blocking.filter((f) => f.tier === 'reflex' && !f.guard);
+  const dropped = blocking.filter((f) => f.guard);
   const parts = [`playstyle gate: ${blocking.length} finding(s) in the files changed this turn.`, ...blocking.map((f) => f.text)];
   if (floor.length > 0) parts.push('A Floor finding must be fixed; it cannot be waived.');
   if (reflex.length > 0) {
@@ -117,7 +126,15 @@ function blockReason(blocking, note, errors) {
       parts.push('For a rendered finding, File is the route as written in design.md\'s Screen modes, such as `apps/panel /lugares`.');
     }
   }
+  if (dropped.length > 0) {
+    parts.push(
+      'A dropped link, field, handler or heading is fixed by putting it back (in this file or in another file changed this turn). ' +
+        'Only when the owner agrees is it waived, with a row in docs/playbook/design-waivers.md for the rule `redesign/dropped` ' +
+        'and that file (it waives all the drops of that file), with the owner\'s words as the reason.',
+    );
+  }
   if (errors.length > 0) parts.push(`Not rendered, not blocking: ${errors.join('; ')}`);
+  if (unchecked.length > 0) parts.push(`Not checked, not blocking: ${unchecked.join('; ')}`);
   parts.push(`${capital(note)}.`);
   return parts.join('\n');
 }
@@ -132,9 +149,9 @@ async function loadChecker() {
 }
 
 // Does the work of the hook. `input` is the hook JSON as text or an object; `runStatic` replaces
-// the checker (a test passes a failing one); `renderUrls` replaces checkUrls and its browser and
+// the checker (a test passes a failing one); `loadGuard` replaces the import of the guard module; `renderUrls` replaces checkUrls and its browser and
 // `probe` the GET to a dev server (url -> Promise<boolean>); `data` is the data folder. Returns the exit code, 0.
-export async function main({ input, runStatic = null, renderUrls = null, probe, budgetMs, now = Date.now, retryMs, out = process.stdout, data } = {}) {
+export async function main({ input, runStatic = null, renderUrls = null, loadGuard = null, probe, budgetMs, now = Date.now, retryMs, out = process.stdout, data } = {}) {
   const startedAt = now();
   try {
     const hook = typeof input === 'string' ? (input.trim() === '' ? {} : JSON.parse(input)) : (input ?? {});
@@ -147,6 +164,8 @@ export async function main({ input, runStatic = null, renderUrls = null, probe, 
     const changed = [...new Set(readList(listFile))].filter((p) => existsSync(p));
     if (changed.length === 0) {
       if (existsSync(listFile)) writeList(listFile, []);
+      const beforeFilePath = beforeFile(hook.session_id, data);
+      if (existsSync(beforeFilePath)) writeBefore(beforeFilePath, {});
       return 0;
     }
 
@@ -212,14 +231,44 @@ export async function main({ input, runStatic = null, renderUrls = null, probe, 
     const renderProblems = rendered.problems;
     problems.push(...renderProblems);
 
+    // The redesign guard: a failure of its own never blocks (playstyle-25).
+    const beforePath = beforeFile(hook.session_id, data);
+    const before = readBefore(beforePath);
+    try {
+      const guardModule = await (loadGuard ?? (() => import('./gate-guard.js')))();
+      const guard = guardModule.runGuard({ before, changed, display: (f) => display(f, cwd) });
+      for (const f of guard.failedFiles) failed.add(f);
+      problems.push(...guard.problems);
+      for (const finding of guard.findings) {
+        const name = display(finding.file, cwd);
+        if (waivers.some((w) => w.rule === finding.rule && w.file === name)) {
+          waived += 1;
+        } else {
+          blocking.push({ ...line({ ...finding, file: name }), guard: true });
+          blocked.add(finding.file);
+        }
+      }
+    } catch (error) {
+      problems.push(`redesign guard did not run: ${oneLine(error)}`);
+      for (const f of Object.keys(before)) failed.add(f);
+    }
+
     const keep = changed.filter((f) => blocked.has(f) || failed.has(f));
     try {
       writeList(listFile, keep);
     } catch (error) {
       problems.push(`the list of changed files was not saved: ${oneLine(error)}`);
     }
+    try {
+      // All or nothing: while a guarded file stays on the list, every copy stays (also those of files
+      // that passed), so the next stop reads the same "before" for all of them.
+      const holds = keep.some((p) => JSX_EXTENSIONS.has(extname(p).toLowerCase())) || [...failed].some((p) => Object.hasOwn(before, p));
+      writeBefore(beforePath, holds ? before : {});
+    } catch (error) {
+      problems.push(`the copies kept before the edits were not saved: ${oneLine(error)}`);
+    }
     if (blocking.length > 0) {
-      say(out, { decision: 'block', reason: blockReason(blocking, rendered.note, renderProblems) });
+      say(out, { decision: 'block', reason: blockReason(blocking, rendered.note, renderProblems, problems.filter((p) => !renderProblems.includes(p))) });
     } else if (problems.length > 0) {
       const ran = rendered.note === 'static checks only' ? '' : ` (${rendered.note})`;
       warn(out, `${problems.join('; ')}${ran}`);

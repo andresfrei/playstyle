@@ -1,6 +1,6 @@
 # Spec: playstyle
 
-Status: accepted (playstyle-13). Next unit: 9, the redesign guard.
+Status: accepted (playstyle-13). Next unit: 10, `critique` and `audit`.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -79,7 +79,7 @@ Each unit has its own branch and pull request (playstyle-11).
 | 8a | Dependencies: a `SessionStart` hook installs the plugin's npm dependencies and Chromium into `${CLAUDE_PLUGIN_DATA}` when `package.json` differs, and the scripts load them from there (playstyle-20). | From a copy of the plugin with no `node_modules` and an empty data folder, the hook installs and both checkers run; a second run installs nothing. | Done |
 | 8b | Static gate: a `PostToolUse` hook records the files Edit and Write change; a `Stop` hook runs the static checker on them, blocks on Floor and on unwaived Reflex findings, reads waivers from `docs/playbook/design-waivers.md`, and warns without blocking when it cannot run (playstyle-21, -22, -23, -25). | A static Floor violation blocks the end of a turn and a fix lets it pass; a Reflex finding blocks until waived; a broken checker warns without blocking. On puntoverde's `apps/mobile`, static only, saying so. | Done |
 | 8c | Rendered gate: for a web app, the gate renders the routes of `design.md`'s `## Screen modes` with each mode, from the app's running dev server, and falls back to static when it does not answer (playstyle-24, -27, -28). | On puntoverde's `apps/panel` with its dev server running, a rendered Floor violation blocks and a fix passes; with it stopped, static only, saying so. | Done |
-| 9 | Redesign guard: a before-and-after snapshot of links, fields, handlers and headings. | A redesign that drops a link fails; one that keeps them passes. | Pending |
+| 9 | Redesign guard: a before-and-after snapshot of links, fields, handlers and headings, taken from the code (playstyle-29, -30). | A redesign that drops a link fails; one that keeps them passes. | Done |
 | 10 | `critique` and `audit`: a fresh-context critic agent, and a report of the rules in priority order. | Both run on a puntoverde screen and change no file. | Pending |
 | 11 | `mock`: a new screen on a Design canvas that installs the product's Design System, with decisions recorded in playbook. | A puntoverde screen is mocked up on a canvas with its system installed. | Pending |
 | 12 | Pilot: the whole check above, run end to end on puntoverde. | Every step of the Check passes. | Pending |
