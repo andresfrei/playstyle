@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Stop hook: the static gate. Checks the files the session changed (recorded by gate-record.js)
-// and blocks the end of the turn while a Floor rule or an unwaived Reflex rule is broken
-// (playstyle-21, -22, -23, -25). Static checks only: the rendered checks are not part of it yet.
+// Stop hook: the gate. Checks the files the session changed (recorded by gate-record.js) and
+// blocks the end of the turn while a Floor rule or an unwaived Reflex rule is broken
+// (playstyle-21 to -25, -27, -28). Static checks always; rendered checks too for a web app whose
+// dev server is running.
 //
 //   gate-stop.js              reads the hook's JSON on stdin: { session_id, cwd, stop_hook_active }
 //
@@ -18,21 +19,35 @@
 //      Rule | File | Reason | Date | Decided by. File is relative to cwd. A row with an empty reason
 //      does not count. A waiver holds for a Reflex finding of that rule in that file only; a Floor
 //      row is ignored (Floor cannot be waived). Finish findings never block.
-//   4. Floor findings and unwaived Reflex findings block: stdout is {"decision":"block","reason":...}.
-//      The files that pass leave the list, the files that block stay. When nothing blocks the list
-//      is cleared and stdout is {"systemMessage": "playstyle gate: N changed file(s) pass (static checks only)."}.
-//      It keeps blocking while a finding stands, also when stop_hook_active is true: Claude Code
-//      ends the loop itself after a few blocks in a row.
-//   5. When the checker cannot run (it does not load, a dependency is missing, a changed file does not
-//      parse, a rule crashes, anything throws), it never blocks (playstyle-25): stdout is
-//      {"systemMessage": "playstyle gate could not run: <error>"} and the list is kept, so a later
-//      stop tries again.
+//   4. Rendered (gate-rendered.js): <cwd>/docs/playbook/design.md names each web app's dev server
+//      ("Dev server: <app dir> <url>") and the routes of `## Screen modes` (Route and Mode columns).
+//      An app with a changed file whose dev server answers a GET (2 s) has all its routes rendered
+//      once, in one Chromium, each with its mode, at phone, tablet and desktop widths (20 s a page,
+//      240 s since the hook began: a route starts only when it still fits with the time one route
+//      can take; the hook's own timeout is 300 s). A route with a floor/no-load-errors finding is
+//      rendered once more after 1.5 s (a dev server reloading after an edit), and the second result
+//      counts. A server that does not answer means static checks only for that app, said in
+//      the message. A rendered Reflex finding is waived by a row whose File is the route as written
+//      in the table (such as `apps/panel /lugares`). The gate never starts a dev server.
+//   5. Floor findings and unwaived Reflex findings, static or rendered, block: stdout is
+//      {"decision":"block","reason":...}. The files that pass leave the list, the files that block
+//      stay (all the changed files of an app with a blocking rendered finding). When nothing blocks
+//      the list is cleared and stdout is a one-line {"systemMessage": "playstyle gate: N changed
+//      file(s) pass (static checks only)."} that says what ran. It keeps blocking while a finding
+//      stands, also when stop_hook_active is true: Claude Code ends the loop itself after a few
+//      blocks in a row.
+//   6. When the gate cannot run (the checker does not load, a dependency or Chromium is missing, a
+//      changed file does not parse, a rule crashes, a page does not load, design.md is unreadable,
+//      anything throws), it never blocks (playstyle-25): stdout is
+//      {"systemMessage": "playstyle gate could not run: <error>"} and the files affected are kept,
+//      so a later stop tries again.
 //
 // The exit code is always 0.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readList, sessionFile, writeList } from './gate-record.js';
+import { runRendered } from './gate-rendered.js';
 
 export const WAIVERS = join('docs', 'playbook', 'design-waivers.md');
 
@@ -84,20 +99,26 @@ function loadWaivers(cwd) {
   return existsSync(file) ? parseWaivers(readFileSync(file, 'utf8')) : [];
 }
 
-const line = (f) => `${f.file}:${f.line} ${f.rule} (${f.tier}): ${f.message}`;
+const line = (f) => ({ tier: f.tier, text: `${f.file}:${f.line} ${f.rule} (${f.tier}): ${f.message}` });
 
-function blockReason(blocking) {
+const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+function blockReason(blocking, note, errors) {
   const floor = blocking.filter((f) => f.tier === 'floor');
   const reflex = blocking.filter((f) => f.tier === 'reflex');
-  const parts = [`playstyle gate: ${blocking.length} finding(s) in the files changed this turn.`, ...blocking.map(line)];
+  const parts = [`playstyle gate: ${blocking.length} finding(s) in the files changed this turn.`, ...blocking.map((f) => f.text)];
   if (floor.length > 0) parts.push('A Floor finding must be fixed; it cannot be waived.');
   if (reflex.length > 0) {
     parts.push(
       'A Reflex finding is fixed or, only when the owner agrees, waived with a row in docs/playbook/design-waivers.md ' +
         '(columns Rule | File | Reason | Date | Decided by, with the owner\'s words as the reason).',
     );
+    if (reflex.some((f) => f.rendered)) {
+      parts.push('For a rendered finding, File is the route as written in design.md\'s Screen modes, such as `apps/panel /lugares`.');
+    }
   }
-  parts.push('Static checks only.');
+  if (errors.length > 0) parts.push(`Not rendered, not blocking: ${errors.join('; ')}`);
+  parts.push(`${capital(note)}.`);
   return parts.join('\n');
 }
 
@@ -111,8 +132,10 @@ async function loadChecker() {
 }
 
 // Does the work of the hook. `input` is the hook JSON as text or an object; `runStatic` replaces
-// the checker (a test passes a failing one); `data` is the data folder. Returns the exit code, 0.
-export async function main({ input, runStatic = null, out = process.stdout, data } = {}) {
+// the checker (a test passes a failing one); `renderUrls` replaces checkUrls and its browser and
+// `probe` the GET to a dev server (url -> Promise<boolean>); `data` is the data folder. Returns the exit code, 0.
+export async function main({ input, runStatic = null, renderUrls = null, probe, budgetMs, now = Date.now, retryMs, out = process.stdout, data } = {}) {
+  const startedAt = now();
   try {
     const hook = typeof input === 'string' ? (input.trim() === '' ? {} : JSON.parse(input)) : (input ?? {});
     // The project root: CLAUDE_PROJECT_DIR, which a `cd` in the session does not move; else the
@@ -159,12 +182,12 @@ export async function main({ input, runStatic = null, out = process.stdout, data
           const name = String(finding.file).split(sep).join('/');
           if (!names.has(name) || brokenNames.has(name)) continue;
           if (finding.tier === 'floor') {
-            blocking.push(finding);
+            blocking.push(line(finding));
             blocked.add(names.get(name));
           } else if (finding.tier === 'reflex') {
             if (waivers.some((w) => w.rule === finding.rule && w.file === name)) waived += 1;
             else {
-              blocking.push(finding);
+              blocking.push(line(finding));
               blocked.add(names.get(name));
             }
           }
@@ -175,6 +198,20 @@ export async function main({ input, runStatic = null, out = process.stdout, data
       }
     }
 
+    // The rendered part: a failure of its own never blocks (playstyle-25).
+    let rendered;
+    try {
+      rendered = await runRendered({ cwd, changed, waivers, renderUrls, probe, budgetMs, now, startedAt, retryMs });
+    } catch (error) {
+      rendered = { blocking: [], blockedFiles: new Set(), failedFiles: new Set(changed), problems: [`rendering failed: ${oneLine(error)}`], waived: 0, note: 'static checks only', active: false };
+    }
+    blocking.push(...rendered.blocking.map((f) => ({ ...f, rendered: true })));
+    for (const f of rendered.blockedFiles) blocked.add(f);
+    for (const f of rendered.failedFiles) failed.add(f);
+    waived += rendered.waived;
+    const renderProblems = rendered.problems;
+    problems.push(...renderProblems);
+
     const keep = changed.filter((f) => blocked.has(f) || failed.has(f));
     try {
       writeList(listFile, keep);
@@ -182,13 +219,14 @@ export async function main({ input, runStatic = null, out = process.stdout, data
       problems.push(`the list of changed files was not saved: ${oneLine(error)}`);
     }
     if (blocking.length > 0) {
-      say(out, { decision: 'block', reason: blockReason(blocking) });
+      say(out, { decision: 'block', reason: blockReason(blocking, rendered.note, renderProblems) });
     } else if (problems.length > 0) {
-      warn(out, problems.join('; '));
+      const ran = rendered.note === 'static checks only' ? '' : ` (${rendered.note})`;
+      warn(out, `${problems.join('; ')}${ran}`);
     } else {
       const passed = changed.length;
       const extra = waived > 0 ? `, ${waived} waived Reflex finding(s)` : '';
-      say(out, { systemMessage: `playstyle gate: ${passed} changed file(s) pass${extra} (static checks only).` });
+      say(out, { systemMessage: `playstyle gate: ${passed} changed file(s) pass${extra} (${rendered.note}).` });
     }
   } catch (error) {
     warn(out, oneLine(error));

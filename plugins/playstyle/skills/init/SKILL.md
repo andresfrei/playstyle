@@ -23,17 +23,23 @@ Write the product's design context in `docs/playbook/design.md`. It is the only 
    - **Layout**: how the main screens are arranged on a phone and on a wide screen, each with its reason.
    - **Audience**: who uses the app, in what situation, on which device. Ask about each app separately when they differ.
    - **Screen modes**: one mode for each kind of screen. Operate is for dashboards, forms and inboxes: dense, scannable, action first. Read is for content: generous measure and spacing. Propose a mode for each route you found and let the owner correct them.
+   - **Dev server** (web apps only): the folder and the local URL of each web app's dev server, such as `apps/panel http://localhost:5173`, read from its `package.json` scripts and its Vite, Next or Astro config. The gate renders the routes of an app from this server while it runs; it never starts one.
 
 6. **Write.** Append the missing sections to the end of `design.md` in this order: `## Type`, `## Colours`, `## Layout`, `## Audience`, `## Screen modes`. Write in English, whatever the owner's language. Never rewrite, reword or reorder a line that is already there. `## Screen modes` is a table:
 
    ```markdown
    ## Screen modes
 
-   | Screen | Mode | Why |
-   |--------|------|-----|
-   | Inbox | Operate | The operator scans many reports and acts on each |
-   | Recycling guide | Read | Long text the neighbour reads once, so wide spacing |
+   | Screen | Route | Mode | Why |
+   |--------|-------|------|-----|
+   | Inbox | apps/panel / | Operate | The operator scans many reports and acts on each |
+   | Recycling guide | apps/panel /guia | Read | Long text the neighbour reads once, so wide spacing |
+   | Map | | Operate | A mobile screen: not rendered by the gate |
+
+   Dev server: apps/panel http://localhost:5173
    ```
+
+   The Route cell names the app folder and a concrete path the gate can open without signing in (no `$id` or `:id` parameters); with a single `Dev server` line the path alone is enough. Leave it empty for a screen of a non-web app or one behind a login. Write one `Dev server: <app folder> <url>` line per web app, under the table.
 
    Create the file with a `# Design` title when it does not exist.
 
