@@ -1,0 +1,154 @@
+#!/usr/bin/env node
+// Takes full-page screenshots for the critic, in headless Chromium (never a phone).
+//
+//   capture.js --out <dir> [--widths 390,820,1440] [--timeout ms] <url-or-html-file>...
+//
+// Each http(s) URL, file:// URL or local .html path is rendered at each width (phone 390,
+// tablet 820, desktop 1440 unless --widths says otherwise) and saved as a PNG in <dir>.
+// --timeout (30000 ms) is the budget of each shot, load included.
+//
+// Output, on stdout, as JSON:
+//   { shots:  [{ source, width, path }],
+//     errors: [{ source, width?, message }] }
+//
+// Exit codes: 0 every shot was taken; 2 a usage error or any failed shot.
+import { createHash } from 'node:crypto';
+import { mkdirSync, realpathSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DEFAULT_WIDTHS } from '../checker/rendered/widths.js';
+
+const USAGE =
+  'usage: capture.js --out <dir> [--widths 390,820,1440] [--timeout ms] <url-or-html-file>...';
+
+export class UsageError extends Error {}
+
+// A source as a URL: http, https and file URLs as they are, a local .html path as a file URL.
+export function toUrl(source) {
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(source)) {
+    let url;
+    try {
+      url = new URL(source);
+    } catch {
+      throw new UsageError(`not a URL: ${source}`);
+    }
+    if (!['http:', 'https:', 'file:'].includes(url.protocol)) {
+      throw new UsageError(`only http, https, file URLs and .html files are rendered: ${source}`);
+    }
+    return url.href;
+  }
+  if (!/\.html?$/i.test(source)) {
+    throw new UsageError(`not a URL or an .html file: ${source}`);
+  }
+  return pathToFileURL(resolve(source)).href;
+}
+
+export function parseArgs(argv) {
+  const options = { out: undefined, widths: DEFAULT_WIDTHS, timeout: 30000, sources: [] };
+  const value = (i, flag) => {
+    if (i + 1 >= argv.length) throw new UsageError(`${flag} needs a value`);
+    return argv[i + 1];
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--out') {
+      options.out = value(i++, arg);
+    } else if (arg === '--widths') {
+      const widths = value(i++, arg)
+        .split(',')
+        .map((p) => (/^\d+$/.test(p.trim()) ? Number(p) : NaN));
+      if (widths.some((w) => !(w >= 200 && w <= 5000))) {
+        throw new UsageError('--widths takes whole numbers from 200 to 5000, separated by commas');
+      }
+      options.widths = widths;
+    } else if (arg === '--timeout') {
+      const ms = Number(value(i++, arg));
+      if (!Number.isInteger(ms) || ms <= 0) throw new UsageError('--timeout takes milliseconds');
+      options.timeout = ms;
+    } else if (arg.startsWith('--')) {
+      throw new UsageError(`unknown option ${arg}`);
+    } else {
+      options.sources.push({ source: arg, url: toUrl(arg) });
+    }
+  }
+  if (!options.out) throw new UsageError('--out <dir> is required');
+  if (options.sources.length === 0) throw new UsageError('give at least one URL or .html file');
+  return options;
+}
+
+// The file name of one shot: a readable slug of the source, a short hash of the whole source
+// (two sources with the same slug stay apart) and the width.
+export function shotName(source, width) {
+  const slug =
+    String(source)
+      .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')
+      .replace(/\.html?$/i, '')
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(-60)
+      .replace(/^-+/, '') || 'page';
+  const hash = createHash('sha256').update(String(source)).digest('hex').slice(0, 8);
+  return `${slug}-${hash}-${width}.png`;
+}
+
+const oneLine = (error) => String(error?.message ?? error).split('\n')[0];
+
+export async function capture({ out, widths, timeout, sources }, browser) {
+  mkdirSync(out, { recursive: true });
+  const shots = [];
+  const errors = [];
+  for (const { source, url } of sources) {
+    for (const width of widths) {
+      const path = join(resolve(out), shotName(source, width));
+      let context;
+      try {
+        context = await browser.newContext({ viewport: { width, height: 800 } });
+        const page = await context.newPage();
+        page.setDefaultTimeout(timeout);
+        await page.goto(url, { waitUntil: 'load', timeout });
+        await page.screenshot({ path, fullPage: true, timeout });
+        shots.push({ source, width, path });
+      } catch (error) {
+        errors.push({ source, width, message: oneLine(error) });
+      } finally {
+        await context?.close().catch(() => {});
+      }
+    }
+  }
+  return { shots, errors };
+}
+
+async function main(argv) {
+  let options;
+  try {
+    options = parseArgs(argv);
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    console.error(`${error.message}\n${USAGE}`);
+    return 2;
+  }
+  let browser;
+  try {
+    const { loadChromium } = await import('../lib/deps.js');
+    browser = await (await loadChromium()).launch();
+    const result = await capture(options, browser);
+    console.log(JSON.stringify(result, null, 2));
+    return result.errors.length > 0 ? 2 : 0;
+  } catch (error) {
+    const message = `The capture could not run: ${oneLine(error)}`;
+    console.log(JSON.stringify({ shots: [], errors: [{ source: '', message }] }, null, 2));
+    return 2;
+  } finally {
+    await browser?.close().catch(() => {});
+  }
+}
+
+const here = fileURLToPath(import.meta.url);
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(here)) {
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 2;
+  }
+}

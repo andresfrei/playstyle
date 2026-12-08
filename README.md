@@ -23,7 +23,7 @@ Playstyle is built for apps of many screens that share one design system. The co
 
 1. **Context and sync.** `init` writes the product's design context into playbook's `design.md`; `sync` publishes the Design System artifact from the code (`skills/sync`, with `scripts/sync-plan.js` merging the tokens read from the code into what the page already has).
 2. **Mockups.** `mock` designs a new screen on a Design canvas that installs the product's Design System, before any code is written.
-3. **Critique and audit.** `critique` has a fresh-context agent judge a screen; `audit` runs the rules on the code. Neither changes code.
+3. **Critique and audit.** `critique` has a fresh-context agent (`agents/critic.md`, with screenshots from `scripts/capture.js`) judge a screen or a mockup; `audit` runs the rules on the code. Neither changes code.
 4. **Gate.** A `Stop` hook runs the Floor rules on the screens changed in the turn and blocks the end of the turn while one is broken.
 
 ## Development
