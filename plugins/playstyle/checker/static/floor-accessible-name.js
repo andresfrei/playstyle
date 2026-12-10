@@ -2,7 +2,7 @@
 // Web: img needs alt; button, a[href], role=button/link and form fields need text, aria-label,
 // aria-labelledby, title, or (fields) a label that wraps them or points at them with htmlFor.
 // Native: Image needs a label or to be hidden from accessibility; Pressable, Touchable*, Button
-// and TextInput need text, accessibilityLabel or aria-label. An element with a props spread is
+// and TextInput need text, accessibilityLabel or aria-label. A Button is also named by title or label. An element with a props spread is
 // skipped, and a child that is a custom component counts as content, because what it renders is
 // not visible from this file. Icon components (from icon libraries) never count as a name.
 // A form field is labelled by a <label> (or any Label / *Label component) that wraps it or whose
@@ -121,7 +121,7 @@ export function check({ model, report }) {
     } else if (TOUCHABLES.has(name)) {
       if (!hasContentName(el, icons)) report(at, `${name} has no name: add text inside it or an accessibilityLabel.`);
     } else if (name === 'Button') {
-      if (!hasAttr(el, 'title', ...LABEL_ATTRS) && !hasContentName(el, icons)) report(at, 'Button has no title or accessibilityLabel.');
+      if (!hasAttr(el, 'title', 'label', ...LABEL_ATTRS) && !hasContentName(el, icons)) report(at, 'Button has no title or accessibilityLabel.');
     } else if (name === 'TextInput') {
       if (!LABEL_ATTRS.some((n) => hasAttr(el, n))) report(at, 'TextInput has no accessibilityLabel (a placeholder is not a label).');
     }

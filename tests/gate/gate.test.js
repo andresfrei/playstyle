@@ -165,6 +165,20 @@ test('a Reflex finding blocks until a waiver row with a reason covers that rule 
   assert.deepEqual(listOf(data), []);
 });
 
+test('a waiver for a path of the project covers the same file in a Claude Code worktree, and no other file', () => {
+  const { data, cwd } = setup();
+  write(cwd, '.claude/worktrees/agent-1/package.json', '{}');
+  const file = write(cwd, '.claude/worktrees/agent-1/src/A.tsx', REFLEX);
+  record(data, cwd, file);
+  write(cwd, 'docs/playbook/design-waivers.md',
+    `${WAIVERS_HEAD}| reflex/heading-order | src/B.tsx | other file | 2026-12-08 | Owner |\n`);
+  assert.equal(stop(data, cwd).json.decision, 'block');
+
+  write(cwd, 'docs/playbook/design-waivers.md',
+    `${WAIVERS_HEAD}| reflex/heading-order | src/A.tsx | owner: fine here | 2026-12-08 | Owner |\n`);
+  assert.equal(stop(data, cwd).json.decision, undefined);
+});
+
 test('a waiver row for a Floor rule does not unblock', () => {
   const { data, cwd } = setup();
   const file = write(cwd, 'src/A.tsx', BAD);
