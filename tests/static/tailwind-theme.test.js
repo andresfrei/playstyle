@@ -1,20 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createThemeReader } from '../../plugins/playstyle/checker/static/lib/tailwind-theme.js';
-
-// Writes { path: content } in a temporary folder; an object content is JSON.
-function project(t, files) {
-  const dir = mkdtempSync(join(tmpdir(), 'theme-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const [path, content] of Object.entries(files)) {
-    mkdirSync(dirname(join(dir, path)), { recursive: true });
-    writeFileSync(join(dir, path), typeof content === 'string' ? content : JSON.stringify(content));
-  }
-  return dir;
-}
+import { project } from './temp-project.js';
 
 const themeOf = (dir, app = '.') => createThemeReader().themeFor(join(dir, app, 'src/a.tsx'));
 const specifiers = (theme) => theme.missing.map((m) => m.specifier).sort();
