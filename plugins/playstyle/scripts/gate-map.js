@@ -1,4 +1,4 @@
-// Reads and writes the JSON map of the kept "before" copies (see gate-before.js).
+// Reads and writes the JSON map of the kept "before" copies (see gate-before.js and gate-record.js).
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
