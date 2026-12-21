@@ -8,6 +8,7 @@ import { exclusive } from './lib/script-model.js';
 import { loc } from './lib/ast.js';
 
 export const id = 'reflex/heading-order';
+export const classes = 'none';
 
 export function check({ model, report }) {
   const seen = [];

@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: unit 3a4.
+Status: accepted (tailwind-checker-4). Next: units 3a4b, 3b1, 3b2 and 3b3, built at the same time (tailwind-checker-12).
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -87,10 +87,13 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 | 3a3a | The rule on colour classes, `floor/token-color`, and what every rule on classes uses: an app's classes and theme, reachable from a rule | Fixtures on v3 and v4 apps, with a missing preset and with no Tailwind; step 2 of the Check for this rule | Done |
 | 3a3b | The rules on type classes: `floor/token-type` and `floor/min-text-size` | Fixtures for each rule, on v3 and v4 apps and on NativeWind; step 2 of the Check for these rules | Done |
 | 3a3c | The rules on spacing, radius and size classes: `floor/spacing-token` and `reflex/off-scale` | Fixtures for each rule, on v3 and v4 apps; step 2 of the Check for these rules | Done |
-| 3a4 | The notes and the gate's message: the rules that do not read classes, and the theme files not found | Tests that both name them, and that an app without Tailwind gets neither | Pending |
-| 3b | The rules on behaviour: viewport height, focus and transitions | Fixtures for each; steps 2 and 3 of the Check | Pending |
+| 3a4a | The run's notes: per app that uses Tailwind, the static rules that do not read its classes and the theme files not found; the notes on a missing scale take the theme's scales into account | Tests that the notes name both, that an app without Tailwind gets neither, and that every static rule says whether it reads classes; it runs, reading only, on the six projects | Done |
+| 3a4b | The gate's message says the same for the apps of the files changed, Floor and Reflex rules only, since Finish never blocks | Gate tests on a pass and on a block, and that an app without Tailwind gets neither; step 3 of the Check | Pending |
+| 3b1 | `floor/viewport-height` on classes | Fixtures; step 2 of the Check for this rule | Pending |
+| 3b2 | `floor/focus-visible` on classes | Fixtures; step 2 of the Check for this rule | Pending |
+| 3b3 | `floor/no-layout-transition` on classes | Fixtures; step 2 of the Check for this rule | Pending |
 
-1a and 1b change different files and are built at the same time (tailwind-checker-6). 1c takes the line out of the two messages, one of them in a file of 1a, so it comes after 1a; unit 2 compares the messages, so it comes after 1c. 3a1 to 3a4 come after 2, so their findings never block on old code. 3a1 and 3a2 change different files and are built at the same time (tailwind-checker-8); 3a3a uses both; 3a3b and 3a3c use what 3a3a builds, change different files and are built at the same time (tailwind-checker-9, tailwind-checker-10). 3a4 comes after them, and 3b uses 3a1's reader.
+1a and 1b change different files and are built at the same time (tailwind-checker-6). 1c takes the line out of the two messages, one of them in a file of 1a, so it comes after 1a; unit 2 compares the messages, so it comes after 1c. 3a1 to 3a4b come after 2, so their findings never block on old code. 3a1 and 3a2 change different files and are built at the same time (tailwind-checker-8); 3a3a uses both; 3a3b and 3a3c use what 3a3a builds, change different files and are built at the same time (tailwind-checker-9, tailwind-checker-10). 3a4a comes after them. 3a4b and 3b1 to 3b3 come after 3a4a, change different files and are built at the same time (tailwind-checker-11, tailwind-checker-12); each of 3b1 to 3b3 takes its rule out of the rules that do not read classes.
 
 ## Known limits of the built units
 
@@ -105,3 +108,5 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 - 3a3b: a sentence is counted by the words written in the element, so one completed by a value (`no container for {name}`) can fall short of six and is left to the rendered check.
 - 3a3c: a theme that only sets spacing never makes a value off scale, since `--spacing-*` adds to Tailwind's own scale; a value of the theme is still reported by `floor/spacing-token`.
 - 3a3c: on native a rem in a class is not compared, and the theme's rem values count as 16 px. The logical sizes `inline-*` and `block-*` of v4 are not read.
+- 3a4a: the notes do not say it when a theme's colours are computed or its text sizes cannot be read with no file missing, when `inlineRem` is not a number, or that the classes of token files are skipped.
+- 3a4a: what is missing is not always a file: a preset list or a config that cannot be followed reads as `not found: presets (from tailwind.config.js)`.

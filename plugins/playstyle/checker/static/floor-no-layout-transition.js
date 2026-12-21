@@ -9,6 +9,7 @@ import { toSeconds } from './lib/units.js';
 import { walk, loc, keyName, calleePath, objectEntries, unwrap } from './lib/ast.js';
 
 export const id = 'floor/no-layout-transition';
+export const classes = 'unread';
 
 // Exactly the properties rules.md names. right, bottom and the min-/max- forms are left out on
 // purpose: the rule does not list them, and a blocking gate reports only what the rule says.

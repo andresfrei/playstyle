@@ -8,6 +8,7 @@ import { walk, loc, memberPath, keyName } from './lib/ast.js';
 import { hasWord } from './lib/words.js';
 
 export const id = 'reflex/no-bounce';
+export const classes = 'unread';
 
 const TIMING_PROPS = new Set(['transition', 'transition-timing-function', 'animation', 'animation-timing-function']);
 const BOUNCY_NAMES = ['bounce', 'elastic', 'wobble', 'rubber', 'jelly'];

@@ -22,6 +22,7 @@ import { walk, loc, calleePath } from './lib/ast.js';
 import { getAttr } from './lib/jsx.js';
 
 export const id = 'floor/reduced-motion';
+export const classes = 'unread';
 
 const ANIMATION_CALLS = new Set(['Animated.timing', 'Animated.spring', 'Animated.decay', 'Animated.loop']);
 const MARKERS = new Set(['useReducedMotion', 'ReduceMotion', 'isReduceMotionEnabled', 'reduceMotionChanged', 'MotionConfig', 'useReduceMotion']);

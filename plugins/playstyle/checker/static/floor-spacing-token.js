@@ -11,6 +11,7 @@ import { classLengths, rawLengths, SPACING_PROPS } from './lib/scale.js';
 import { tailwindOf } from './lib/tailwind.js';
 
 export const id = 'floor/spacing-token';
+export const classes = 'read';
 export const definitionsAllowed = true;
 
 function checkClasses({ classes, theme }, scale, platform, report) {

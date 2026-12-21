@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { buildCssModel } from './lib/css-model.js';
 import { walkDir } from './lib/files.js';
 import { buildScriptModel } from './lib/script-model.js';
+import { noScaleNote, tailwindNotes } from './lib/tailwind-notes.js';
 import { createThemeReader } from './lib/tailwind-theme.js';
 import { buildProject, defaultIsTokenFile } from './lib/tokens.js';
 import { STATIC_RULES } from './index.js';
@@ -120,12 +121,13 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
   if (models.length > 0 && project.tokenFiles.size === 0) {
     notes.push('No token definition files found (name them with --tokens): every colour, font and size is read as a literal.');
   }
-  if (models.length > 0 && project.scales.spacing.size === 0) {
-    notes.push('No spacing scale in the token files: floor/spacing-token and reflex/off-scale (spacing) found nothing to compare with.');
+  // A rule runs on a file of a platform when rules.json lists it and the module does not skip it.
+  const appliesTo = (rule, on) => meta.get(rule.id).platforms.includes(on) && (rule.platforms?.includes(on) ?? true);
+  const tailwind = tailwindNotes({ models, project, rules: selected, appliesTo, display: (path) => display(path, cwd) || '.' });
+  for (const category of ['spacing', 'radius']) {
+    if (models.length > 0 && project.scales[category].size === 0) notes.push(noScaleNote(category, tailwind.compared[category]));
   }
-  if (models.length > 0 && project.scales.radius.size === 0) {
-    notes.push('No radius scale in the token files: reflex/off-scale (radius) found nothing to compare with.');
-  }
+  notes.push(...tailwind.notes);
 
   for (const rule of selected) if (rule.prepare) rule.prepare(models, project);
 
@@ -136,8 +138,7 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
     const seen = new Set();
     for (const rule of selected) {
       const ruleMeta = meta.get(rule.id);
-      if (!ruleMeta.platforms.includes(model.platform)) continue;
-      if (rule.platforms && !rule.platforms.includes(model.platform)) continue; // a platform the module skips
+      if (!appliesTo(rule, model.platform)) continue;
       if (rule.definitionsAllowed && isTokenFile(model.file)) continue;
       const report = (where, message) => {
         const finding = { rule: rule.id, tier: ruleMeta.tier, file, line: where.line, column: where.column, message };
@@ -170,7 +171,7 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
   for (const m of models) platforms[m.platform] += 1;
   const result = {
     findings,
-    summary: { files: models.length, platforms, total: findings.length, byTier, byRule, notes, errors },
+    summary: { files: models.length, platforms, total: findings.length, byTier, byRule, notes, tailwind: tailwind.apps, errors },
   };
   if (before) result.before = runBefore();
   return result;

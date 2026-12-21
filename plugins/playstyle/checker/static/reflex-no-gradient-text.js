@@ -7,6 +7,7 @@ import { descendants } from './lib/jsx.js';
 import { loc } from './lib/ast.js';
 
 export const id = 'reflex/no-gradient-text';
+export const classes = 'unread';
 
 const hasGradient = (block) =>
   block.decls.some((d) => {

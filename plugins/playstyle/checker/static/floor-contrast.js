@@ -7,6 +7,7 @@ import { resolveColorToken } from './lib/tokens.js';
 import { declPx, lastDecl } from './lib/style.js';
 
 export const id = 'floor/contrast';
+export const classes = 'unread';
 
 const isBold = (decl) => {
   if (!decl || decl.literal === null) return false;

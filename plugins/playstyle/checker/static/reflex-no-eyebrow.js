@@ -9,6 +9,7 @@ import { hasWord } from './lib/words.js';
 import { loc } from './lib/ast.js';
 
 export const id = 'reflex/no-eyebrow';
+export const classes = 'unread';
 
 const LABEL_NAMES = ['eyebrow', 'kicker', 'overline', 'overtitle', 'tagline', 'pretitle'];
 const TEXT_HOSTS = new Set(['span', 'p', 'div', 'small', 'label']);

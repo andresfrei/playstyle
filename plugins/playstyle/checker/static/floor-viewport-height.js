@@ -9,6 +9,7 @@ import { parseValue, visit } from './lib/value.js';
 import { parseNumber } from './lib/units.js';
 
 export const id = 'floor/viewport-height';
+export const classes = 'unread';
 
 const HEIGHT_PROPS = new Set(['height', 'min-height', 'max-height', 'block-size', 'min-block-size', 'max-block-size']);
 

@@ -10,6 +10,7 @@ import { parseValue, visit } from './lib/value.js';
 import { toPx } from './lib/units.js';
 
 export const id = 'reflex/no-glow';
+export const classes = 'unread';
 
 const MIN_BLUR = 8;
 const BLOB_BLUR = 40;

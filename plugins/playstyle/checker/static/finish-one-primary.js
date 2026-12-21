@@ -13,6 +13,7 @@ import { hasWord } from './lib/words.js';
 import { loc } from './lib/ast.js';
 
 export const id = 'finish/one-primary';
+export const classes = 'unread';
 
 const VARIANT_ATTRS = ['variant', 'kind', 'intent', 'appearance', 'tone', 'mode', 'buttonType'];
 const PRIMARY_VALUES = new Set(['primary', 'filled', 'solid', 'contained']);

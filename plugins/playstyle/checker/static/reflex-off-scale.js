@@ -15,6 +15,7 @@ import { classLengths, rawLengths, categoryOf } from './lib/scale.js';
 import { tailwindOf } from './lib/tailwind.js';
 
 export const id = 'reflex/off-scale';
+export const classes = 'read';
 export const definitionsAllowed = true;
 
 const PILL = 999;

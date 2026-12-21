@@ -10,6 +10,7 @@ import { objectEntries, loc } from './lib/ast.js';
 import { getAttr } from './lib/jsx.js';
 
 export const id = 'floor/tap-target';
+export const classes = 'unread';
 export const platforms = ['native'];
 
 const MIN = 44;

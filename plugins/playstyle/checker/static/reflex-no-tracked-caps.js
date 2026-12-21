@@ -9,6 +9,7 @@ import { ownText } from './lib/jsx.js';
 import { loc } from './lib/ast.js';
 
 export const id = 'reflex/no-tracked-caps';
+export const classes = 'unread';
 
 const MAX_SIZE = 15;
 const RN_DEFAULT = 14;

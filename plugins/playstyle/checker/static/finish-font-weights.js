@@ -3,6 +3,7 @@
 // reports the first declaration of each weight past the third. Weights set through a token are
 // not counted: they are one system by construction. The count is per file, not per project.
 export const id = 'finish/font-weights';
+export const classes = 'unread';
 
 const NAMES = { normal: '400', bold: '700' };
 
