@@ -38,3 +38,5 @@
 - `\b` does not end `not` in `[@supports_not_(...)]`, since `_` is a word character in a regular expression.
 - In the six projects no class has a fallback to a dynamic unit, while every `100vh` in their CSS files has an `svh` one.
 - The six projects have no layout transition in CSS or inline styles: all 21 findings of `floor/no-layout-transition` are classes, mostly in shadcn components.
+- In the six projects every class that removes the outline of a focusable host element has a ring, a `focus-ring` class or is a skip link, so `floor/focus-visible` finds nothing in classes there; most of the rest are on Radix or Base UI parts.
+- `tests/static/tailwind-notes.test.js` needs `tailwindOf(` in the source of each rule file marked `'read'`, so that call cannot move to a helper in `lib/`.

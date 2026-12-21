@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: units 3a4b and 3b2, built at the same time (tailwind-checker-12).
+Status: accepted (tailwind-checker-4). Next: unit 3a4b.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -90,7 +90,7 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 | 3a4a | The run's notes: per app that uses Tailwind, the static rules that do not read its classes and the theme files not found; the notes on a missing scale take the theme's scales into account | Tests that the notes name both, that an app without Tailwind gets neither, and that every static rule says whether it reads classes; it runs, reading only, on the six projects | Done |
 | 3a4b | The gate's message says the same for the apps of the files changed, Floor and Reflex rules only, since Finish never blocks | Gate tests on a pass and on a block, and that an app without Tailwind gets neither; step 3 of the Check | Pending |
 | 3b1 | `floor/viewport-height` on classes | Fixtures; step 2 of the Check for this rule | Done |
-| 3b2 | `floor/focus-visible` on classes | Fixtures; step 2 of the Check for this rule | Pending |
+| 3b2 | `floor/focus-visible` on classes | Fixtures; step 2 of the Check for this rule | Done |
 | 3b3 | `floor/no-layout-transition` on classes | Fixtures; step 2 of the Check for this rule | Done |
 
 1a and 1b change different files and are built at the same time (tailwind-checker-6). 1c takes the line out of the two messages, one of them in a file of 1a, so it comes after 1a; unit 2 compares the messages, so it comes after 1c. 3a1 to 3a4b come after 2, so their findings never block on old code. 3a1 and 3a2 change different files and are built at the same time (tailwind-checker-8); 3a3a uses both; 3a3b and 3a3c use what 3a3a builds, change different files and are built at the same time (tailwind-checker-9, tailwind-checker-10). 3a4a comes after them. 3a4b and 3b1 to 3b3 come after 3a4a, change different files and are built at the same time (tailwind-checker-11, tailwind-checker-12); each of 3b1 to 3b3 takes its rule out of the rules that do not read classes.
@@ -112,3 +112,7 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 - 3a4a: what is missing is not always a file: a preset list or a config that cannot be followed reads as `not found: presets (from tailwind.config.js)`.
 - 3b1: a fallback to a dynamic unit is seen only when it is not conditional and in the same element: `h-screen h-dvh` inside one condition or one `cva` option is reported. `size-[100vh]` and a `screen` height that the project redefines are not modelled.
 - 3b3: a transition a v3 theme defines itself (`transitionProperty: { width: 'width' }`, used as `transition-width`) is not read, and a class with several layout properties names the first one only.
+- 3b2: only an element known to take focus is judged: a host control, a link with an href, or a host with a tabIndex or contentEditable. A component (`<Input>`, `<Link>`, a Radix part) and a `cva` call outside JSX are not, since the ring may be in the component; the rendered check covers them.
+- 3b2: a ring shown elsewhere also excuses the class, or the finding would be false: an element above with `focus-within:` or `has-[:focus]:`, a `peer-focus` or `group-focus` class, a class of the project named for focus (`focus-ring`), and a skip link that is `sr-only` until focused.
+- 3b2: in v4 a global `:focus-visible` rule outside any `@layer` beats `outline-none`, and this is not modelled: such an app would get false findings. None of the six projects has one in an app that removes outlines in classes.
+- 3b2: a ring that a transition class fades in is not read.
