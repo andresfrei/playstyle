@@ -2,7 +2,8 @@
 // A JSX text or string literal that is only emoji, or starts with one, and a CSS content
 // declaration that does. And a file that imports icons from more than one icon library or set
 // (@expo/vector-icons and react-native-vector-icons count one set per imported name). Icons used
-// across files are not compared.
+// across files are not compared. An import of the project's own code (a relative path, or one that
+// starts with @/, ~/, # or src/) is not an icon library.
 import { parseValue } from './lib/value.js';
 
 export const id = 'reflex/no-emoji-icons';
@@ -45,6 +46,9 @@ function cssUnescape(text) {
 }
 
 const SET_LIBS = ['@expo/vector-icons', 'react-native-vector-icons'];
+const OWN_PREFIXES = ['./', '../', '@/', '~/', '#', 'src/'];
+
+const isOwnCode = (source) => source === '.' || source === '..' || OWN_PREFIXES.some((p) => source.startsWith(p));
 
 export function check({ model, report }) {
   for (const t of model.texts) {
@@ -60,6 +64,7 @@ export function check({ model, report }) {
   }
   const families = new Map();
   for (const imp of model.imports) {
+    if (isOwnCode(imp.source)) continue;
     const s = imp.source.toLowerCase();
     const iconLib = s.includes('icon') || s.includes('lucide') || s.includes('phosphor') || s.includes('tabler');
     if (!iconLib) continue;

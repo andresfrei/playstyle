@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: unit 1b.
+Status: accepted (tailwind-checker-4). Next: unit 1c.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -79,7 +79,7 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 | # | Unit | Check | Status |
 |---|------|-------|--------|
 | 1a | False positives: the parts of a card, and classes that use a colour called card | Fixtures for each; unlink has no finding on a part of a card | Done |
-| 1b | False positives: local icon components | Fixtures for a relative import and for each alias, and for a real second library | Pending |
+| 1b | False positives: local icon components | Fixtures for a relative import and for each alias, and for a real second library | Done |
 | 1c | No message of a static rule holds a line number | A test that shifts the lines of every rule's failing fixtures and finds the same messages | Pending |
 | 2 | The gate blocks on what is new, with copies of CSS files too | Gate tests: old finding passes and is counted, new one blocks, same finding on another line passes, a second equal one blocks, new file, missing copy, a CSS file blocked twice in a row; a file with an old nested card passes after a line is added above it. `product.md` says what the gate blocks on | Pending |
 | 3a | Tailwind reader (classes and theme), the notes, and the rules on values: colour, type, minimum size, spacing and off-scale | Fixtures for each rule, for v3 and v4 themes, for a computed v3 theme, for Tailwind's own `@theme default` and for a missing preset; tests that the notes and the gate's message name the rules that do not read classes; step 2 of the Check for these rules | Pending |
