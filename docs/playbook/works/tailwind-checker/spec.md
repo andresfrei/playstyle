@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: every unit is built; close the work (`/playbook:close`).
+Status: closed. Every unit is built and the Check passed on 2026-12-21.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -116,4 +116,5 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 - 3b2: a ring shown elsewhere also excuses the class, or the finding would be false: an element above with `focus-within:` or `has-[:focus]:`, a `peer-focus` or `group-focus` class, a class of the project named for focus (`focus-ring`), and a skip link that is `sr-only` until focused.
 - 3b2: in v4 a global `:focus-visible` rule outside any `@layer` beats `outline-none`, and this is not modelled: such an app would get false findings. None of the six projects has one in an app that removes outlines in classes.
 - 3b2: a ring that a transition class fades in is not read.
+- 3b2: an element whose class has a part that is not read (a variable, a `className` passed in, a call to another helper) is not judged, since the ring may be there; the rendered check covers it. An unread class on an element above does not excuse the one below.
 - 3a4b: an app is named also when its changed file holds no class, such as a CSS file.

@@ -8,9 +8,16 @@ Decided in [playstyle-10](works/playstyle/decisions.md); versions checked on the
 | Scripts | Plain Node ESM JavaScript, no build step | Node 22 or later; tested on 26.13.1 | One runtime, nothing to compile on install |
 | Rendering for the gate | Playwright with Chromium | 1.65.2 | Renders the web build at several widths (playstyle-7) |
 | Static checks | @babel/parser for TSX, postcss for CSS | 8.1.5, 8.5.34 | Parsers, not regular expressions, so a rule reads code reliably |
+| Tailwind classes and themes | A table of utilities of its own, and a reader that parses the theme (`@theme`, `tailwind.config` and its presets) and never executes it | Checked against Tailwind 4.3.5 and the NativeWind 4.2.1 preset | No new dependency, and running a project's Tailwind would run its configuration (tailwind-checker-4) |
 | Artifacts | The claude-artifacts server's tools, on the Design System and Design types | — | Compatible with Claude's artifacts (playstyle-1, -5) |
 | Tests | `node:test` | built into Node | No test dependency |
 
 Delivery default: one branch and one pull request per unit (playstyle-11).
 
 Versioning: the version is declared in `plugins/playstyle/.claude-plugin/plugin.json`, in `.claude-plugin/marketplace.json`, and in `package.json`; after the merge of each work, `close` recommends a tag; the first version is 0.1.0 (playstyle-12).
+
+## How the gate and the checker fit together
+
+- The copy of a file before its edit is written by the `PreToolUse` hook and the list of changed files by `PostToolUse`, and subagents edit while a `Stop` hook runs, so whatever `Stop` clears must hold for an edit that is between the two. A lost copy is taken again from `tool_response.originalFile`, the whole content before the edit (checked on Claude Code 2.1.354).
+- The gate finds the app of a changed file with its own walk, which stops at the project root, while the theme reader takes the nearest `package.json` however far up. A check of the root also lists the apps nested in it, so the gate keeps only those of the files changed.
+- The checker's table of Tailwind utilities is checked by hand, never at run time, against `getClassList()` of the design system that `__unstable__loadDesignSystem` of the installed `tailwindcss` loads.
