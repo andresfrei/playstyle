@@ -21,8 +21,8 @@
 //   headings  h1-h6, role="heading", accessibilityRole="header"; key = their static text
 //
 // The sets are compared per kind over the union of all the files changed in the turn and all the
-// files that still have a before copy (gate-stop.js keeps every copy while any guarded file stays
-// on the list), so an item
+// files that still have a before copy (gate-stop.js keeps every copy while any file stays on
+// the list), so an item
 // moved into another changed file (such as a new extracted component) is not a drop. An item of a
 // before copy that is in none of the files now is a finding `redesign/dropped` (tier reflex), in
 // the file it was in, at its line in the before copy.

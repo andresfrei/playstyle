@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Stop hook: the gate. Checks the files the session changed (recorded by gate-record.js) and
-// blocks the end of the turn while a Floor rule or an unwaived Reflex rule is broken
-// (playstyle-21 to -25, -27, -28). Static checks always; rendered checks too for a web app whose
-// dev server is running.
+// blocks the end of the turn on the static Floor and unwaived Reflex findings that the change added
+// (tailwind-checker-2), and on the rendered ones (playstyle-21 to -25, -27, -28). Static checks
+// always; rendered checks too for a web app whose dev server is running.
 //
 //   gate-stop.js              reads the hook's JSON on stdin: { session_id, cwd, stop_hook_active }
 //
@@ -14,12 +14,17 @@
 //   2. Group the files by app root: the nearest folder, the file's own included, with a package.json,
 //      not going above cwd; cwd when there is none. The static checker runs on the whole root, so the
 //      token files of the app are seen, and only the findings in the changed files are kept. A changed
-//      file the walk skips (tests, stories, ignored folders) is not checked.
+//      file the walk skips (tests, stories, ignored folders) is not checked. The checker also runs on
+//      the copies kept before the edits (gate-before.js), against the tokens as they are now.
 //   3. Waivers: <cwd>/docs/playbook/design-waivers.md, a markdown table with the columns
 //      Rule | File | Reason | Date | Decided by. File is relative to cwd. A row with an empty reason
 //      does not count. A waiver holds for a Reflex finding of that rule in that file only; a Floor
 //      row is ignored (Floor cannot be waived). A file in .claude/worktrees/<name>/ takes
-//      the rows of its path inside the worktree. Finish findings never block.
+//      the rows of its path inside the worktree. Finish findings never block. The static findings
+//      not waived are then split (gate-compare.js) into new ones and older ones by rule and message:
+//      a file with no copy, or whose copy cannot be compared, has only new ones. Older findings are
+//      counted by tier in the gate's message, never block, and `/playstyle:audit` lists them.
+//      Rendered findings and the guard's are not compared.
 //   4. Rendered (gate-rendered.js): <cwd>/docs/playbook/design.md names each web app's dev server
 //      ("Dev server: <app dir> <url>") and the routes of `## Screen modes` (Route and Mode columns).
 //      An app with a changed file whose dev server answers a GET (2 s) has all its routes rendered
@@ -35,9 +40,9 @@
 //      field, handler or heading that was in a copy and is in none of the files changed is a Reflex
 //      finding `redesign/dropped`, in the file it was in. A row of design-waivers.md with that Rule
 //      and that File waives all the drops of that file. A copy or a file that does not parse: no
-//      verdict, a warning, the copies kept. The copy of a file goes when the file passes; all go when
-//      the list is cleared.
-//   6. Floor findings and unwaived Reflex findings, static or rendered, block: stdout is
+//      verdict, a warning, the copies kept. The guard reads the scripts only. Every copy stays while
+//      any file is on the list; all go when it is cleared.
+//   6. New static Floor and unwaived Reflex findings, and all rendered ones, block: stdout is
 //      {"decision":"block","reason":...}. The files that pass leave the list, the files that block
 //      stay (all the changed files of an app with a blocking rendered finding). When nothing blocks
 //      the list is cleared and stdout is a one-line {"systemMessage": "playstyle gate: N changed
@@ -57,6 +62,7 @@ import { fileURLToPath } from 'node:url';
 import { readList, sessionFile, writeList } from './gate-record.js';
 import { beforeFile, JSX_EXTENSIONS, readBefore, writeBefore } from './gate-before.js';
 import { runRendered } from './gate-rendered.js';
+import { splitNew } from './gate-compare.js';
 
 export const WAIVERS = join('docs', 'playbook', 'design-waivers.md');
 
@@ -118,7 +124,16 @@ const line = (f) => ({ tier: f.tier, text: `${f.file}:${f.line} ${f.rule} (${f.t
 
 const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-function blockReason(blocking, note, errors, unchecked = []) {
+// What stays from before the change, or '' when there is nothing.
+function olderText({ floor, reflex }) {
+  if (floor + reflex === 0) return '';
+  return `${floor + reflex} older finding(s) stay in the files changed, not blocking (Floor: ${floor}, Reflex: ${reflex}); /playstyle:audit lists them.`;
+}
+
+// `message` followed by the sentence about older findings; unchanged when there are none.
+const withOlder = (message, older) => (older === '' ? message : `${message.replace(/\.$/, '')}. ${older}`);
+
+function blockReason(blocking, note, errors, unchecked = [], older = '') {
   const floor = blocking.filter((f) => f.tier === 'floor');
   const reflex = blocking.filter((f) => f.tier === 'reflex' && !f.guard);
   const dropped = blocking.filter((f) => f.guard);
@@ -142,6 +157,7 @@ function blockReason(blocking, note, errors, unchecked = []) {
   }
   if (errors.length > 0) parts.push(`Not rendered, not blocking: ${errors.join('; ')}`);
   if (unchecked.length > 0) parts.push(`Not checked, not blocking: ${unchecked.join('; ')}`);
+  if (older !== '') parts.push(older);
   parts.push(`${capital(note)}.`);
   return parts.join('\n');
 }
@@ -168,7 +184,8 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
     const base = fromEnv && !fromEnv.includes('${') ? fromEnv : typeof hook.cwd === 'string' && hook.cwd !== '' ? hook.cwd : process.cwd();
     const cwd = resolve(base);
     const listFile = sessionFile(hook.session_id, data);
-    const changed = [...new Set(readList(listFile))].filter((p) => existsSync(p));
+    const recorded = new Set(readList(listFile));
+    const changed = [...recorded].filter((p) => existsSync(p));
     if (changed.length === 0) {
       if (existsSync(listFile)) writeList(listFile, []);
       const beforeFilePath = beforeFile(hook.session_id, data);
@@ -189,10 +206,13 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
     const problems = [];
     const failed = new Set();
     let waived = 0;
+    const older = { floor: 0, reflex: 0 };
+    const beforePath = beforeFile(hook.session_id, data);
+    const before = readBefore(beforePath);
 
     for (const [root, files] of groups) {
       try {
-        const result = check({ paths: [root], cwd });
+        const result = check({ paths: [root], cwd, before });
         const names = new Map(files.map((f) => [display(f, cwd), f]));
         // An error with no file stops the whole group; an error in a changed file stops that file
         // only, so the findings of the other changed files still count (playstyle-25).
@@ -204,18 +224,21 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
         }
         const brokenNames = new Set(broken.map((e) => String(e.file).split(sep).join('/')));
         for (const n of brokenNames) failed.add(names.get(n));
+        const counted = new Map(); // name -> the findings that would block if the change added them
         for (const finding of result.findings ?? []) {
           const name = String(finding.file).split(sep).join('/');
           if (!names.has(name) || brokenNames.has(name)) continue;
-          if (finding.tier === 'floor') {
+          if (finding.tier !== 'floor' && finding.tier !== 'reflex') continue;
+          if (finding.tier === 'reflex' && isWaived(waivers, finding.rule, name)) waived += 1;
+          else counted.set(name, [...(counted.get(name) ?? []), finding]);
+        }
+        for (const [name, findings] of counted) {
+          const was = (result.before?.findings ?? []).filter((f) => String(f.file).split(sep).join('/') === name);
+          const split = splitNew(findings, was);
+          for (const finding of split.older) older[finding.tier] += 1;
+          for (const finding of split.added) {
             blocking.push(line(finding));
             blocked.add(names.get(name));
-          } else if (finding.tier === 'reflex') {
-            if (isWaived(waivers, finding.rule, name)) waived += 1;
-            else {
-              blocking.push(line(finding));
-              blocked.add(names.get(name));
-            }
           }
         }
       } catch (error) {
@@ -239,8 +262,6 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
     problems.push(...renderProblems);
 
     // The redesign guard: a failure of its own never blocks (playstyle-25).
-    const beforePath = beforeFile(hook.session_id, data);
-    const before = readBefore(beforePath);
     try {
       const guardModule = await (loadGuard ?? (() => import('./gate-guard.js')))();
       const guard = guardModule.runGuard({ before, changed, display: (f) => display(f, cwd) });
@@ -257,32 +278,35 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
       }
     } catch (error) {
       problems.push(`redesign guard did not run: ${oneLine(error)}`);
-      for (const f of Object.keys(before)) failed.add(f);
+      for (const f of Object.keys(before)) if (JSX_EXTENSIONS.has(extname(f).toLowerCase())) failed.add(f);
     }
 
-    const keep = changed.filter((f) => blocked.has(f) || failed.has(f));
+    // Read again: a subagent may have changed other files while this stop ran, and those stay for the
+    // next one.
+    const keep = [...new Set(readList(listFile))].filter((f) => !recorded.has(f) || (changed.includes(f) && (blocked.has(f) || failed.has(f))));
     try {
       writeList(listFile, keep);
     } catch (error) {
       problems.push(`the list of changed files was not saved: ${oneLine(error)}`);
     }
     try {
-      // All or nothing: while a guarded file stays on the list, every copy stays (also those of files
-      // that passed), so the next stop reads the same "before" for all of them.
-      const holds = keep.some((p) => JSX_EXTENSIONS.has(extname(p).toLowerCase())) || [...failed].some((p) => Object.hasOwn(before, p));
-      writeBefore(beforePath, holds ? before : {});
+      // All or nothing: while a file stays on the list, every copy stays (also those of files that
+      // passed), so the next stop reads the same "before" for all of them.
+      const holds = keep.length > 0 || [...failed].some((p) => Object.hasOwn(before, p));
+      if (!holds) writeBefore(beforePath, {});
     } catch (error) {
       problems.push(`the copies kept before the edits were not saved: ${oneLine(error)}`);
     }
+    const stay = olderText(older);
     if (blocking.length > 0) {
-      say(out, { decision: 'block', reason: blockReason(blocking, rendered.note, renderProblems, problems.filter((p) => !renderProblems.includes(p))) });
+      say(out, { decision: 'block', reason: blockReason(blocking, rendered.note, renderProblems, problems.filter((p) => !renderProblems.includes(p)), stay) });
     } else if (problems.length > 0) {
       const ran = rendered.note === 'static checks only' ? '' : ` (${rendered.note})`;
-      warn(out, `${problems.join('; ')}${ran}`);
+      warn(out, withOlder(`${problems.join('; ')}${ran}`, stay));
     } else {
       const passed = changed.length;
       const extra = waived > 0 ? `, ${waived} waived Reflex finding(s)` : '';
-      say(out, { systemMessage: `playstyle gate: ${passed} changed file(s) pass${extra} (${rendered.note}).` });
+      say(out, { systemMessage: withOlder(`playstyle gate: ${passed} changed file(s) pass${extra} (${rendered.note}).`, stay) });
     }
   } catch (error) {
     warn(out, oneLine(error));

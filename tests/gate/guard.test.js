@@ -189,10 +189,11 @@ test('the before copy is kept on the first edit only', () => {
   writeFileSync(file, 'export const Page = () => null;\n');
   before(data, cwd, file);
   assert.deepEqual(beforeMap(data), { [file]: PAGE });
-  // A .css or a .md is not kept.
-  before(data, cwd, write(cwd, 'a.css', 'a{}'));
+  // A .css is kept too (the gate compares it); a .md is not.
+  const css = write(cwd, 'a.css', 'a{}');
+  before(data, cwd, css);
   before(data, cwd, write(cwd, 'a.md', '#'));
-  assert.deepEqual(Object.keys(beforeMap(data)), [file]);
+  assert.deepEqual(Object.keys(beforeMap(data)), [file, css]);
   for (const stdin of ['', 'not json', '{"tool_input":{"file_path":3}}']) assert.equal(spawnHook('gate-before.js', data, stdin).status, 0);
 });
 

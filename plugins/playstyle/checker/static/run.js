@@ -1,6 +1,11 @@
 // Runs the static rules over files and directories and returns { findings, summary }.
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { extname, join, relative, resolve, sep } from 'node:path';
+// With `before` (absolute path -> the source a file had, or null when it did not exist) it also
+// returns before: { findings, uncompared }: what the same rules find in those files as they were,
+// against the tokens of the files as they are now. Only files the run has a model of are compared.
+// A file whose old source does not parse, or on which a rule crashes, is named in `uncompared`,
+// has no before finding and is not an error of the run.
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCssModel } from './lib/css-model.js';
 import { buildScriptModel } from './lib/script-model.js';
@@ -69,10 +74,11 @@ export function collectFiles(paths) {
   return [...new Set(out)];
 }
 
-function readModel(file) {
-  const source = readFileSync(file, 'utf8');
+function buildModel(file, source) {
   return extname(file).toLowerCase() === '.css' ? buildCssModel(file, source) : buildScriptModel(file, source);
 }
+
+const readModel = (file) => buildModel(file, readFileSync(file, 'utf8'));
 
 function parseError(file, error, fatal) {
   return {
@@ -84,7 +90,7 @@ function parseError(file, error, fatal) {
   };
 }
 
-export function runStatic({ paths, tokens = null, platform = null, rules = null, cwd = process.cwd() }) {
+export function runStatic({ paths, tokens = null, platform = null, rules = null, cwd = process.cwd(), before = null }) {
   if (!Array.isArray(paths) || paths.length === 0) throw new UsageError('give at least one file or directory');
   if (platform !== null && platform !== 'web' && platform !== 'native') {
     throw new UsageError(`--platform must be web or native, not ${platform}`);
@@ -145,10 +151,11 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
 
   for (const rule of selected) if (rule.prepare) rule.prepare(models, project);
 
-  const findings = [];
-  const seen = new Set();
-  for (const model of models) {
+  // The findings of one model; `onCrash` hears of each rule that throws on it.
+  const checkModel = (model, facts, onCrash) => {
     const file = display(model.file, cwd);
+    const found = [];
+    const seen = new Set();
     for (const rule of selected) {
       const ruleMeta = meta.get(rule.id);
       if (!ruleMeta.platforms.includes(model.platform)) continue;
@@ -156,18 +163,21 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
       if (rule.definitionsAllowed && isTokenFile(model.file)) continue;
       const report = (where, message) => {
         const finding = { rule: rule.id, tier: ruleMeta.tier, file, line: where.line, column: where.column, message };
-        const key = `${finding.rule}|${finding.file}|${finding.line}|${finding.column}|${finding.message}`;
+        const key = `${finding.rule}|${finding.line}|${finding.column}|${finding.message}`;
         if (seen.has(key)) return;
         seen.add(key);
-        findings.push(finding);
+        found.push(finding);
       };
       try {
-        rule.check({ model, project, report, platform: model.platform });
+        rule.check({ model, project: facts, report, platform: model.platform });
       } catch (error) {
-        errors.push({ file, fatal: true, rule: rule.id, message: `rule crashed: ${error.message}`, line: null, column: null });
+        onCrash({ file, fatal: true, rule: rule.id, message: `rule crashed: ${error.message}`, line: null, column: null });
       }
     }
-  }
+    return found;
+  };
+
+  const findings = models.flatMap((model) => checkModel(model, project, (e) => errors.push(e)));
   findings.sort(
     (a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) || a.line - b.line || a.column - b.column || (a.rule < b.rule ? -1 : 1),
   );
@@ -180,10 +190,66 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
   }
   const platforms = { web: 0, native: 0 };
   for (const m of models) platforms[m.platform] += 1;
-  return {
+  const result = {
     findings,
     summary: { files: models.length, platforms, total: findings.length, byTier, byRule, notes, errors },
   };
+  if (before) result.before = runBefore();
+  return result;
+
+  // The same rules on the files of `before` as they were. The facts a rule reads across files
+  // (prepare) come from the old models too, so that what a change took away does not count as old.
+  function runBefore() {
+    const uncompared = new Set();
+    const old = new Map(); // current model -> the model it had, or null when the file did not exist
+    for (const model of models) {
+      if (!Object.hasOwn(before, model.file)) continue;
+      const source = before[model.file];
+      if (source === null) {
+        old.set(model, null);
+        continue;
+      }
+      try {
+        const was = buildModel(model.file, source);
+        if (platform && was.kind === 'script') was.platform = platform;
+        old.set(model, was);
+      } catch {
+        uncompared.add(display(model.file, cwd));
+      }
+    }
+    const facts = { ...project };
+    const then = models.map((m) => (old.has(m) ? old.get(m) : m)).filter(Boolean);
+    // A file deleted since is part of what was there; it has no finding of its own to compare.
+    for (const [file, source] of Object.entries(before)) {
+      if (source === null || existsSync(file) || !paths.some((p) => isUnder(file, resolve(p)))) continue;
+      try {
+        then.push(buildModel(file, source));
+      } catch {
+        // it told the rules nothing before either
+      }
+    }
+    try {
+      for (const rule of selected) if (rule.prepare) rule.prepare(then, facts);
+    } catch {
+      return { findings: [], uncompared: models.filter((m) => Object.hasOwn(before, m.file)).map((m) => display(m.file, cwd)) };
+    }
+    const found = [];
+    for (const was of old.values()) {
+      if (was === null) continue;
+      let crashed = false;
+      const own = checkModel(was, facts, () => {
+        crashed = true;
+      });
+      if (crashed) uncompared.add(display(was.file, cwd));
+      else found.push(...own);
+    }
+    return { findings: found, uncompared: [...uncompared] };
+  }
+}
+
+function isUnder(file, dir) {
+  const rel = relative(dir, file);
+  return !rel.startsWith('..') && !isAbsolute(rel);
 }
 
 function display(file, cwd) {
