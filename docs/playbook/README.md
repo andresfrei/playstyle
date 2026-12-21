@@ -12,7 +12,13 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-No work is open. The first version, [playstyle](works/playstyle/spec.md), is closed; its known limits are in the spec. puntoverde's branch `playstyle-pilot` (a worktree at `../puntoverde-pilot`) is for its owner to merge or drop. The license is MIT (audit-2026-12-08-3).
+[tailwind-checker](works/tailwind-checker/spec.md): the static checker reads Tailwind classes, loses its known false positives, and the gate blocks only on what a change adds. Accepted. Next: unit 1, false positives, on a branch from `define/tailwind-checker`.
+
+The branch `fix/button-label-and-worktree-waivers` (commit cb4c5e0) is pushed with no pull request, and `define/tailwind-checker` starts from it. The owner stopped its pull request on 2026-12-21: ask before opening it. It has to merge before unit 1's.
+
+After it, a work on how mocks are made, from [the findings of the wiki review](works/tailwind-checker/review-findings.md); not defined yet.
+
+The first version, [playstyle](works/playstyle/spec.md), is closed; its known limits are in the spec. puntoverde's branch `playstyle-pilot` (a worktree at `../puntoverde-pilot`) is for its owner to merge or drop. The license is MIT (audit-2026-12-08-3).
 
 ## Pages
 
