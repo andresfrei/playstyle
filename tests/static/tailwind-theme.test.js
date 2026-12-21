@@ -216,3 +216,21 @@ test('no Tailwind gives null; a dependency without a theme is an unknown theme; 
   assert.equal(theme.root, join(dir, 'plain/nested'));
   assert.equal(reader.themeFor(join(dir, 'plain/nested/b.tsx')), theme);
 });
+
+test('text sizes in px for a given rem, and the native rem of the Metro configuration', (t) => {
+  const app = {
+    'package.json': {},
+    'src/index.css': '@import "tailwindcss"; @theme { --text-a: 1rem; --text-b: 12px; --text-c: calc(1rem + 2px); }',
+  };
+  const theme = themeOf(project(t, app));
+  assert.deepEqual([...theme.text], [['a', 16], ['b', 12], ['c', 18]]);
+  assert.deepEqual(['a', 'b', 'c', 'gone'].map((n) => theme.textPx(n, 14)), [14, 12, 16, null]);
+  assert.deepEqual(['a', 'b', 'c'].map((n) => theme.textPx(n, null)), [null, 12, null]);
+  assert.equal(theme.textComplete, true);
+  assert.equal(theme.nativeRem, 14);
+  const set = (metro) => themeOf(project(t, { ...app, 'metro.config.cjs': metro })).nativeRem;
+  assert.equal(set('config.inlineRem = 16;'), 16);
+  assert.equal(set('module.exports = { inlineRem: false };'), null);
+  assert.equal(set('module.exports = { inlineRem: 16 }; // ({'), 16);
+  assert.equal(set('module.exports = ({ inlineRem:'), null);
+});
