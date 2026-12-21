@@ -52,8 +52,8 @@ export function check({ model, report }) {
   for (const buttons of groups.values()) {
     const shown = [];
     for (const el of buttons) {
-      const first = shown.find((s) => !exclusive(s, el));
-      if (first) report(loc(el.node.openingElement), `A second primary button in this region (the first is on line ${first.line}): keep one filled button.`);
+      const together = shown.some((s) => !exclusive(s, el));
+      if (together) report(loc(el.node.openingElement), `A second primary button in this region: keep one filled button.`);
       else shown.push(el);
     }
   }

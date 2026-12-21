@@ -62,6 +62,6 @@ export function cardsOf(model) {
 
 export function check({ model, report }) {
   for (const [el, { isCard, outer }] of cardsOf(model)) {
-    if (isCard && outer) report(loc(el.node.openingElement), `${el.name} is a card inside ${outer.name} (line ${outer.line}): flatten one of them.`);
+    if (isCard && outer) report(loc(el.node.openingElement), `${el.name} is a card inside ${outer.name}: flatten one of them.`);
   }
 }
