@@ -17,6 +17,7 @@ import { loc } from './lib/ast.js';
 import { hasWord } from './lib/words.js';
 
 export const id = 'floor/accessible-name';
+export const classes = 'none';
 
 const LABEL_ATTRS = ['aria-label', 'aria-labelledby', 'accessibilityLabel', 'accessibilityLabelledBy'];
 const TOUCHABLES = new Set(['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback', 'TouchableNativeFeedback']);

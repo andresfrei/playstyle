@@ -10,6 +10,7 @@ import { tailwindOf } from './lib/tailwind.js';
 import { isArbitraryTextSize } from './lib/tailwind-text.js';
 
 export const id = 'floor/token-type';
+export const classes = 'read';
 export const definitionsAllowed = true;
 
 const KEYWORDS = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);

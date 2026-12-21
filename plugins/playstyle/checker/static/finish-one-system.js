@@ -11,6 +11,7 @@ import { loc } from './lib/ast.js';
 import { cardsOf } from './reflex-no-nested-cards.js';
 
 export const id = 'finish/one-system';
+export const classes = 'unread';
 
 const TOUCHABLES = new Set(['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback']);
 const isButton = (el) =>

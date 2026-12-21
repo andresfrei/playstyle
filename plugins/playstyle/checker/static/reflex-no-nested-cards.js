@@ -14,6 +14,7 @@ import { hasCardClass } from './lib/card-class.js';
 import { loc } from './lib/ast.js';
 
 export const id = 'reflex/no-nested-cards';
+export const classes = 'unread';
 
 const RADIUS = ['border-radius', 'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius'];
 const SURFACE = ['background-color', 'background', 'border-width', 'border', 'border-color', 'box-shadow', 'elevation', 'shadow-radius', 'shadow-opacity'];

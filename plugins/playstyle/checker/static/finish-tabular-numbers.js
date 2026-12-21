@@ -11,6 +11,7 @@ import { hasWord } from './lib/words.js';
 import { walk, loc } from './lib/ast.js';
 
 export const id = 'finish/tabular-numbers';
+export const classes = 'unread';
 
 const FIGURE_WORDS = ['price', 'amount', 'total', 'balance', 'count', 'counter', 'stat', 'stats', 'metric', 'kpi', 'number', 'numeric', 'timer', 'clock', 'figure', 'figures'];
 const PUNCT = new Set(['.', ',', ':', '%', '$', '€', '£', '-', '+', '/', ' ', ' ']);

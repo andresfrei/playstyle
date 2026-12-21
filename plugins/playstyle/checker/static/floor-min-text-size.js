@@ -21,6 +21,7 @@ import { tailwindOf } from './lib/tailwind.js';
 import { isArbitraryTextSize } from './lib/tailwind-text.js';
 
 export const id = 'floor/min-text-size';
+export const classes = 'read';
 
 const FUNCTIONAL_MIN = 11;
 const RUNNING_MIN = 13;

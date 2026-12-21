@@ -7,6 +7,7 @@
 import { parseValue } from './lib/value.js';
 
 export const id = 'reflex/no-emoji-icons';
+export const classes = 'none';
 
 const PICTO = /\p{Extended_Pictographic}/u;
 const PRESENTED = /\p{Emoji_Presentation}/u;

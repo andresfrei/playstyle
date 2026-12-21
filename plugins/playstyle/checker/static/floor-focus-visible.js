@@ -19,6 +19,7 @@ import { getAttr } from './lib/jsx.js';
 import { literalValue } from './lib/ast.js';
 
 export const id = 'floor/focus-visible';
+export const classes = 'unread';
 
 const EASING = new Set(['ease', 'ease-in', 'ease-out', 'ease-in-out', 'linear', 'step-start', 'step-end']);
 const NOT_FOCUSABLE_TAGS = new Set([

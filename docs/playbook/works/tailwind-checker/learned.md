@@ -29,3 +29,8 @@
 - The run's notes "No spacing scale" and "No radius scale" look only at `project.scales`, so they are wrong for an app whose Tailwind theme has the scale: for unit 3a4.
 - Of coopera's 72 `reflex/off-scale` findings in classes all are a radius of 20 px, its card's, which its theme does not hold.
 - Tailwind 4.3.5 has the block sides `pbs`, `pbe`, `mbs` and `mbe`.
+- `summary.tailwind` holds `[{ app, unread, missing }]`, with `app` relative to `cwd`: the gate reads it from there and does not parse the notes.
+- After 3b1 to 3b3 no web-only static rule stays `'unread'`, so tests of web-only names come from `rules.json` and are not pinned.
+- A theme file that does not parse is also in `summary.errors` when the directory walk reaches it, such as `tailwind.config.js`.
+- `tests/rendered/cli.test.js` "120 links" depends on time and fails when other projects load the machine: look at `/proc/loadavg` before reading it as a regression.
+- huellitas-id's two mobile apps depend on NativeWind and use no `className`, so they get no entry in `summary.tailwind`.

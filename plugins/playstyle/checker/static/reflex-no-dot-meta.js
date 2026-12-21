@@ -10,6 +10,7 @@ import { hasWord } from './lib/words.js';
 import { lastDecl } from './lib/style.js';
 
 export const id = 'reflex/no-dot-meta';
+export const classes = 'unread';
 
 const DOTS = new Set(['·', '•', '∙', '⋅']);
 const MAX_DOT = 12;

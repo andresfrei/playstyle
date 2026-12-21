@@ -27,9 +27,13 @@
 //   --help              print this text.
 //
 // Output (stdout): { findings: [{ rule, tier, file, line, column, message }], summary: { files,
-// platforms, total, byTier, byRule, notes, errors } }. notes says what a run could not compare with
-// (for example, no spacing scale in the tokens); errors lists files that did not parse, and a
-// failure to load the checker itself (a missing dependency), each with a fatal flag.
+// platforms, total, byTier, byRule, notes, tailwind, errors } }. notes says what a run could not
+// compare with (for example, no spacing scale in the tokens) and, for each app that uses Tailwind,
+// which rules do not read its classes and what of its theme was not read. tailwind holds the same
+// by app, [{ app, unread: [rule id], missing: [text] }]: one entry per app with classes in the run,
+// [] when there is none or no selected rule has anything to do with classes. errors lists files
+// that did not parse, and a failure to load the checker itself (a missing dependency), each with a
+// fatal flag.
 //
 // Exit codes:
 //   0  no Floor finding (Reflex and Finish findings do not change the code)
@@ -59,6 +63,7 @@ const failure = (message) => ({
     byTier: { floor: 0, reflex: 0, finish: 0 },
     byRule: {},
     notes: [],
+    tailwind: [],
     errors: [{ file: null, fatal: true, message, line: null, column: null }],
   },
 });

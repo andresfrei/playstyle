@@ -7,6 +7,7 @@ import { parseValue } from './lib/value.js';
 import { toPx } from './lib/units.js';
 
 export const id = 'reflex/no-side-stripe';
+export const classes = 'unread';
 
 const THICK = 3;
 const ALIAS = {

@@ -8,6 +8,7 @@ import { isChromatic } from './lib/color.js';
 import { toPx } from './lib/units.js';
 
 export const id = 'reflex/no-soft-shadow';
+export const classes = 'unread';
 
 const BIG = 24;
 const WIDE_WITH_HAIRLINE = 12;

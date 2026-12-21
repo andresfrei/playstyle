@@ -14,6 +14,7 @@ import { loc } from './lib/ast.js';
 import { tailwindOf } from './lib/tailwind.js';
 
 export const id = 'floor/token-color';
+export const classes = 'read';
 export const definitionsAllowed = true;
 
 const isColorAttr = (name) => {
