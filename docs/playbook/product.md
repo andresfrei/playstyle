@@ -18,7 +18,7 @@ What playstyle does and for whom, as decided in the work [playstyle](works/plays
 | `mock` | Draws a new screen as an artboard on the product's one Design canvas, which installs its Design System; the canvas link is a `Design canvas:` line in `design.md` | playstyle-35 |
 | `critique` | A fresh-context critic judges one screen or mockup from its code, `design.md` and, when the dev server answers, screenshots; it changes no file | playstyle-31, -32 |
 | `audit` | Runs the static, rendered and critic rules on an app or a route and reports Floor first, with waived findings apart; it changes no file | playstyle-31, -33, -34 |
-| Gate | A `Stop` hook checks the files Edit and Write changed in the turn: Floor and unwaived Reflex findings block, Finish never does; it warns without blocking when it cannot run | playstyle-21, -22, -25 |
+| Gate | A `Stop` hook checks the files Edit and Write changed in the turn: the static Floor and unwaived Reflex findings that the change added block, compared with the copy of the file kept before the edit; older ones are counted and do not block, and Finish never does; it warns without blocking when it cannot run | playstyle-21, -22, -25, tailwind-checker-2 |
 | Rendered gate | For a web app, renders the routes of `## Screen modes` from a dev server already running, and falls back to static checks when it does not answer. Expo apps get static checks only unless they build for web; the USB phone is never used | playstyle-7, -24, -27 |
 | Redesign guard | Compares the links, fields, handlers and headings of a file before its first edit with the file now, and blocks on a drop unless waived | playstyle-29, -30 |
 
