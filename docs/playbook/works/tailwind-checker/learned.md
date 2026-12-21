@@ -15,3 +15,8 @@
 - `parseClass` takes the last `/` outside brackets as the modifier, so `w-1/2` has base `w-1` and modifier `2`: a rule with a table of utilities joins fractions back.
 - A class from a `cva` call outside `className` and `class` has `element: null`, so a rule that needs the element (focus, running text) cannot judge it.
 - In a JSX attribute a string has HTML entities and no backslash escapes, and in a script string the reverse, so a position inside a literal is computed from `model.source`, not from the node's value.
+- In `lib/tailwind-theme.js` a scale can be `complete` and empty (no names, or all zero, as unlink's radius), so a rule needs both: complete, and with values.
+- huellitas-id sets its `--hp-*` radius and font sizes from TypeScript, so its radius scale is incomplete and its text sizes are null.
+- torneo-pro's mobile config spreads computed colours, so every key of its `tokens.ts` counts as defined: `gray` is the project's, `green`, `red` and `white` are not.
+- `@fontsource` exports both `./*` and `./*.css`; as in Node the longer key wins, or every font import reads as missing.
+- coopera's `--radius: 0.75rem` in `:root` makes `buildProject` hold a radius scale of 12 alone, while its theme has 8, 10, 12 and 16: a class is compared with the theme's scale too, not only with `project.scales`.
