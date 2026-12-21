@@ -40,3 +40,6 @@
 - The six projects have no layout transition in CSS or inline styles: all 21 findings of `floor/no-layout-transition` are classes, mostly in shadcn components.
 - In the six projects every class that removes the outline of a focusable host element has a ring, a `focus-ring` class or is a skip link, so `floor/focus-visible` finds nothing in classes there; most of the rest are on Radix or Base UI parts.
 - `tests/static/tailwind-notes.test.js` needs `tailwindOf(` in the source of each rule file marked `'read'`, so that call cannot move to a helper in `lib/`.
+- The theme reader takes the nearest `package.json` however far up, while the gate's `appRoot` stops at cwd, so the gate finds the app of a changed file with its own walk.
+- A check of the whole root also lists the apps nested in it in `summary.tailwind`, so the gate keeps only those of the files changed.
+- A copy of coopera's web app reads its whole theme with `apps/brand`, a `node_modules/@coopera/brand` link, `tw-animate-css` and the Fontsource package; `tailwindcss` itself is not needed.

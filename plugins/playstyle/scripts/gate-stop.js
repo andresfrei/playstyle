@@ -24,7 +24,9 @@
 //      not waived are then split (gate-compare.js) into new ones and older ones by rule and message:
 //      a file with no copy, or whose copy cannot be compared, has only new ones. Older findings are
 //      counted by tier in the gate's message, never block, and `/playstyle:audit` lists them.
-//      Rendered findings and the guard's are not compared.
+//      Rendered findings and the guard's are not compared. When the app of a changed file uses
+//      Tailwind, the message also says which Floor and Reflex rules did not read its classes and
+//      which files of its theme were not found (summary.tailwind); it changes nothing that blocks.
 //   4. Rendered (gate-rendered.js): <cwd>/docs/playbook/design.md names each web app's dev server
 //      ("Dev server: <app dir> <url>") and the routes of `## Screen modes` (Route and Mode columns).
 //      An app with a changed file whose dev server answers a GET (2 s) has all its routes rendered
@@ -130,10 +132,48 @@ function olderText({ floor, reflex }) {
   return `${floor + reflex} older finding(s) stay in the files changed, not blocking (Floor: ${floor}, Reflex: ${reflex}); /playstyle:audit lists them.`;
 }
 
-// `message` followed by the sentence about older findings; unchanged when there are none.
-const withOlder = (message, older) => (older === '' ? message : `${message.replace(/\.$/, '')}. ${older}`);
+// The folder of the nearest package.json above a file, however far up: the app the checker reads a
+// Tailwind theme for.
+function packageDir(file) {
+  for (let dir = dirname(file); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, 'package.json'))) return dir;
+    if (dir === dirname(dir)) return null;
+  }
+}
 
-function blockReason(blocking, note, errors, unchecked = [], older = '') {
+// Adds to `apps` (app -> { unread, missing }) the entries of summary.tailwind that are of the app of
+// a changed file. Finish never blocks, so its rules are not named.
+function addTailwind(apps, entries, files, cwd) {
+  const changed = new Set(files.map(packageDir));
+  for (const { app, unread, missing } of entries) {
+    if (!changed.has(resolve(cwd, app))) continue;
+    if (!apps.has(app)) apps.set(app, { unread: new Set(), missing: new Set() });
+    for (const id of unread) if (!id.startsWith('finish/')) apps.get(app).unread.add(id);
+    for (const file of missing) apps.get(app).missing.add(file);
+  }
+}
+
+// What was not checked in the classes of those apps, a sentence per fact.
+function tailwindText(apps) {
+  return [...apps].flatMap(([app, { unread, missing }]) => {
+    const name = app === '.' ? 'this project' : app;
+    const said = [];
+    if (unread.size > 0) said.push(`Tailwind classes in ${name} were not checked by ${[...unread].join(', ')}.`);
+    if (missing.size > 0) {
+      said.push(
+        `Tailwind theme of ${name}: not found: ${[...missing].join(', ')}, so its palette colours, default text sizes ` +
+          'and off-scale values were not checked.',
+      );
+    }
+    return said;
+  });
+}
+
+// `message` followed by the sentences on what did not block or was not checked (older findings,
+// Tailwind); unchanged when there are none.
+const withNotes = (message, notes) => (notes.length === 0 ? message : `${message.replace(/\.$/, '')}. ${notes.join(' ')}`);
+
+function blockReason(blocking, note, errors, unchecked = [], notes = []) {
   const floor = blocking.filter((f) => f.tier === 'floor');
   const reflex = blocking.filter((f) => f.tier === 'reflex' && !f.guard);
   const dropped = blocking.filter((f) => f.guard);
@@ -157,7 +197,7 @@ function blockReason(blocking, note, errors, unchecked = [], older = '') {
   }
   if (errors.length > 0) parts.push(`Not rendered, not blocking: ${errors.join('; ')}`);
   if (unchecked.length > 0) parts.push(`Not checked, not blocking: ${unchecked.join('; ')}`);
-  if (older !== '') parts.push(older);
+  parts.push(...notes);
   parts.push(`${capital(note)}.`);
   return parts.join('\n');
 }
@@ -207,6 +247,7 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
     const failed = new Set();
     let waived = 0;
     const older = { floor: 0, reflex: 0 };
+    const tailwind = new Map(); // app -> what its classes were not checked for
     const beforePath = beforeFile(hook.session_id, data);
     const before = readBefore(beforePath);
 
@@ -241,6 +282,7 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
             blocked.add(names.get(name));
           }
         }
+        addTailwind(tailwind, result.summary?.tailwind ?? [], files, cwd);
       } catch (error) {
         problems.push(oneLine(error));
         for (const f of files) failed.add(f);
@@ -297,16 +339,16 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
     } catch (error) {
       problems.push(`the copies kept before the edits were not saved: ${oneLine(error)}`);
     }
-    const stay = olderText(older);
+    const notes = [olderText(older), ...tailwindText(tailwind)].filter(Boolean);
     if (blocking.length > 0) {
-      say(out, { decision: 'block', reason: blockReason(blocking, rendered.note, renderProblems, problems.filter((p) => !renderProblems.includes(p)), stay) });
+      say(out, { decision: 'block', reason: blockReason(blocking, rendered.note, renderProblems, problems.filter((p) => !renderProblems.includes(p)), notes) });
     } else if (problems.length > 0) {
       const ran = rendered.note === 'static checks only' ? '' : ` (${rendered.note})`;
-      warn(out, withOlder(`${problems.join('; ')}${ran}`, stay));
+      warn(out, withNotes(`${problems.join('; ')}${ran}`, notes));
     } else {
       const passed = changed.length;
       const extra = waived > 0 ? `, ${waived} waived Reflex finding(s)` : '';
-      say(out, { systemMessage: withOlder(`playstyle gate: ${passed} changed file(s) pass${extra} (${rendered.note}).`, stay) });
+      say(out, { systemMessage: withNotes(`playstyle gate: ${passed} changed file(s) pass${extra} (${rendered.note}).`, notes) });
     }
   } catch (error) {
     warn(out, oneLine(error));

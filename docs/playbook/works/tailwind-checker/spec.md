@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: unit 3a4b.
+Status: accepted (tailwind-checker-4). Next: every unit is built; close the work (`/playbook:close`).
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -88,7 +88,7 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 | 3a3b | The rules on type classes: `floor/token-type` and `floor/min-text-size` | Fixtures for each rule, on v3 and v4 apps and on NativeWind; step 2 of the Check for these rules | Done |
 | 3a3c | The rules on spacing, radius and size classes: `floor/spacing-token` and `reflex/off-scale` | Fixtures for each rule, on v3 and v4 apps; step 2 of the Check for these rules | Done |
 | 3a4a | The run's notes: per app that uses Tailwind, the static rules that do not read its classes and the theme files not found; the notes on a missing scale take the theme's scales into account | Tests that the notes name both, that an app without Tailwind gets neither, and that every static rule says whether it reads classes; it runs, reading only, on the six projects | Done |
-| 3a4b | The gate's message says the same for the apps of the files changed, Floor and Reflex rules only, since Finish never blocks | Gate tests on a pass and on a block, and that an app without Tailwind gets neither; step 3 of the Check | Pending |
+| 3a4b | The gate's message says the same for the apps of the files changed, Floor and Reflex rules only, since Finish never blocks | Gate tests on a pass and on a block, and that an app without Tailwind gets neither; step 3 of the Check | Done |
 | 3b1 | `floor/viewport-height` on classes | Fixtures; step 2 of the Check for this rule | Done |
 | 3b2 | `floor/focus-visible` on classes | Fixtures; step 2 of the Check for this rule | Done |
 | 3b3 | `floor/no-layout-transition` on classes | Fixtures; step 2 of the Check for this rule | Done |
@@ -116,3 +116,4 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 - 3b2: a ring shown elsewhere also excuses the class, or the finding would be false: an element above with `focus-within:` or `has-[:focus]:`, a `peer-focus` or `group-focus` class, a class of the project named for focus (`focus-ring`), and a skip link that is `sr-only` until focused.
 - 3b2: in v4 a global `:focus-visible` rule outside any `@layer` beats `outline-none`, and this is not modelled: such an app would get false findings. None of the six projects has one in an app that removes outlines in classes.
 - 3b2: a ring that a transition class fades in is not read.
+- 3a4b: an app is named also when its changed file holds no class, such as a CSS file.
