@@ -4,12 +4,16 @@
 // layout key, a layout key in the style useAnimatedStyle returns whose value depends on a shared value, and layout keys in the animate, initial, exit and
 // while* props of motion.* elements. Animated.Value bindings and LayoutAnimation are not followed,
 // because the file does not say which style property an Animated.Value drives.
+// In an app that uses Tailwind it also reads the classes, on web and native: `transition-all`, and the
+// hand-written `transition-[...]`, [transition:...] and [transition-property:...], judged as the same
+// declaration in CSS. The other named transitions, `transition` among them, pass.
 import { parseValue, splitCommas } from './lib/value.js';
 import { toSeconds } from './lib/units.js';
 import { walk, loc, keyName, calleePath, objectEntries, unwrap } from './lib/ast.js';
+import { tailwindOf } from './lib/tailwind.js';
 
 export const id = 'floor/no-layout-transition';
-export const classes = 'unread';
+export const classes = 'read';
 
 // Exactly the properties rules.md names. right, bottom and the min-/max- forms are left out on
 // purpose: the rule does not list them, and a blocking gate reports only what the rule says.
@@ -38,6 +42,13 @@ function transitionProblem(d) {
     if (property !== undefined && badProperty(property)) return property;
   }
   return null;
+}
+
+// What a class animates that it should not, or null. `transition-[x]` sets transition-property.
+function classProblem({ base, property, arbitrary }) {
+  if (base === 'transition-all') return 'all';
+  if (property !== null) return transitionProblem({ prop: property, text: arbitrary.value });
+  return base === 'transition' && arbitrary ? transitionProblem({ prop: 'transition-property', text: arbitrary.value }) : null;
 }
 
 // The object expressions a function returns (its expression body, or its return statements,
@@ -70,7 +81,11 @@ function dependsOnShared(node) {
   return found;
 }
 
-export function check({ model, report }) {
+export function check({ model, project, report }) {
+  for (const cls of tailwindOf(model, project)?.classes ?? []) {
+    const bad = classProblem(cls);
+    if (bad) report(cls, `transition on ${bad} in class ${cls.text}: name the properties (opacity, transform) instead of animating layout.`);
+  }
   for (const block of model.blocks) {
     for (const d of block.decls) {
       const bad = transitionProblem(d);

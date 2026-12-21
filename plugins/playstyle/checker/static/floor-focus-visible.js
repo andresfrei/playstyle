@@ -12,34 +12,27 @@
 // cannot take keyboard focus by itself (main, section, headings, body and similar tags, or
 // [tabindex="-1"] / tabIndex={-1}, which only script focuses); outline: none inside
 // :not(:focus-visible); and inline styles whose element is unknown (a style object in a variable).
-// The rendered half (does a ring show on Tab) is the rendered checker's. Tailwind classes are not read.
+// The rendered half (does a ring show on Tab) is the rendered checker's.
+// In an app that uses Tailwind it also reads the classes, for (1) only: a class that removes the
+// outline (outline-none, outline-hidden, outline-0, outline-[0], [outline:none], under any variant
+// but a negated focus) on an element that takes focus by itself, with no ring, outline, border or
+// shadow class under a focus variant there. A ring shown by an element above (focus-within, has-),
+// by a peer or group variant, or by a class of the project's own named for focus excuses it too, as
+// does a skip link that is sr-only until focused.
+// Components and `cva` calls outside JSX are not judged. A ring faded in by a class is not read.
 import { parseValue, splitCommas } from './lib/value.js';
 import { toSeconds } from './lib/units.js';
-import { getAttr } from './lib/jsx.js';
-import { literalValue } from './lib/ast.js';
+import { tailwindOf } from './lib/tailwind.js';
+import { BORDER_PROPS, OUTLINE_PROPS, outlineOff, outlineRemovals, shadowOn, tabIndexOf } from './lib/tailwind-focus.js';
 
 export const id = 'floor/focus-visible';
-export const classes = 'unread';
+export const classes = 'read';
 
 const EASING = new Set(['ease', 'ease-in', 'ease-out', 'ease-in-out', 'linear', 'step-start', 'step-end']);
 const NOT_FOCUSABLE_TAGS = new Set([
   'main', 'section', 'article', 'header', 'footer', 'aside', 'nav', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p',
   'ul', 'ol', 'li', 'body', 'html', 'form', 'img', 'svg', 'table', 'span',
 ]);
-const OUTLINE_PROPS = new Set(['outline', 'outline-color', 'outline-width', 'outline-style']);
-const BORDER_PROPS = new Set(['border', 'border-color']);
-
-function outlineOff(d) {
-  if (d.text === null) return false;
-  const words = parseValue(d.text).filter((n) => n.type === 'word').map((n) => n.value.toLowerCase());
-  if (d.prop === 'outline') return words.includes('none') || words[0] === '0' || words[0] === '0px';
-  if (d.prop === 'outline-style') return words[0] === 'none';
-  if (d.prop === 'outline-width') return words[0] === '0' || words[0] === '0px';
-  return false;
-}
-
-const shadowOn = (d) => d.text === null || d.text.trim().toLowerCase() !== 'none';
-
 // Does this one selector style a focused element (and not the :not(:focus-visible) "off" state)?
 const isFocusSelector = (selector) => selector.includes(':focus') && !selector.includes(':not(:focus');
 
@@ -67,10 +60,7 @@ function notFocusableSelector({ subject }) {
 // An element in JSX that no keyboard user reaches by Tab on its own.
 function notFocusableElement(el) {
   if (el.isHost && NOT_FOCUSABLE_TAGS.has(el.name)) return true;
-  const tab = getAttr(el, 'tabIndex', 'tabindex');
-  if (!tab) return false;
-  if (tab.kind === 'string') return tab.value.trim() === '-1';
-  return tab.valueNode ? literalValue(tab.valueNode).value === -1 : false;
+  return tabIndexOf(el) === -1;
 }
 
 // The properties a rule transitions with a positive duration: Set of names, 'all' included.
@@ -114,7 +104,10 @@ const RING_NAMES = {
 // Is the ring property itself in the transitioned set? outline-offset does not count.
 const coversRing = (names, ring) => names.has('all') || [...names].some((n) => RING_NAMES[ring].has(n));
 
-export function check({ model, report }) {
+export function check({ model, project, report }) {
+  for (const cls of outlineRemovals(tailwindOf(model, project)?.classes ?? [])) {
+    report(cls, `Outline removed by class ${cls.text} with no focus indicator in a focus or focus-visible class.`);
+  }
   const cssBlocks = model.blocks.filter((b) => b.kind === 'css');
   const entries = entriesOf(cssBlocks);
   const focusEntries = entries.filter((e) => isFocusSelector(e.selector));
