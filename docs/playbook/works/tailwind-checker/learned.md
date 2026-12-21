@@ -34,3 +34,6 @@
 - A theme file that does not parse is also in `summary.errors` when the directory walk reaches it, such as `tailwind.config.js`.
 - `tests/rendered/cli.test.js` "120 links" depends on time and fails when other projects load the machine: look at `/proc/loadavg` before reading it as a regression.
 - huellitas-id's two mobile apps depend on NativeWind and use no `className`, so they get no entry in `summary.tailwind`.
+- `parseValue` reads `100vh-4rem` as one word, so a rule that runs a CSS value test on a class's hand-written value first spaces the operators, as Tailwind does.
+- `\b` does not end `not` in `[@supports_not_(...)]`, since `_` is a word character in a regular expression.
+- In the six projects no class has a fallback to a dynamic unit, while every `100vh` in their CSS files has an `svh` one.
