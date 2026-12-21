@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: unit 1.
+Status: accepted (tailwind-checker-4). Next: unit 1a.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -16,7 +16,7 @@ Reading Tailwind brings many findings that were already there: coopera has at le
 
 ### False positives
 
-- An element is a part of a card, not a card, when an element above it is a card and its name is that card's name followed by more (`CardHeader` in `Card`, `StatCardTitle` in `StatCard`, `Card.Header` in `Card`), unless its own style makes it a card. Another card inside (`ProductCard` in `Card`, `Card` in `Card`) is still reported.
+- An element is a part of a card, not a card, when an element above it is a card and its name is that card's name followed by more (`CardHeader` in `Card`, `StatCardTitle` in `StatCard`, `Card.Header` in `Card`), unless its own style makes it a card. When the element above is itself named as a part, because the file does not hold the card (`CardTitle` in `CardHeader`, `Card.Header` in `Card.Root`), the card's name is its name up to the word card. Another card inside (`ProductCard` in `Card`, `Card` in `Card`) is still reported.
 - In a class name, only a class that names the element a card counts (`card`, `product-card`); a Tailwind utility that uses a colour called card does not. `finish/one-system` uses the same test and follows it.
 - An import of the project's own code (a relative path, or an alias such as `@/`, `~/`, `#` or `src/`) is not an icon library.
 
@@ -77,9 +77,11 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 
 | # | Unit | Check | Status |
 |---|------|-------|--------|
-| 1 | False positives: the parts of a card, colours called card, and local icon components | Fixtures for each, and the message with no line; unlink has no finding on a part of a card | Pending |
+| 1a | False positives: the parts of a card, and classes that use a colour called card | Fixtures for each; unlink has no finding on a part of a card | Pending |
+| 1b | False positives: local icon components | Fixtures for a relative import and for each alias, and for a real second library | Pending |
+| 1c | No message of a static rule holds a line number | A test that shifts the lines of every rule's failing fixtures and finds the same messages | Pending |
 | 2 | The gate blocks on what is new, with copies of CSS files too | Gate tests: old finding passes and is counted, new one blocks, same finding on another line passes, a second equal one blocks, new file, missing copy, a CSS file blocked twice in a row; a file with an old nested card passes after a line is added above it. `product.md` says what the gate blocks on | Pending |
 | 3a | Tailwind reader (classes and theme), the notes, and the rules on values: colour, type, minimum size, spacing and off-scale | Fixtures for each rule, for v3 and v4 themes, for a computed v3 theme, for Tailwind's own `@theme default` and for a missing preset; tests that the notes and the gate's message name the rules that do not read classes; step 2 of the Check for these rules | Pending |
 | 3b | The rules on behaviour: viewport height, focus and transitions | Fixtures for each; steps 2 and 3 of the Check | Pending |
 
-Unit 1 takes the line out of the two messages, which unit 2 compares, so 2 comes after 1. 3a comes after 2, so its findings never block on old code; 3b uses 3a's reader.
+1a and 1b change different files and are built at the same time (tailwind-checker-6). 1c takes the line out of the two messages, one of them in a file of 1a, so it comes after 1a; unit 2 compares the messages, so it comes after 1c. 3a comes after 2, so its findings never block on old code; 3b uses 3a's reader.
