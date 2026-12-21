@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: unit 1a.
+Status: accepted (tailwind-checker-4). Next: unit 1b.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -18,6 +18,7 @@ Reading Tailwind brings many findings that were already there: coopera has at le
 
 - An element is a part of a card, not a card, when an element above it is a card and its name is that card's name followed by more (`CardHeader` in `Card`, `StatCardTitle` in `StatCard`, `Card.Header` in `Card`), unless its own style makes it a card. When the element above is itself named as a part, because the file does not hold the card (`CardTitle` in `CardHeader`, `Card.Header` in `Card.Root`), the card's name is its name up to the word card. Another card inside (`ProductCard` in `Card`, `Card` in `Card`) is still reported.
 - In a class name, only a class that names the element a card counts (`card`, `product-card`); a Tailwind utility that uses a colour called card does not. `finish/one-system` uses the same test and follows it.
+- Proposed, not built: an icon whose name ends in Card, such as lucide's `CreditCard`, is not a card. It is the one finding of this rule left in unlink.
 - An import of the project's own code (a relative path, or an alias such as `@/`, `~/`, `#` or `src/`) is not an icon library.
 
 ### The gate blocks on what is new
@@ -77,7 +78,7 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 
 | # | Unit | Check | Status |
 |---|------|-------|--------|
-| 1a | False positives: the parts of a card, and classes that use a colour called card | Fixtures for each; unlink has no finding on a part of a card | Pending |
+| 1a | False positives: the parts of a card, and classes that use a colour called card | Fixtures for each; unlink has no finding on a part of a card | Done |
 | 1b | False positives: local icon components | Fixtures for a relative import and for each alias, and for a real second library | Pending |
 | 1c | No message of a static rule holds a line number | A test that shifts the lines of every rule's failing fixtures and finds the same messages | Pending |
 | 2 | The gate blocks on what is new, with copies of CSS files too | Gate tests: old finding passes and is counted, new one blocks, same finding on another line passes, a second equal one blocks, new file, missing copy, a CSS file blocked twice in a row; a file with an old nested card passes after a line is added above it. `product.md` says what the gate blocks on | Pending |

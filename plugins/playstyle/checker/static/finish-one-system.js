@@ -1,14 +1,14 @@
 // finish/one-system: one button style, one card style, one radius per nesting level (web and native).
 // Per file. In JSX: button elements (see finish/one-primary) must share one border radius, and
-// cards (see reflex/no-nested-cards) at the same nesting depth must share one. In CSS and
-// StyleSheet blocks: styles named for buttons (button, btn) must share one radius, and styles
-// named for cards must share one. The radius that most elements use is the system's; the others
-// are reported. Radii are compared as written, so a token and a number differ.
+// cards (see reflex/no-nested-cards, which does not count the parts of a card) at the same nesting
+// depth must share one. In CSS and StyleSheet blocks: styles named for buttons (button, btn) must
+// share one radius, and styles named for cards must share one. The radius that most elements use is
+// the system's; the others are reported. Radii are compared as written, so a token and a number
+// differ.
 import { resolveStyle } from './lib/style.js';
-import { ancestors } from './lib/jsx.js';
 import { hasWord } from './lib/words.js';
 import { loc } from './lib/ast.js';
-import { isCard } from './reflex-no-nested-cards.js';
+import { cardsOf } from './reflex-no-nested-cards.js';
 
 export const id = 'finish/one-system';
 
@@ -33,13 +33,12 @@ function reportOdd(entries, what, report) {
 export function check({ model, report }) {
   const buttons = [];
   const cardsByDepth = new Map();
-  for (const el of model.elements) {
+  for (const [el, { isCard, depth }] of cardsOf(model)) {
     const style = resolveStyle(model, el);
     const radius = radiusText(style.props.get('border-radius'));
     const at = loc(el.node.openingElement);
     if (isButton(el)) buttons.push({ radius, at });
-    if (isCard(model, el)) {
-      const depth = [...ancestors(el)].filter((a) => isCard(model, a)).length;
+    if (isCard) {
       if (!cardsByDepth.has(depth)) cardsByDepth.set(depth, []);
       cardsByDepth.get(depth).push({ radius, at });
     }
