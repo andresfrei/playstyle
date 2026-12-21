@@ -19,6 +19,8 @@
 // shadow class under a focus variant there. A ring shown by an element above (focus-within, has-),
 // by a peer or group variant, or by a class of the project's own named for focus excuses it too, as
 // does a skip link that is sr-only until focused.
+// An element with a part of its className or class that is not read (a variable, a member, a call of
+// no class helper, a `+`, a class built from pieces) is not judged: the ring may be in that part.
 // Components and `cva` calls outside JSX are not judged. A ring faded in by a class is not read.
 import { parseValue, splitCommas } from './lib/value.js';
 import { toSeconds } from './lib/units.js';

@@ -162,6 +162,28 @@ test('cva: the base, the variant options and the compound classes, each once', (
   assert.deepEqual(inside.map((c) => [c.text, c.element?.name]), [['p-1', 'div'], ['p-2', 'div']]);
 });
 
+test('each class of an element says that a part of its class is not read', () => {
+  const unread = (expr) => read(`const a = <div className={${expr}} />;`).some((c) => c.unread);
+  for (const expr of [
+    "cn('a', x)", "cn('a', x.y)", "cn('a', f())", "cn('a', f?.())", "['a', ...x]", "cn('a', ...x)", "cn('a', x + 'b')",
+    "cn('a', x || 'b')", "cn('a', on ? x : 'b')", "cn('a', { [x]: on })", "cn('a', { ...x })", "cn('a', () => x)",
+    '`a ${x}`', '`a b-${1}`', "cn('a', `b-${1}`)", "cn(`a ${'b'}c`, 'd')", "cn(`a b-${''}`, { c: on })",
+    "cn(cva('a', x))", "cn(cva('a', { ...x }))", "cn(cva('a', { variants }))", "cn(cva('a', { variants: { s: x } }))",
+    "cn(cva('a', { variants: { s: { t: x } } }))", "cn(cva('a', { compoundVariants: x }))",
+    "cn(cva('a', { compoundVariants: [x] }))", "cn(cva('a', { compoundVariants: [{ class: x }] }))",
+  ]) assert.equal(unread(expr), true, expr);
+  for (const expr of [
+    "'a'", "cn('a', null, undefined, false, true, 1, -1, void 0, '')", "cn('a', x && 'b', x ? 'c' : undefined)",
+    "cn('a', { b: x }, [, 'c'])", '`a ${x ? "b" : ""} ${2}`', "() => { return 'a'; }",
+    "cn(cva('a', { variants: { s: { t: 'b' } }, compoundVariants: [{ s: x, class: 'c' }], defaultVariants: x }))",
+  ]) assert.equal(unread(expr), false, expr);
+});
+
+test('the unread part is that of the element alone', () => {
+  const found = read('const v = cva("a", x); const b = <div className={y}><i className="b" class={z} /><i className="c" /></div>;');
+  assert.deepEqual(found.map((c) => `${c.text} ${c.unread === true}`), ['a false', 'b true', 'c false']);
+});
+
 test('each class knows its element', () => {
   const found = read('const a = <div className="p-1"><Icon className="p-2" /></div>;');
   assert.deepEqual(found.map((c) => c.element.name), ['div', 'Icon']);
