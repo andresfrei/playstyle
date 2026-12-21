@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: unit 3a3c.
+Status: accepted (tailwind-checker-4). Next: unit 3a4.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -86,7 +86,7 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 | 3a2 | The theme reader: the names and scales an app's Tailwind theme defines, and the files it could not find | Fixture apps for v3 and v4 themes, a computed v3 theme, Tailwind's own `@theme default` and a missing preset; it runs, reading only, on the six projects | Done |
 | 3a3a | The rule on colour classes, `floor/token-color`, and what every rule on classes uses: an app's classes and theme, reachable from a rule | Fixtures on v3 and v4 apps, with a missing preset and with no Tailwind; step 2 of the Check for this rule | Done |
 | 3a3b | The rules on type classes: `floor/token-type` and `floor/min-text-size` | Fixtures for each rule, on v3 and v4 apps and on NativeWind; step 2 of the Check for these rules | Done |
-| 3a3c | The rules on spacing, radius and size classes: `floor/spacing-token` and `reflex/off-scale` | Fixtures for each rule, on v3 and v4 apps; step 2 of the Check for these rules | Pending |
+| 3a3c | The rules on spacing, radius and size classes: `floor/spacing-token` and `reflex/off-scale` | Fixtures for each rule, on v3 and v4 apps; step 2 of the Check for these rules | Done |
 | 3a4 | The notes and the gate's message: the rules that do not read classes, and the theme files not found | Tests that both name them, and that an app without Tailwind gets neither | Pending |
 | 3b | The rules on behaviour: viewport height, focus and transitions | Fixtures for each; steps 2 and 3 of the Check | Pending |
 
@@ -103,3 +103,5 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 - 3a3b: a file of a NativeWind app that imports nothing native counts as web, so its rem is 16 px; and `inlineRem` is read only from the Metro configuration of the file's own app.
 - 3a3b: a v3 `fontSize` set outside `extend` replaces Tailwind's sizes, and this is not modelled: a name it leaves out still has Tailwind's size.
 - 3a3b: a sentence is counted by the words written in the element, so one completed by a value (`no container for {name}`) can fall short of six and is left to the rendered check.
+- 3a3c: a theme that only sets spacing never makes a value off scale, since `--spacing-*` adds to Tailwind's own scale; a value of the theme is still reported by `floor/spacing-token`.
+- 3a3c: on native a rem in a class is not compared, and the theme's rem values count as 16 px. The logical sizes `inline-*` and `block-*` of v4 are not read.

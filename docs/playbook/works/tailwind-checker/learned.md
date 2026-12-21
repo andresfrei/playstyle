@@ -26,3 +26,6 @@
 - No one of the six projects sets `inlineRem` or changes one of Tailwind's default text sizes; torneo-pro and huellitas-id add names of their own (`text-body`, `text-small`).
 - In torneo-pro's mobile app each `text-xs` is 10.5 px, which is most of its `floor/min-text-size` findings.
 - `floor/min-text-size` counted `01`, `—` and `·` as words, so short labels such as "01 — Hecho para la jornada" read as running text.
+- The run's notes "No spacing scale" and "No radius scale" look only at `project.scales`, so they are wrong for an app whose Tailwind theme has the scale: for unit 3a4.
+- Of coopera's 72 `reflex/off-scale` findings in classes all are a radius of 20 px, its card's, which its theme does not hold.
+- Tailwind 4.3.5 has the block sides `pbs`, `pbe`, `mbs` and `mbe`.
