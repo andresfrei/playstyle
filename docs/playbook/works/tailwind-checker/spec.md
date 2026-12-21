@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: unit 3a3a.
+Status: accepted (tailwind-checker-4). Next: units 3a3b and 3a3c.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -84,7 +84,7 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 | 2 | The gate blocks on what is new, with copies of CSS files too | Gate tests: old finding passes and is counted, new one blocks, same finding on another line passes, a second equal one blocks, new file, missing copy, a CSS file blocked twice in a row; a file with an old nested card passes after a line is added above it. `product.md` says what the gate blocks on | Done |
 | 3a1 | The class reader: the classes of a script, with their variants, marks and hand-written values | Unit tests for each place a class is read from, for what is not a class, and for each form of a class | Done |
 | 3a2 | The theme reader: the names and scales an app's Tailwind theme defines, and the files it could not find | Fixture apps for v3 and v4 themes, a computed v3 theme, Tailwind's own `@theme default` and a missing preset; it runs, reading only, on the six projects | Done |
-| 3a3a | The rule on colour classes, `floor/token-color`, and what every rule on classes uses: an app's classes and theme, reachable from a rule | Fixtures on v3 and v4 apps, with a missing preset and with no Tailwind; step 2 of the Check for this rule | Pending |
+| 3a3a | The rule on colour classes, `floor/token-color`, and what every rule on classes uses: an app's classes and theme, reachable from a rule | Fixtures on v3 and v4 apps, with a missing preset and with no Tailwind; step 2 of the Check for this rule | Done |
 | 3a3b | The rules on type classes: `floor/token-type` and `floor/min-text-size` | Fixtures for each rule, on v3 and v4 apps and on NativeWind; step 2 of the Check for these rules | Pending |
 | 3a3c | The rules on spacing, radius and size classes: `floor/spacing-token` and `reflex/off-scale` | Fixtures for each rule, on v3 and v4 apps; step 2 of the Check for these rules | Pending |
 | 3a4 | The notes and the gate's message: the rules that do not read classes, and the theme files not found | Tests that both name them, and that an app without Tailwind gets neither | Pending |
@@ -99,3 +99,4 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 - 3a1: these classes are not read: those of other attributes (`contentContainerClassName`, `titleClassName`), of a string kept in a variable or joined with `+`, and of a helper that is not in the list above.
 - 3a2: the app of a file is the nearest folder with a `package.json`, so a package of components with neither a Tailwind stylesheet nor the dependency counts as an app without Tailwind. None of the six projects has one with classes.
 - 3a2: Tailwind's own files are never read, so a v3 config that spreads `tailwindcss/colors` into its colours does not define the palette.
+- 3a3a: a class in a token file (a component under a folder called `theme/`, say) is not read, since the rule skips those files whole, and neither are the classes of an `@apply` in CSS.

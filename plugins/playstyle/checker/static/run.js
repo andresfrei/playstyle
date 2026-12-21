@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { buildCssModel } from './lib/css-model.js';
 import { walkDir } from './lib/files.js';
 import { buildScriptModel } from './lib/script-model.js';
+import { createThemeReader } from './lib/tailwind-theme.js';
 import { buildProject, defaultIsTokenFile } from './lib/tokens.js';
 import { STATIC_RULES } from './index.js';
 
@@ -113,6 +114,9 @@ export function runStatic({ paths, tokens = null, platform = null, rules = null,
   if (models.length === 0 && files.length > 0 && errors.length > 0) for (const e of errors) e.fatal = true;
 
   const project = buildProject(models, isTokenFile, extra);
+  // For the rules on Tailwind classes, which ask through lib/tailwind.js: one reader per run, which
+  // reads an app when a rule first asks. runBefore's copy of `project` keeps the same one.
+  project.themes = createThemeReader();
   if (models.length > 0 && project.tokenFiles.size === 0) {
     notes.push('No token definition files found (name them with --tokens): every colour, font and size is read as a literal.');
   }

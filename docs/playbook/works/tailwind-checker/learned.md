@@ -20,3 +20,6 @@
 - torneo-pro's mobile config spreads computed colours, so every key of its `tokens.ts` counts as defined: `gray` is the project's, `green`, `red` and `white` are not.
 - `@fontsource` exports both `./*` and `./*.css`; as in Node the longer key wins, or every font import reads as missing.
 - coopera's `--radius: 0.75rem` in `:root` makes `buildProject` hold a radius scale of 12 alone, while its theme has 8, 10, 12 and 16: a class is compared with the theme's scale too, not only with `project.scales`.
+- Tailwind 4.3.5 also takes colours in `border-bs`, `border-be`, `scrollbar-thumb` and `scrollbar-track`, and its palette has `mauve`, `mist`, `olive` and `taupe`.
+- `__unstable__loadDesignSystem` of the installed `tailwindcss` lists every utility of that version with `getClassList()`: a sure way to check a table of utilities by hand, never at run time.
+- None of the six projects sets spacing in its Tailwind theme, and torneo-pro's spacing scale comes from the TypeScript tokens of one app and holds for the whole run, as in CSS.
