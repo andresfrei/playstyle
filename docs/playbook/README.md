@@ -14,8 +14,6 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 [tailwind-checker](works/tailwind-checker/spec.md): the static checker reads Tailwind classes, loses its known false positives, and the gate blocks only on what a change adds. Accepted. Next: the first pending unit of its table.
 
-The branch `fix/button-label-and-worktree-waivers` is pushed with no pull request, and this work's branches start from it. The owner stopped its pull request on 2026-12-21: ask before opening it. It merges before this work's.
-
 After it: how mocks are made, from [the wiki review](works/tailwind-checker/review-findings.md); not defined yet.
 
 The first version, [playstyle](works/playstyle/spec.md), is closed. puntoverde's branch `playstyle-pilot` (worktree `../puntoverde-pilot`) is for its owner to merge or drop.
