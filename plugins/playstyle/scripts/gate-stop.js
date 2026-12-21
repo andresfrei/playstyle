@@ -18,7 +18,8 @@
 //   3. Waivers: <cwd>/docs/playbook/design-waivers.md, a markdown table with the columns
 //      Rule | File | Reason | Date | Decided by. File is relative to cwd. A row with an empty reason
 //      does not count. A waiver holds for a Reflex finding of that rule in that file only; a Floor
-//      row is ignored (Floor cannot be waived). Finish findings never block.
+//      row is ignored (Floor cannot be waived). A file in .claude/worktrees/<name>/ takes
+//      the rows of its path inside the worktree. Finish findings never block.
 //   4. Rendered (gate-rendered.js): <cwd>/docs/playbook/design.md names each web app's dev server
 //      ("Dev server: <app dir> <url>") and the routes of `## Screen modes` (Route and Mode columns).
 //      An app with a changed file whose dev server answers a GET (2 s) has all its routes rendered
@@ -84,6 +85,12 @@ export function appRoot(file, cwd) {
 }
 
 const cleanCell = (cell) => cell.trim().replace(/^`+|`+$/g, '').trim();
+
+// A worktree of Claude Code is the same project: its files take the waivers written for the project's own paths.
+const WORKTREE = /^\.claude\/worktrees\/[^/]+\//;
+
+const isWaived = (waivers, rule, name) =>
+  waivers.some((w) => w.rule === rule && (w.file === name || w.file === name.replace(WORKTREE, '')));
 
 // The waivers of a design-waivers.md text: [{ rule, file, reason }] with a reason and a file.
 export function parseWaivers(text) {
@@ -204,7 +211,7 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
             blocking.push(line(finding));
             blocked.add(names.get(name));
           } else if (finding.tier === 'reflex') {
-            if (waivers.some((w) => w.rule === finding.rule && w.file === name)) waived += 1;
+            if (isWaived(waivers, finding.rule, name)) waived += 1;
             else {
               blocking.push(line(finding));
               blocked.add(names.get(name));
@@ -241,7 +248,7 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
       problems.push(...guard.problems);
       for (const finding of guard.findings) {
         const name = display(finding.file, cwd);
-        if (waivers.some((w) => w.rule === finding.rule && w.file === name)) {
+        if (isWaived(waivers, finding.rule, name)) {
           waived += 1;
         } else {
           blocking.push({ ...line({ ...finding, file: name }), guard: true });
