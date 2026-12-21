@@ -10,7 +10,9 @@
 //
 // Steps:
 //   1. Load the session's list (<data>/gate/<session_id>.json); drop files that no longer exist.
-//      Nothing left: no output, exit 0.
+//      Nothing left: no output, exit 0. The content of each listed file is read before the checks;
+//      one that holds something else when they end (edited or deleted while they ran) stays on the
+//      list with the copies, whatever its result, for the next stop.
 //   2. Group the files by app root: the nearest folder, the file's own included, with a package.json,
 //      not going above cwd; cwd when there is none. The static checker runs on the whole root, so the
 //      token files of the app are seen, and only the findings in the changed files are kept. A changed
@@ -78,6 +80,15 @@ const display = (file, cwd) => {
 const inside = (file, cwd) => {
   const rel = relative(cwd, file);
   return !rel.startsWith('..') && !isAbsolute(rel);
+};
+
+// What a file holds now; null when it cannot be read.
+const contentOf = (file) => {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
 };
 
 // The app root of a file: the nearest folder with a package.json up to cwd, else cwd. A file
@@ -233,6 +244,7 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
       return 0;
     }
 
+    const checked = new Map(changed.map((f) => [f, contentOf(f)])); // as the checks are about to read them
     const groups = new Map(); // root (or the file itself) -> changed files
     for (const file of changed) {
       const root = appRoot(file, cwd) ?? file;
@@ -323,9 +335,11 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
       for (const f of Object.keys(before)) if (JSX_EXTENSIONS.has(extname(f).toLowerCase())) failed.add(f);
     }
 
-    // Read again: a subagent may have changed other files while this stop ran, and those stay for the
-    // next one.
-    const keep = [...new Set(readList(listFile))].filter((f) => !recorded.has(f) || (changed.includes(f) && (blocked.has(f) || failed.has(f))));
+    // Read again: a subagent may have changed files while this stop ran, and those stay for the next
+    // one, also the ones already listed, for which gate-record.js adds nothing.
+    const keep = [...new Set(readList(listFile))].filter(
+      (f) => !recorded.has(f) || (checked.has(f) && (blocked.has(f) || failed.has(f) || contentOf(f) !== checked.get(f))),
+    );
     try {
       writeList(listFile, keep);
     } catch (error) {

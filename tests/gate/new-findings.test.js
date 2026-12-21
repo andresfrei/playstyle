@@ -145,6 +145,62 @@ test('a file changed while a stop runs stays on the list with its copy', async (
   assert.equal(stop(data, cwd).decision, 'block');
 });
 
+test('a listed file edited during a stop, after the checker read it, stays listed with its first copy', async () => {
+  const { data, cwd } = setup();
+  const file = write(cwd, 'src/A.tsx', comp(RED));
+  edit(data, cwd, file, comp(RED, '<p>x</p>'));
+  const during = (options) => {
+    const result = runStatic(options);
+    edit(data, cwd, file, comp(RED, BLUE));
+    return result;
+  };
+  await main({ input: { session_id: SESSION, cwd }, data, runStatic: during, out: { write() {} } });
+  assert.deepEqual(listOf(data), [file]);
+  assert.deepEqual(copies(data), { [file]: comp(RED) });
+  const json = stop(data, cwd);
+  assert.equal(json.decision, 'block');
+  assert.equal(count(json), 1);
+  assert.match(json.reason, /#0000ff/);
+});
+
+test('a copy cleared between PreToolUse and PostToolUse comes back from originalFile', () => {
+  for (const [to, blocks] of [[comp(RED, '<p>x</p>'), false], [comp(RED, BLUE), true]]) {
+    const { data, cwd } = setup();
+    const file = write(cwd, 'src/A.tsx', comp(RED));
+    const input = { cwd, tool_input: { file_path: file } };
+    hook('gate-before.js', data, input);
+    rmSync(join(data, 'gate', `${SESSION}.before.json`));
+    writeFileSync(file, to);
+    hook('gate-record.js', data, { ...input, tool_response: { originalFile: comp(RED) } });
+    assert.deepEqual(copies(data), { [file]: comp(RED) });
+    const json = stop(data, cwd);
+    if (blocks) {
+      assert.equal(count(json), 1);
+      assert.ok(json.reason.includes(NOTE(1, 0)));
+    } else {
+      assert.equal(json.systemMessage, `${PASS} ${NOTE(1, 0)}`);
+    }
+  }
+});
+
+test('PostToolUse takes a copy from the input only for a file with no copy that is not listed yet', () => {
+  const { data, cwd } = setup();
+  const record = (name, tool_response) =>
+    hook('gate-record.js', data, { cwd, tool_input: { file_path: join(cwd, name) }, tool_response });
+  record('new.css', { type: 'create', originalFile: null });
+  record('none.css');
+  record('odd.css', { originalFile: null });
+  record('none.css', { originalFile: '.a {}' });
+  record('new.css', { originalFile: '.b {}' });
+  assert.deepEqual(copies(data), { [join(cwd, 'new.css')]: null });
+  assert.equal(listOf(data).length, 3);
+  // A copy kept by PreToolUse wins over the input.
+  const kept = write(cwd, 'kept.css', '.k {}');
+  hook('gate-before.js', data, { cwd, tool_input: { file_path: kept } });
+  record('kept.css', { originalFile: '.other {}' });
+  assert.equal(copies(data)[kept], '.k {}');
+});
+
 test('a CSS copy that does not parse blocks on all, with no error of the run', () => {
   const r = change('.a { color: #ff0000;\n', '.a { color: #ff0000; }\n', 'src/A.css');
   assert.equal(r.json.decision, 'block');

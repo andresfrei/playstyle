@@ -1,6 +1,6 @@
 # Product
 
-What playstyle does and for whom, as decided in the work [playstyle](works/playstyle/decisions.md).
+What playstyle does and for whom, as decided in the works [playstyle](works/playstyle/decisions.md) and [tailwind-checker](works/tailwind-checker/decisions.md).
 
 ## Who and what
 
@@ -28,8 +28,10 @@ Reflex findings and wanted drops are waived by rows of `docs/playbook/design-wai
 
 The rules are playstyle's own, written for apps, with ideas from Impeccable, Taste Skill, Hallmark and Claude's artifact types; `CREDITS.md` names each source and no code is copied (playstyle-8). The first version holds 40 rules (15 Floor, 16 Reflex, 9 Finish) as data in one `rules.json` with its own schema validator; a Floor rule is never checked by the critic alone (playstyle-14, -15).
 
+Eight static rules also read Tailwind classes, v3, v4 and NativeWind: colour, type, text size, spacing, off scale, viewport height, focus and layout transitions. A colour of Tailwind's own palette breaks `floor/token-color` unless the project's theme defines it (tailwind-checker-3). The rules that do not read classes are named in the run's notes and in the gate's message, so a clean result never hides what was not checked (tailwind-checker-4).
+
 ## Out of scope
 
 Dealing palettes, fonts or layouts at random, image generation, photo libraries, and Figma (playstyle-13); checks on the USB phone (playstyle-7); polish for projects without playbook (playstyle-3); screens behind a login in the rendered gate (playstyle-24).
 
-The known limits of the first version are in its [spec](works/playstyle/spec.md#known-limits-of-the-built-units).
+The known limits are in the specs of [playstyle](works/playstyle/spec.md#known-limits-of-the-built-units) and [tailwind-checker](works/tailwind-checker/spec.md#known-limits-of-the-built-units).

@@ -121,6 +121,25 @@ for (const [name, app] of APPS) {
     });
   });
 
+  test(`${name}: an element with a part of its class that is not read is not judged`, (t) => {
+    passes(t, app, [
+      "cn('outline-none', focusRing)", '`outline-none ${focusRing}`', "cn('outline-none', className)",
+      "cn('outline-none', styles.ring, ringOf(size))", "'outline-none ' + focusRing", "cn('outline-none', { [ring]: true })",
+      "cn('outline-none', ...rings)", '`outline-none focus:${ring}`', "cn('outline-none', cva('p-1', config))",
+    ].map((expr) => file(`<button className={${expr}}>Go</button>`)));
+    passes(t, app, [file('<button class={p.ring} className="outline-none">Go</button>')]);
+  });
+
+  test(`${name}: what cannot hold a class, or an unread class above, does not excuse it`, (t) => {
+    const still = [
+      "cn('outline-none', on && 'p-2')", "cn('outline-none', on ? 'a' : undefined)", "cn('outline-none', null, false, true, 0, '')",
+      "cn('outline-none', { 'p-2': p.on }, [, 'p-1'])", '`outline-none ${on ? "p-2" : ""}`',
+      "cn('outline-none', cva('p-1', { variants: { a: { b: 'p-2' } }, defaultVariants: p }))",
+    ].map((expr) => file(`<button className={${expr}}>Go</button>`));
+    still.push(file('<div className={p.a}><button className="outline-none">Go</button></div>'));
+    check(t, app, still).forEach((found, i) => assert.deepEqual(found, [AT('outline-none')], still[i]));
+  });
+
   test(`${name}: a class of the project's own named for focus excuses it`, (t) => {
     passes(t, app, [button('outline-none focus-ring'), button('outline-none btn-focus')]);
   });

@@ -107,7 +107,8 @@ function markedRing(own, all) {
     );
 }
 
-// The classes that remove the outline of a focusable element whose ring shows nowhere.
+// The classes that remove the outline of a focusable element whose ring shows nowhere. An element
+// with a part of its class that was not read is not judged: the ring may be in that part.
 export function outlineRemovals(classes) {
   const byElement = new Map();
   for (const cls of classes) {
@@ -119,7 +120,7 @@ export function outlineRemovals(classes) {
   const out = [];
   for (const [element, own] of byElement) {
     const removing = own.filter(removes);
-    if (removing.length === 0 || !takesFocus(element)) continue;
+    if (removing.length === 0 || own.some((c) => c.unread) || !takesFocus(element)) continue;
     if (own.some((c) => ownFocusClass(c) || indicatorUnder(c, ofItself) || indicatorUnder(c, ofWhatIsInside))) continue;
     if ([...ancestors(element)].some((up) => of(up).some((c) => indicatorUnder(c, ofWhatIsInside)))) continue;
     if (appears(own) || markedRing(own, classes)) continue;

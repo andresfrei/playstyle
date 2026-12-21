@@ -10,21 +10,20 @@
 // its current content is kept in the session's map <data>/gate/<session_id>.before.json: absolute
 // path -> content, or null when the file does not exist yet (a new file's before is empty). A copy
 // already kept is never overwritten, and a file already on the list of changed files with no copy
-// gets none, so it keeps blocking on all its findings. gate-stop.js keeps every copy while any file stays on the list
+// gets none, so it keeps blocking on all its findings. A copy lost before gate-record.js lists the
+// file is taken again there, from that hook's input. gate-stop.js keeps every copy while any file stays on the list
 // of changed files, and drops them all when none does. Files changed through Bash are not seen.
 //
 // It never fails a tool call: the exit code is always 0 and nothing goes to stdout.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXTENSIONS, readList, sessionFile } from './gate-record.js';
+import { beforeFile, EXTENSIONS, readList, sessionFile } from './gate-record.js';
 import { readJsonMap, writeJsonMap } from './gate-map.js';
 
 export const JSX_EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js']);
 
-// The file holding the kept copies of a session.
-export const beforeFile = (sessionId, data) => sessionFile(sessionId, data).replace(/\.json$/, '.before.json');
-
+export { beforeFile };
 export { readJsonMap as readBefore, writeJsonMap as writeBefore };
 
 // Keeps the file of one hook call. `input` is the hook JSON, as text or as an object. Returns the

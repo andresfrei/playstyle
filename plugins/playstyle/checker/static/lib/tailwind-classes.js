@@ -2,12 +2,16 @@
 // condition, a template or a call to cn, clsx, cva, twMerge or twJoin, and those of `cva` calls
 // anywhere. A template gives its static words and the literals inside its `${}`. A class built from
 // pieces at run time is not read: a word, static or literal, that touches the other side of a join
-// with no space between. Nothing of the project is executed.
+// with no space between. The classes of an element with such a part in its class, or any other
+// expression that could hold a class and is not read (a name, a member, a call of no helper, `+`, a
+// computed key, a spread), carry `unread: true`. Nothing of the project is executed.
 import { walk, unwrap, keyName } from './ast.js';
 
 const ATTRIBUTES = ['className', 'class'];
 const CALLS = new Set(['cn', 'clsx', 'cva', 'twMerge', 'twJoin']);
 const FUNCTIONS = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration', 'ObjectMethod', 'ClassMethod']);
+// Expressions that never give a class. `undefined` is one too.
+const NO_CLASS = new Set(['NullLiteral', 'BooleanLiteral', 'NumericLiteral', 'UnaryExpression', 'JSXEmptyExpression']);
 
 // The class cut at each ':' outside brackets and parentheses: the variants, then the utility.
 export function splitVariants(text) {
@@ -186,12 +190,11 @@ function propertiesOf(node) {
   return n.properties.filter((p) => p.type === 'ObjectProperty');
 }
 
-const valueOf = (node, name) => propertiesOf(node).find((p) => keyName(p) === name)?.value ?? null;
-
 export function readClasses(model) {
   if (model.kind !== 'script') return [];
   const found = [];
   const seen = new Set(); // literal nodes already read
+  const unread = new Set(); // elements with a part of their class that is not read
 
   // The words of one literal. `open` says which of its two sides are joined to another piece, so
   // that the word on that side is only part of a class.
@@ -209,7 +212,8 @@ export function readClasses(model) {
       }
       if (first === -1) continue;
       const touches = (open[0] && first === 0) || (open[1] && i === chars.length);
-      if (!touches) {
+      if (touches) unread.add(context.element);
+      else {
         const text = chars.slice(first, i).map((c) => c.ch).join('');
         const at = from - node.start + chars[first].at;
         found.push({ start: node.start + at, ...parseClass(text), ...context, ...position(node, raw, at) });
@@ -220,11 +224,11 @@ export function readClasses(model) {
 
   function key(property, context, open) {
     const node = property.key;
-    if (property.computed) return;
-    if (node.type === 'StringLiteral') words(node, context, { open });
+    if (property.computed) unread.add(context.element);
+    else if (node.type === 'StringLiteral') words(node, context, { open });
     else if (node.type === 'Identifier' && !seen.has(node)) {
       seen.add(node);
-      if (open[0] || open[1]) return;
+      if (open[0] || open[1]) return void unread.add(context.element);
       found.push({ start: node.start, ...parseClass(node.name), ...context, line: node.loc.start.line, column: node.loc.start.column + 1 });
     }
   }
@@ -275,15 +279,26 @@ export function readClasses(model) {
         for (const r of returned(n)) read(r.node, r.maybe ? maybe : context, inCall, open);
         break;
       case 'ObjectExpression':
-        if (inCall) for (const p of propertiesOf(n)) key(p, maybe, open);
+        if (!inCall) unread.add(context.element);
+        else for (const p of parts(n, context)) key(p, maybe, open);
         break;
       case 'CallExpression':
-        if (!isCall(n)) break;
-        if (n.callee.name === 'cva') cva(n, context, open);
+        if (!isCall(n)) unread.add(context.element);
+        else if (n.callee.name === 'cva') cva(n, context, open);
         else for (const argument of n.arguments) read(argument, context, true, open);
         break;
       default:
+        if (!NO_CLASS.has(n.type) && n.name !== 'undefined') unread.add(context.element);
     }
+  }
+
+  // The properties of an object of classes, or of a part of a cva config. What is not a literal
+  // object, or a spread or computed key in one, is not read.
+  function parts(node, context) {
+    const n = node && unwrap(node);
+    if (!n) return [];
+    if (n.type !== 'ObjectExpression' || n.properties.some((p) => p.type !== 'ObjectProperty' || p.computed)) unread.add(context.element);
+    return propertiesOf(n);
   }
 
   // cva(base, { variants: { name: { option: classes } }, compoundVariants: [{ class }] })
@@ -291,14 +306,16 @@ export function readClasses(model) {
     const [base, config] = call.arguments;
     const maybe = { ...context, maybe: true };
     read(base, context, false, open);
-    for (const variant of propertiesOf(valueOf(config, 'variants'))) {
-      for (const option of propertiesOf(variant.value)) read(option.value, maybe, false, open);
+    const settings = parts(config, context);
+    const setting = (name) => settings.find((p) => keyName(p) === name)?.value;
+    for (const variant of parts(setting('variants'), context)) {
+      for (const option of parts(variant.value, context)) read(option.value, maybe, false, open);
     }
-    const compound = valueOf(config, 'compoundVariants');
+    const compound = setting('compoundVariants');
     const list = compound && unwrap(compound);
-    if (list?.type !== 'ArrayExpression') return;
-    for (const entry of list.elements) {
-      for (const p of propertiesOf(entry)) if (ATTRIBUTES.includes(keyName(p))) read(p.value, maybe, false, open);
+    if (list && list.type !== 'ArrayExpression') unread.add(context.element);
+    for (const entry of list?.elements ?? []) {
+      for (const p of parts(entry, context)) if (ATTRIBUTES.includes(keyName(p))) read(p.value, maybe, false, open);
     }
   }
 
@@ -314,5 +331,7 @@ export function readClasses(model) {
     if (isCall(node) && node.callee.name === 'cva') cva(node, { element: null, maybe: false });
   });
 
-  return found.sort((a, b) => a.start - b.start).map(({ start, ...cls }) => cls);
+  return found
+    .sort((a, b) => a.start - b.start)
+    .map(({ start, ...cls }) => (cls.element && unread.has(cls.element) ? { ...cls, unread: true } : cls));
 }

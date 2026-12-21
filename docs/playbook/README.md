@@ -12,11 +12,9 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-[tailwind-checker](works/tailwind-checker/spec.md): the static checker reads Tailwind classes, loses its known false positives, and the gate blocks only on what a change adds. Every unit is built. Next: close the work with `/playbook:close`.
+No work is open. Next: define how mocks are made (tailwind-checker-1) with `/playbook:define`, from [the wiki review](works/tailwind-checker/review-findings.md).
 
-After it: how mocks are made, from [the wiki review](works/tailwind-checker/review-findings.md); not defined yet.
-
-The first version, [playstyle](works/playstyle/spec.md), is closed. puntoverde's branch `playstyle-pilot` (worktree `../puntoverde-pilot`) is for its owner to merge or drop.
+Closed: [playstyle](works/playstyle/spec.md), the first version, and [tailwind-checker](works/tailwind-checker/spec.md).
 
 ## Pages
 
