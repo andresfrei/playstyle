@@ -1,6 +1,7 @@
-// Which properties are spacing, radius or size, and the raw lengths a declaration sets.
+// Which properties and Tailwind utilities are spacing, radius or size, and the raw lengths a
+// declaration or a class sets.
 import { parseValue } from './value.js';
-import { toPx } from './units.js';
+import { parseNumber, toPx } from './units.js';
 
 const SIDES = ['', '-top', '-right', '-bottom', '-left', '-inline', '-block', '-inline-start', '-inline-end', '-block-start', '-block-end', '-horizontal', '-vertical', '-start', '-end'];
 
@@ -28,12 +29,23 @@ export function categoryOf(prop) {
   return null;
 }
 
-// The raw pixel lengths a declaration sets: [{ px, text }]. Zero, auto, percentages, var() and
-// other non-lengths are left out.
-export function rawLengths(decl) {
+// The utilities of Tailwind 4.3.5 (and of v3) in each category. A named value (p-4, rounded-lg) is a
+// step of a scale already, so only what is written by hand in one of them is read.
+const BOX_SIDES = ['', 'x', 'y', 't', 'r', 'b', 'l', 's', 'e', 'bs', 'be'];
+const CORNERS = ['', 't', 'r', 'b', 'l', 's', 'e', 'tl', 'tr', 'br', 'bl', 'ss', 'se', 'ee', 'es'];
+const UTILITY_CATEGORIES = new Map(
+  Object.entries({
+    spacing: [...['p', 'm'].flatMap((u) => BOX_SIDES.map((s) => `${u}${s}`)), 'gap', 'gap-x', 'gap-y', 'space-x', 'space-y'],
+    radius: CORNERS.map((c) => (c ? `rounded-${c}` : 'rounded')),
+    size: ['w', 'h', 'min-w', 'min-h', 'max-w', 'max-h', 'size'],
+  }).flatMap(([category, utilities]) => utilities.map((utility) => [utility, category])),
+);
+
+// The top-level lengths of some values: zero, auto, percentages, var() and other non-lengths are
+// left out, and a negative counts by its absolute value.
+function lengthsOf(values, numberIsPx) {
   const out = [];
-  const numberIsPx = decl.block.kind !== 'css';
-  for (const value of decl.values) {
+  for (const value of values) {
     for (const node of parseValue(value)) {
       if (node.type !== 'word') continue;
       const px = toPx(node.value, numberIsPx);
@@ -42,4 +54,20 @@ export function rawLengths(decl) {
     }
   }
   return out;
+}
+
+// The raw pixel lengths a declaration sets: [{ px, text }].
+export function rawLengths(decl) {
+  return lengthsOf(decl.values, decl.block.kind !== 'css');
+}
+
+// { category, lengths } of a class with a value written by hand (p-[13px], [padding:13px]), or null.
+// A bare number is not a length. NativeWind's rem is not the web's 16 px, so on native a rem length
+// is left out.
+export function classLengths({ base, property, arbitrary }, platform) {
+  if (!arbitrary) return null;
+  const category = property === null ? UTILITY_CATEGORIES.get(base) : categoryOf(property);
+  if (!category) return null;
+  const lengths = lengthsOf([arbitrary.value], false);
+  return { category, lengths: platform === 'native' ? lengths.filter((l) => parseNumber(l.text).unit !== 'rem') : lengths };
 }
