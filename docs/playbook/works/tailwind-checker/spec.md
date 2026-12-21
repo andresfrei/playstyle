@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: unit 3a.
+Status: accepted (tailwind-checker-4). Next: units 3a1 and 3a2, at the same time.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -82,10 +82,13 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 | 1b | False positives: local icon components | Fixtures for a relative import and for each alias, and for a real second library | Done |
 | 1c | No message of a static rule holds a line number | A test that shifts the lines of every rule's failing fixtures and finds the same messages | Done |
 | 2 | The gate blocks on what is new, with copies of CSS files too | Gate tests: old finding passes and is counted, new one blocks, same finding on another line passes, a second equal one blocks, new file, missing copy, a CSS file blocked twice in a row; a file with an old nested card passes after a line is added above it. `product.md` says what the gate blocks on | Done |
-| 3a | Tailwind reader (classes and theme), the notes, and the rules on values: colour, type, minimum size, spacing and off-scale | Fixtures for each rule, for v3 and v4 themes, for a computed v3 theme, for Tailwind's own `@theme default` and for a missing preset; tests that the notes and the gate's message name the rules that do not read classes; step 2 of the Check for these rules | Pending |
+| 3a1 | The class reader: the classes of a script, with their variants, marks and hand-written values | Unit tests for each place a class is read from, for what is not a class, and for each form of a class | Pending |
+| 3a2 | The theme reader: the names and scales an app's Tailwind theme defines, and the files it could not find | Fixture apps for v3 and v4 themes, a computed v3 theme, Tailwind's own `@theme default` and a missing preset; it runs, reading only, on the six projects | Pending |
+| 3a3 | The rules on values read classes: colour, type, minimum size, spacing and off-scale | Fixtures for each rule, on v3 and v4 apps; step 2 of the Check for these rules | Pending |
+| 3a4 | The notes and the gate's message: the rules that do not read classes, and the theme files not found | Tests that both name them, and that an app without Tailwind gets neither | Pending |
 | 3b | The rules on behaviour: viewport height, focus and transitions | Fixtures for each; steps 2 and 3 of the Check | Pending |
 
-1a and 1b change different files and are built at the same time (tailwind-checker-6). 1c takes the line out of the two messages, one of them in a file of 1a, so it comes after 1a; unit 2 compares the messages, so it comes after 1c. 3a comes after 2, so its findings never block on old code; 3b uses 3a's reader.
+1a and 1b change different files and are built at the same time (tailwind-checker-6). 1c takes the line out of the two messages, one of them in a file of 1a, so it comes after 1a; unit 2 compares the messages, so it comes after 1c. 3a1 to 3a4 come after 2, so their findings never block on old code. 3a1 and 3a2 change different files and are built at the same time (tailwind-checker-8); 3a3 uses both, 3a4 comes after it, and 3b uses 3a1's reader.
 
 ## Known limits of the built units
 
