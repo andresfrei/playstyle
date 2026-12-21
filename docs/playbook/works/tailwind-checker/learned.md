@@ -37,3 +37,4 @@
 - `parseValue` reads `100vh-4rem` as one word, so a rule that runs a CSS value test on a class's hand-written value first spaces the operators, as Tailwind does.
 - `\b` does not end `not` in `[@supports_not_(...)]`, since `_` is a word character in a regular expression.
 - In the six projects no class has a fallback to a dynamic unit, while every `100vh` in their CSS files has an `svh` one.
+- The six projects have no layout transition in CSS or inline styles: all 21 findings of `floor/no-layout-transition` are classes, mostly in shadcn components.
