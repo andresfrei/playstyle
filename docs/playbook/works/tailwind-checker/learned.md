@@ -23,3 +23,6 @@
 - Tailwind 4.3.5 also takes colours in `border-bs`, `border-be`, `scrollbar-thumb` and `scrollbar-track`, and its palette has `mauve`, `mist`, `olive` and `taupe`.
 - `__unstable__loadDesignSystem` of the installed `tailwindcss` lists every utility of that version with `getClassList()`: a sure way to check a table of utilities by hand, never at run time.
 - None of the six projects sets spacing in its Tailwind theme, and torneo-pro's spacing scale comes from the TypeScript tokens of one app and holds for the whole run, as in CSS.
+- No one of the six projects sets `inlineRem` or changes one of Tailwind's default text sizes; torneo-pro and huellitas-id add names of their own (`text-body`, `text-small`).
+- In torneo-pro's mobile app each `text-xs` is 10.5 px, which is most of its `floor/min-text-size` findings.
+- `floor/min-text-size` counted `01`, `—` and `·` as words, so short labels such as "01 — Hecho para la jornada" read as running text.

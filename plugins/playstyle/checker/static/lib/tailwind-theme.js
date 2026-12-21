@@ -1,5 +1,6 @@
 // Reads what an app's Tailwind theme defines: colour names, and the text, spacing and radius
-// scales. The project's files are parsed, never executed or imported.
+// scales, and the pixels of a rem on native. The project's files are parsed, never executed or
+// imported.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { dirname, extname, join, sep } from 'node:path';
@@ -14,6 +15,8 @@ const parse = await loadParser();
 const postcss = await loadPostcss();
 
 const CONFIG_NAMES = ['js', 'cjs', 'mjs', 'ts'].map((e) => `tailwind.config.${e}`);
+const METRO_NAMES = ['js', 'cjs', 'mjs', 'ts'].map((e) => `metro.config.${e}`);
+const NATIVE_REM = 14; // NativeWind's default
 const BUILTINS = new Set(builtinModules);
 const SCRIPTS = new Set(['.js', '.cjs', '.mjs', '.jsx', '.ts', '.cts', '.mts', '.tsx']);
 const TAILWIND_CSS = /@import\s+(url\()?\s*["']?tailwindcss|@tailwind\b|@theme\b/;
@@ -48,7 +51,7 @@ function importTarget(params) {
 // ---- scales -----------------------------------------------------------------------------------
 
 // { n, unit: 'px' | 'num' | 'pct' } of a length, or null when it cannot be said. `lookup(name,
-// seen)` gives the same for a custom property.
+// seen)` gives the same for a custom property; `lookup.rem` is the pixels of a rem, or null.
 function evaluate(nodes, lookup, seen) {
   if (nodes.length === 3) {
     const [a, b] = [evaluate([nodes[0]], lookup, seen), evaluate([nodes[2]], lookup, seen)];
@@ -73,13 +76,13 @@ function evaluate(nodes, lookup, seen) {
   if (!parsed) return null;
   if (parsed.unit === '') return { n: parsed.n, unit: 'num' };
   if (parsed.unit === '%') return { n: parsed.n, unit: 'pct' };
-  const px = toPx(node.value, false);
+  const px = parsed.unit !== 'rem' ? toPx(node.value, false) : lookup.rem === null ? null : parsed.n * lookup.rem;
   return px === null ? null : { n: px, unit: 'px' };
 }
 
 // The custom properties of the files read: undefined when a name has no definition, null when it
 // cannot be resolved (a cycle, or two different values such as light and dark).
-function customProperties(definitions) {
+function customProperties(definitions, rem = 16) {
   const lookup = (name, seen) => {
     const texts = definitions.get(name);
     if (!texts) return undefined;
@@ -92,6 +95,7 @@ function customProperties(definitions) {
     const [first] = results;
     return results.every((r) => r && r.n === first.n && r.unit === first.unit) ? first : null;
   };
+  lookup.rem = rem;
   return lookup;
 }
 
@@ -237,11 +241,33 @@ function exportOf(program, name) {
   return property ? { node: property.value } : null;
 }
 
+// The pixels of a rem that NativeWind gives the app: the `inlineRem` its Metro configuration sets,
+// 14 without one, and null when it is set to anything but a number (`false`, a variable).
+function nativeRemOf(root) {
+  const file = METRO_NAMES.map((name) => join(root, name)).find(isFile);
+  if (!file) return NATIVE_REM;
+  const values = new Set();
+  try {
+    const source = readFileSync(file, 'utf8');
+    if (!source.includes('inlineRem')) return NATIVE_REM;
+    const set = (node) => values.add(node.type === 'NumericLiteral' && node.value > 0 ? node.value : null);
+    walk(parseScript(file, source), (node) => {
+      if (node.type === 'ObjectProperty' && keyName(node) === 'inlineRem') set(unwrap(node.value));
+      if (node.type === 'AssignmentExpression' && node.left.property?.name === 'inlineRem') set(unwrap(node.right));
+    });
+  } catch {
+    return null;
+  }
+  if (values.size === 0) return NATIVE_REM;
+  return values.size === 1 ? [...values][0] : null;
+}
+
 // ---- one app ----------------------------------------------------------------------------------
 
 function readApp(root) {
   const colors = { exact: new Set(), families: new Set(), keys: new Set(), computed: false };
   const text = new Map(); // name -> entry
+  let textComplete = true; // no text size is set or removed in a way that cannot be read
   const scales = { spacing: { entries: [], complete: true }, radius: { entries: [], complete: true } };
   const definitions = new Map(); // --name -> Set of value texts
   const missing = new Map();
@@ -294,6 +320,7 @@ function readApp(root) {
 
   function themeName(decl) {
     const { prop } = decl;
+    if ((prop === '--*' || prop === '--text-*') && decl.value.trim() === 'initial') textComplete = false;
     if (decl.value.trim() === 'initial' || prop.includes('*')) return;
     const named = (prefix) => (prop.startsWith(prefix) && prop.length > prefix.length ? prop.slice(prefix.length) : null);
     if (named('--color-')) colors.exact.add(named('--color-'));
@@ -409,6 +436,7 @@ function readApp(root) {
 
   const computedTheme = () => {
     colors.computed = true;
+    textComplete = false;
     scales.spacing.complete = false;
     scales.radius.complete = false;
   };
@@ -496,9 +524,15 @@ function readApp(root) {
 
   function readText(expression) {
     const node = unwrap(expression);
-    if (node.type !== 'ObjectExpression') return;
+    if (node.type !== 'ObjectExpression') {
+      textComplete = false;
+      return;
+    }
     for (const p of node.properties) {
-      if (!plain(p)) continue;
+      if (!plain(p)) {
+        textComplete = false;
+        continue;
+      }
       const value = unwrap(p.value);
       text.set(keyName(p), { value: literal(value.type === 'ArrayExpression' ? value.elements[0] : value) });
     }
@@ -575,17 +609,21 @@ function readApp(root) {
     return false;
   };
 
+  const textPx = (entry, from) => {
+    const px = entryPx(entry, from);
+    return typeof px === 'number' ? px : null;
+  };
+
   return {
     root,
+    nativeRem: nativeRemOf(root),
     colors: {
       defines: (name) => colors.exact.has(name) || under(colors.families, name) || (colors.computed && under(colors.keys, name)),
     },
-    text: new Map(
-      [...text].map(([name, entry]) => {
-        const px = entryPx(entry, lookup);
-        return [name, typeof px === 'number' ? px : null];
-      }),
-    ),
+    text: new Map([...text].map(([name, entry]) => [name, textPx(entry, lookup)])), // px, a rem being 16
+    // The px of a name in `text` when a rem is `rem` px; null when it cannot be said.
+    textPx: (name, rem) => (text.has(name) ? textPx(text.get(name), customProperties(definitions, rem)) : null),
+    textComplete,
     spacing: scale(scales.spacing),
     radius: scale(scales.radius),
     missing: [...missing.values()],
