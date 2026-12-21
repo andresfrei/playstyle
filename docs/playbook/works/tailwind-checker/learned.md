@@ -12,3 +12,6 @@
 - `floor/reduced-motion` is the only static rule with a `prepare` step, which reads facts across files, so a before-and-after comparison prepares it with the old source of every file that has a copy, deleted ones included.
 - The redesign guard walks every key of the copies map, which now holds CSS too, so what means only scripts filters by `JSX_EXTENSIONS`.
 - A stop can run for up to 240 s while a subagent edits, so `gate-stop.js` reads the list again before writing it.
+- `parseClass` takes the last `/` outside brackets as the modifier, so `w-1/2` has base `w-1` and modifier `2`: a rule with a table of utilities joins fractions back.
+- A class from a `cva` call outside `className` and `class` has `element: null`, so a rule that needs the element (focus, running text) cannot judge it.
+- In a JSX attribute a string has HTML entities and no backslash escapes, and in a script string the reverse, so a position inside a literal is computed from `model.source`, not from the node's value.
