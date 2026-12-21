@@ -1,0 +1,88 @@
+# Spec: tailwind-checker
+
+Status: accepted (tailwind-checker-4). Next: unit 1b.
+
+Delivery: one branch and one pull request per unit (playstyle-11).
+
+## What and why
+
+The static checker gives clean results that are not clean, and noise where there is no error. The review of the owner's project wikis on 2026-12-21 found it, and each point was reproduced with the checker of 0.1.1 plus commit cb4c5e0:
+
+- **Tailwind classes are not read.** A file with `min-h-screen`, `bg-green-500`, `text-[#ff0000]` and `outline-none` gives no finding. selfbase's web app, with two `min-h-screen` and one `h-screen`, gives none in 35 files. At least nine of the owner's projects use Tailwind: v4 on the web, v3 through NativeWind in the apps of huellitas-id and torneo-pro.
+- **`reflex/no-nested-cards` reports the parts of one card.** `CardHeader`, `CardTitle` and `CardContent` inside `Card` count as cards, and so does any element whose class holds the word card, such as `bg-card` or `text-card-foreground`. In unlink it gives 97 of 159 findings.
+- **`reflex/no-emoji-icons` reports the project's own icon components.** An import such as `../../ui/button-icon` counts as a second icon library; huellitas-id waived it in four files.
+
+Reading Tailwind brings many findings that were already there: coopera has at least 357 hand-written text sizes in 108 files, torneo-pro 1477 palette colours in 115. So the gate first learns to block only on what a change adds (tailwind-checker-2).
+
+### False positives
+
+- An element is a part of a card, not a card, when an element above it is a card and its name is that card's name followed by more (`CardHeader` in `Card`, `StatCardTitle` in `StatCard`, `Card.Header` in `Card`), unless its own style makes it a card. When the element above is itself named as a part, because the file does not hold the card (`CardTitle` in `CardHeader`, `Card.Header` in `Card.Root`), the card's name is its name up to the word card. Another card inside (`ProductCard` in `Card`, `Card` in `Card`) is still reported.
+- In a class name, only a class that names the element a card counts (`card`, `product-card`); a Tailwind utility that uses a colour called card does not. `finish/one-system` uses the same test and follows it.
+- Proposed, not built: an icon whose name ends in Card, such as lucide's `CreditCard`, is not a card. It is the one finding of this rule left in unlink.
+- An import of the project's own code (a relative path, or an alias such as `@/`, `~/`, `#` or `src/`) is not an icon library.
+
+### The gate blocks on what is new
+
+- The static checker runs on the changed file as it was before the edit and as it is now, both against the project's tokens as they are now. Two findings are the same when rule and message are the same, whatever their line; when there are more now than before, the extra ones are new. No message of a static rule holds a line number, since lines move: `reflex/no-nested-cards` and `finish/one-primary` lose theirs, and a test checks it for every rule.
+- New Floor findings and new unwaived Reflex findings block. The message says how many older findings stay in the files changed, by tier, and that `audit` lists them.
+- A file that did not exist before has only new findings. A changed file with no copy, or whose copy does not parse, blocks on all its findings, as today.
+- The copies are kept for CSS files too; today they are kept only for scripts. A copy stays while its file is on the list, whatever its extension; today a blocked CSS file alone would lose it and block on its old findings at the next stop. The redesign guard keeps reading scripts only.
+- Rendered findings are not compared: they block as today.
+
+### Tailwind classes
+
+- Classes are read from the string literals of `className` and `class`, also inside a condition, a template, or a call to `cn`, `clsx`, `cva`, `twMerge` or `twJoin`, and from `cva` calls outside JSX. A class built from pieces at run time is not read.
+- Variants (`dark:`, `md:`, `focus-visible:`), the important mark and the opacity (`/50`) do not hide a class.
+- The checker reads the classes itself, with a table of the utilities its rules need. It adds no dependency and does not run the project's Tailwind, which would execute the project's configuration.
+
+| Rule | What it reports in classes |
+|------|----------------------------|
+| `floor/token-color` | A colour written by hand (`bg-[#ff0000]`) and a colour of Tailwind's palette, black and white included, that the theme does not define (tailwind-checker-3). `transparent`, `current` and `inherit` pass |
+| `floor/token-type` | A font size or family written by hand (`text-[13px]`). The named sizes (`text-sm`) are a scale and pass |
+| `floor/min-text-size` | The same limits as in CSS, with the size of `text-xs` and the others taken from the theme when it sets them |
+| `floor/spacing-token`, `reflex/off-scale` | A spacing, radius or size written by hand (`p-[13px]`), under the same tests as in CSS |
+| `floor/viewport-height` | `h-screen`, `min-h-screen` and `[100vh]`, on the web, with the same exceptions as in CSS |
+| `floor/focus-visible` | `outline-none` or `outline-hidden` on an element that takes focus, with no ring, outline, border or shadow class under `focus:` or `focus-visible:` in the same element, on the web |
+| `floor/no-layout-transition` | `transition-all`, and a hand-written transition of width, height, top or left |
+
+A value that points to a variable (`bg-[var(--x)]`, `bg-(--x)`) is a token.
+
+**The project's theme.** The files are parsed, never executed.
+
+- v4: the `--color-*`, `--text-*`, `--spacing-*` and `--radius-*` variables of `@theme` blocks, in the app's CSS and in the CSS files it imports, also from another package of the workspace. Tailwind's own files (`@import "tailwindcss"` and its parts, which hold the whole palette in `@theme default`) are never read as the project's.
+- v3: `tailwind.config`, its presets and the local or workspace files they `require` or import.
+- A palette colour is the project's own when the theme defines its name (`green`, `green-500`). In a v3 config the colours can be computed, as in torneo-pro; then a name counts as defined when it is a key of an object in the config or in a file it loads.
+- `nativewind/preset` defines no colour, so it does not stop the reading. When any other preset or import is not found, palette colours are not reported in that app, and the run's notes say which file was missing.
+
+**No silent pass.** When an app uses Tailwind, the run's notes name the static rules that do not read its classes, and the gate's message says that they were not checked. The gate does not show the notes today.
+
+## Out of scope
+
+- The other static rules on Tailwind classes, contrast and tap targets among them. The notes name them.
+- The rendered checker: dark mode, screens behind a login, and old rendered findings that block.
+- Styles written in Lit (`css` templates): iris's work `apply-playstyle` asks for them as its unit U2, in this repository.
+- `reflex/no-dot-meta` against approved copy, a control moved to another component read as dropped, and `hitSlop` on react-native-web.
+- How mocks are made, and rules on the keyboard, focus order, wrapped text and size changes: later works.
+
+## Technology and skills
+
+No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default theme (`theme.css` of the installed package), [theme variables](https://tailwindcss.com/docs/theme), [colours](https://tailwindcss.com/docs/colors), where `--color-*: initial` removes the palette, and the [upgrade guide](https://tailwindcss.com/docs/upgrade-guide), where v3's `outline-none` is v4's `outline-hidden`, and [background colour](https://tailwindcss.com/docs/background-color), where `bg-(--x)` is short for `bg-[var(--x)]`. NativeWind: the preset of the 4.2.1 package, read from npm. A `tailwind.config` is a module, so running Tailwind runs the project's code (recalled, not checked).
+
+## Check
+
+1. `npm test` passes; each case above has a passing and a failing fixture.
+2. The checker runs, reading only, on unlink, coopera, selfbase, lexicon, torneo-pro and huellitas-id. In unlink no finding is on a part of a card. In selfbase the two `min-h-screen` and the `h-screen` appear. In torneo-pro's `apps/mobile` palette colours are reported. Twenty Tailwind findings per project, or all when there are fewer, are read by hand, and none is false.
+3. In a copy of coopera's web app, an edit to a file with old findings ends the turn; adding `text-[13px]` to it blocks; removing it passes.
+
+## Units
+
+| # | Unit | Check | Status |
+|---|------|-------|--------|
+| 1a | False positives: the parts of a card, and classes that use a colour called card | Fixtures for each; unlink has no finding on a part of a card | Done |
+| 1b | False positives: local icon components | Fixtures for a relative import and for each alias, and for a real second library | Pending |
+| 1c | No message of a static rule holds a line number | A test that shifts the lines of every rule's failing fixtures and finds the same messages | Pending |
+| 2 | The gate blocks on what is new, with copies of CSS files too | Gate tests: old finding passes and is counted, new one blocks, same finding on another line passes, a second equal one blocks, new file, missing copy, a CSS file blocked twice in a row; a file with an old nested card passes after a line is added above it. `product.md` says what the gate blocks on | Pending |
+| 3a | Tailwind reader (classes and theme), the notes, and the rules on values: colour, type, minimum size, spacing and off-scale | Fixtures for each rule, for v3 and v4 themes, for a computed v3 theme, for Tailwind's own `@theme default` and for a missing preset; tests that the notes and the gate's message name the rules that do not read classes; step 2 of the Check for these rules | Pending |
+| 3b | The rules on behaviour: viewport height, focus and transitions | Fixtures for each; steps 2 and 3 of the Check | Pending |
+
+1a and 1b change different files and are built at the same time (tailwind-checker-6). 1c takes the line out of the two messages, one of them in a file of 1a, so it comes after 1a; unit 2 compares the messages, so it comes after 1c. 3a comes after 2, so its findings never block on old code; 3b uses 3a's reader.
