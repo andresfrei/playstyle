@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: unit 3a3.
+Status: accepted (tailwind-checker-4). Next: unit 3a3a.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -39,7 +39,7 @@ Reading Tailwind brings many findings that were already there: coopera has at le
 |------|----------------------------|
 | `floor/token-color` | A colour written by hand (`bg-[#ff0000]`) and a colour of Tailwind's palette, black and white included, that the theme does not define (tailwind-checker-3). `transparent`, `current` and `inherit` pass |
 | `floor/token-type` | A font size or family written by hand (`text-[13px]`). The named sizes (`text-sm`) are a scale and pass |
-| `floor/min-text-size` | The same limits as in CSS, with the size of `text-xs` and the others taken from the theme when it sets them |
+| `floor/min-text-size` | The same limits as in CSS, with the size of `text-xs` and the others taken from the theme when it sets them. On native a rem is 14 px, NativeWind's default, so `text-xs` is 10.5 px there, unless the app's Metro configuration sets `inlineRem` |
 | `floor/spacing-token`, `reflex/off-scale` | A spacing, radius or size written by hand (`p-[13px]`), under the same tests as in CSS |
 | `floor/viewport-height` | `h-screen`, `min-h-screen` and `[100vh]`, on the web, with the same exceptions as in CSS |
 | `floor/focus-visible` | `outline-none` or `outline-hidden` on an element that takes focus, with no ring, outline, border or shadow class under `focus:` or `focus-visible:` in the same element, on the web |
@@ -66,7 +66,7 @@ A value that points to a variable (`bg-[var(--x)]`, `bg-(--x)`) is a token.
 
 ## Technology and skills
 
-No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default theme (`theme.css` of the installed package), [theme variables](https://tailwindcss.com/docs/theme), [colours](https://tailwindcss.com/docs/colors), where `--color-*: initial` removes the palette, and the [upgrade guide](https://tailwindcss.com/docs/upgrade-guide), where v3's `outline-none` is v4's `outline-hidden`, and [background colour](https://tailwindcss.com/docs/background-color), where `bg-(--x)` is short for `bg-[var(--x)]`. NativeWind: the preset of the 4.2.1 package, read from npm. A `tailwind.config` is a module, so running Tailwind runs the project's code (recalled, not checked).
+No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default theme (`theme.css` of the installed package), [theme variables](https://tailwindcss.com/docs/theme), [colours](https://tailwindcss.com/docs/colors), where `--color-*: initial` removes the palette, and the [upgrade guide](https://tailwindcss.com/docs/upgrade-guide), where v3's `outline-none` is v4's `outline-hidden`, and [background colour](https://tailwindcss.com/docs/background-color), where `bg-(--x)` is short for `bg-[var(--x)]`. NativeWind: the preset of the 4.2.1 package, read from npm, and its [rem of 14 px on native](https://www.nativewind.dev/docs/api/with-nativewind). A `tailwind.config` is a module, so running Tailwind runs the project's code (recalled, not checked).
 
 ## Check
 
@@ -84,11 +84,13 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 | 2 | The gate blocks on what is new, with copies of CSS files too | Gate tests: old finding passes and is counted, new one blocks, same finding on another line passes, a second equal one blocks, new file, missing copy, a CSS file blocked twice in a row; a file with an old nested card passes after a line is added above it. `product.md` says what the gate blocks on | Done |
 | 3a1 | The class reader: the classes of a script, with their variants, marks and hand-written values | Unit tests for each place a class is read from, for what is not a class, and for each form of a class | Done |
 | 3a2 | The theme reader: the names and scales an app's Tailwind theme defines, and the files it could not find | Fixture apps for v3 and v4 themes, a computed v3 theme, Tailwind's own `@theme default` and a missing preset; it runs, reading only, on the six projects | Done |
-| 3a3 | The rules on values read classes: colour, type, minimum size, spacing and off-scale | Fixtures for each rule, on v3 and v4 apps; step 2 of the Check for these rules | Pending |
+| 3a3a | The rule on colour classes, `floor/token-color`, and what every rule on classes uses: an app's classes and theme, reachable from a rule | Fixtures on v3 and v4 apps, with a missing preset and with no Tailwind; step 2 of the Check for this rule | Pending |
+| 3a3b | The rules on type classes: `floor/token-type` and `floor/min-text-size` | Fixtures for each rule, on v3 and v4 apps and on NativeWind; step 2 of the Check for these rules | Pending |
+| 3a3c | The rules on spacing, radius and size classes: `floor/spacing-token` and `reflex/off-scale` | Fixtures for each rule, on v3 and v4 apps; step 2 of the Check for these rules | Pending |
 | 3a4 | The notes and the gate's message: the rules that do not read classes, and the theme files not found | Tests that both name them, and that an app without Tailwind gets neither | Pending |
 | 3b | The rules on behaviour: viewport height, focus and transitions | Fixtures for each; steps 2 and 3 of the Check | Pending |
 
-1a and 1b change different files and are built at the same time (tailwind-checker-6). 1c takes the line out of the two messages, one of them in a file of 1a, so it comes after 1a; unit 2 compares the messages, so it comes after 1c. 3a1 to 3a4 come after 2, so their findings never block on old code. 3a1 and 3a2 change different files and are built at the same time (tailwind-checker-8); 3a3 uses both, 3a4 comes after it, and 3b uses 3a1's reader.
+1a and 1b change different files and are built at the same time (tailwind-checker-6). 1c takes the line out of the two messages, one of them in a file of 1a, so it comes after 1a; unit 2 compares the messages, so it comes after 1c. 3a1 to 3a4 come after 2, so their findings never block on old code. 3a1 and 3a2 change different files and are built at the same time (tailwind-checker-8); 3a3a uses both; 3a3b and 3a3c use what 3a3a builds, change different files and are built at the same time (tailwind-checker-9, tailwind-checker-10). 3a4 comes after them, and 3b uses 3a1's reader.
 
 ## Known limits of the built units
 
