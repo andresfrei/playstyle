@@ -1,6 +1,6 @@
 # Spec: tailwind-checker
 
-Status: accepted (tailwind-checker-4). Next: unit 3a2.
+Status: accepted (tailwind-checker-4). Next: unit 3a3.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -83,7 +83,7 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 | 1c | No message of a static rule holds a line number | A test that shifts the lines of every rule's failing fixtures and finds the same messages | Done |
 | 2 | The gate blocks on what is new, with copies of CSS files too | Gate tests: old finding passes and is counted, new one blocks, same finding on another line passes, a second equal one blocks, new file, missing copy, a CSS file blocked twice in a row; a file with an old nested card passes after a line is added above it. `product.md` says what the gate blocks on | Done |
 | 3a1 | The class reader: the classes of a script, with their variants, marks and hand-written values | Unit tests for each place a class is read from, for what is not a class, and for each form of a class | Done |
-| 3a2 | The theme reader: the names and scales an app's Tailwind theme defines, and the files it could not find | Fixture apps for v3 and v4 themes, a computed v3 theme, Tailwind's own `@theme default` and a missing preset; it runs, reading only, on the six projects | Pending |
+| 3a2 | The theme reader: the names and scales an app's Tailwind theme defines, and the files it could not find | Fixture apps for v3 and v4 themes, a computed v3 theme, Tailwind's own `@theme default` and a missing preset; it runs, reading only, on the six projects | Done |
 | 3a3 | The rules on values read classes: colour, type, minimum size, spacing and off-scale | Fixtures for each rule, on v3 and v4 apps; step 2 of the Check for these rules | Pending |
 | 3a4 | The notes and the gate's message: the rules that do not read classes, and the theme files not found | Tests that both name them, and that an app without Tailwind gets neither | Pending |
 | 3b | The rules on behaviour: viewport height, focus and transitions | Fixtures for each; steps 2 and 3 of the Check | Pending |
@@ -95,3 +95,5 @@ No new technology or skill. Checked on 2026-12-21: Tailwind 4.3.5's default them
 - 2: all the copies stay while any file is on the list, since the redesign guard needs them together. So a file that passed keeps its first copy while another file blocks: a finding removed and put back in that time counts as older, and one the owner adds outside Claude Code counts as new at the next edit.
 - 2: some messages hold a measured value, such as a tap target's size, so an old finding whose value changes counts as new.
 - 3a1: these classes are not read: those of other attributes (`contentContainerClassName`, `titleClassName`), of a string kept in a variable or joined with `+`, and of a helper that is not in the list above.
+- 3a2: the app of a file is the nearest folder with a `package.json`, so a package of components with neither a Tailwind stylesheet nor the dependency counts as an app without Tailwind. None of the six projects has one with classes.
+- 3a2: Tailwind's own files are never read, so a v3 config that spreads `tailwindcss/colors` into its colours does not define the palette.

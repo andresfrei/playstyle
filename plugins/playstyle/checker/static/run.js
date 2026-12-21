@@ -4,33 +4,19 @@
 // against the tokens of the files as they are now. Only files the run has a model of are compared.
 // A file whose old source does not parse, or on which a rule crashes, is named in `uncompared`,
 // has no before finding and is not an error of the run.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCssModel } from './lib/css-model.js';
+import { walkDir } from './lib/files.js';
 import { buildScriptModel } from './lib/script-model.js';
 import { buildProject, defaultIsTokenFile } from './lib/tokens.js';
 import { STATIC_RULES } from './index.js';
 
 export class UsageError extends Error {}
+export { IGNORED_DIRS, IGNORED_SUBPATHS } from './lib/files.js';
 
 export const EXTENSIONS = new Set(['.css', '.tsx', '.jsx', '.ts', '.js']);
-// Directories a directory walk does not enter: dependencies, build output and caches, tool
-// folders, and the places tests, mocks, stories and fixtures live (they are not screens). A path
-// ending in one of IGNORED_SUBPATHS is skipped too. A file named directly is always checked.
-export const IGNORED_DIRS = new Set([
-  'node_modules', 'dist', 'build', '.git', '.next', '.expo', 'web-build', 'out', '.turbo',
-  'storybook-static', 'coverage', '.claude',
-  '__tests__', '__mocks__', 'e2e', 'fixtures',
-]);
-export const IGNORED_SUBPATHS = [['ios', 'Pods'].join(sep), ['android', 'build'].join(sep)];
-// Files a directory walk skips by name: *.test.*, *.spec.* and *.stories.*.
-const TEST_MARKERS = ['.test.', '.spec.', '.stories.'];
-
-const isIgnoredDir = (name, full) =>
-  IGNORED_DIRS.has(name) || IGNORED_SUBPATHS.some((sub) => full.endsWith(sep + sub));
-const isTestFile = (name) => TEST_MARKERS.some((m) => name.includes(m));
-
 const RULES_JSON = fileURLToPath(new URL('../../rules/rules.json', import.meta.url));
 
 export function loadRuleMeta() {
@@ -45,18 +31,6 @@ function statOrUsage(path) {
   }
 }
 
-function walkDir(dir, out) {
-  const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1));
-  for (const entry of entries) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (!isIgnoredDir(entry.name, full)) walkDir(full, out);
-    } else if (entry.isFile() && EXTENSIONS.has(extname(entry.name).toLowerCase()) && !isTestFile(entry.name)) {
-      out.push(full);
-    }
-  }
-}
-
 // Absolute paths of the .css/.tsx/.jsx/.ts/.js files under the given paths, in order, without repeats.
 // Directories are walked (see IGNORED_DIRS); a file given by name is always included.
 export function collectFiles(paths) {
@@ -64,7 +38,7 @@ export function collectFiles(paths) {
   for (const p of paths) {
     const abs = resolve(p);
     if (statOrUsage(abs).isDirectory()) {
-      walkDir(abs, out);
+      walkDir(abs, out, { extensions: EXTENSIONS });
     } else if (EXTENSIONS.has(extname(abs).toLowerCase())) {
       out.push(abs);
     } else {
