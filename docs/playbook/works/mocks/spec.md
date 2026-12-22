@@ -1,6 +1,6 @@
 # Spec: mocks
 
-Status: accepted on 2026-12-21 (mocks-9); no unit is built yet.
+Status: accepted on 2026-12-21 (mocks-9); in progress, see Units.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -82,7 +82,7 @@ Checked on 2026-12-21, on the owner's canvases:
 
 | # | Unit | Check | Status |
 |---|------|-------|--------|
-| 1 | The script that checks an artboard's values against `tokens.json` | Fixtures for each kind of value, for what passes, for a missing scale and for a value not read; step 3 of the Check | Pending |
+| 1 | The script that checks an artboard's values against `tokens.json` | Fixtures for each kind of value, for what passes, for a missing scale and for a value not read; step 3 of the Check | Done |
 | 2 | The script that renders artboards to PNG with the canvas's runtime and uploaded files | Tests with a small runtime of our own as the fixture: a hole left, a blank page, a file that fails, a frame's size; by hand, one real artboard with a template and one with an uploaded image | Pending |
 | 3 | `mock`: which canvas, and the system up to date | Step 5 of the Check; a canvas with an old palette is refreshed and its old artboards are listed | Pending |
 | 4 | `mock`: decisions, data and states before drawing, and the check of unit 1 before publishing | A trial with a value the server lacks and a decision that contradicts the request: both are asked before drawing | Pending |

@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+// Checks the values drawn in claude.ai Design artboards against the Design System's tokens.json,
+// before they are published (mocks-4).
+//
+// usage: check-artboard.js --tokens <tokens.json> <artboard.dc.html>...
+//
+//   --tokens <file>   the tokens.json of the Design System.
+//   --help            print this text.
+//
+// Read: style and style-* attributes, <style>, the literal values of the data-dc-script, the
+// colours offered by data-props and the paint attributes of SVG.
+//
+// Output (stdout): { findings: [{ file, line, column, kind, property, value, nearest, message }],
+// notChecked: [{ file, line, property, value, reason }], notes, summary: { files, checked, total,
+// byKind, errors } }. kind is color, font-size, font-family, spacing, radius or shadow. nearest is
+// the closest token, { name, value }, or null. notChecked is what could not be read or compared:
+// it is not clean, look at it. notes names the kinds the system has no tokens for.
+//
+// Exit codes:
+//   0  no finding
+//   1  at least one finding
+//   2  usage error; tokens.json or an artboard that cannot be read; or the check not loading (the
+//      JSON, with the error, is still printed)
+//
+// The logic is in plugins/playstyle/mock/.
+import { parseArgs } from 'node:util';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const USAGE = 'usage: check-artboard.js --tokens <tokens.json> <artboard.dc.html>...';
+
+export async function main(argv, out = process.stdout) {
+  let args;
+  try {
+    args = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: { tokens: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+    });
+  } catch (error) {
+    console.error(`${error.message}\n${USAGE}`);
+    return 2;
+  }
+  if (args.values.help) {
+    out.write(`${USAGE}\n`);
+    return 0;
+  }
+  if (!args.values.tokens || args.positionals.length === 0) {
+    console.error(USAGE);
+    return 2;
+  }
+  let result;
+  try {
+    // Loaded here so a missing @babel/parser or postcss ends as JSON and exit 2, never exit 1.
+    const { checkArtboards } = await import('../mock/check.js');
+    result = checkArtboards({ tokens: args.values.tokens, files: args.positionals });
+  } catch (error) {
+    const message = `the artboard check did not run: ${error.message}`;
+    result = {
+      findings: [],
+      notChecked: [],
+      notes: [],
+      summary: { files: 0, checked: {}, total: 0, byKind: {}, errors: [{ file: null, fatal: true, message, line: null, column: null }] },
+    };
+  }
+  out.write(`${JSON.stringify(result, null, 2)}\n`);
+  if (result.summary.errors.some((e) => e.fatal)) return 2;
+  return result.findings.length > 0 ? 1 : 0;
+}
+
+// True when this file is the script being run, also when it is run through a symlink.
+function isMain() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
+  process.exitCode = await main(process.argv.slice(2));
+}
