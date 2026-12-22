@@ -6,7 +6,7 @@ import { parseValue, splitCommas } from '../checker/static/lib/value.js';
 import { findColorLiterals } from '../checker/static/lib/color.js';
 import { toPx } from '../checker/static/lib/units.js';
 import { inspect, groupPaints } from './check.js';
-import { readArtboard } from './read.js';
+import { readDrawing } from './read.js';
 import { readSystem } from './system.js';
 import { kindOf } from './props.js';
 import { readColor, sameColor } from './colors.js';
@@ -143,8 +143,8 @@ function uses({ kind: found, property, value, reason }, painted, { stale, gone }
   return colorsOf(nodes).flatMap((c) => shadows((l) => l.color && sameColor(l.color, c)));
 }
 
-function checkFile(file, source, { installed, current, comparison }, given) {
-  const artboard = readArtboard(file, source, given);
+function checkFile(file, source, { installed, current, comparison }, find) {
+  const artboard = readDrawing(file, source, find);
   const before = inspect(file, artboard, installed);
   const after = inspect(file, artboard, current);
   const key = ({ offset, entry }) => `${offset} ${entry.property} ${entry.value} ${entry.reason ?? ''}`;
@@ -223,9 +223,10 @@ export function staleArtboards({ installed, current, files }) {
   result.tokens = comparison.tokens;
   result.notes = comparison.notes;
   const given = new Set(files.map((f) => resolve(f)));
+  const find = (path) => (given.has(path) ? path : null);
   for (const file of files) {
     try {
-      const { values, notChecked } = checkFile(file, readFileSync(file, 'utf8'), { ...systems, comparison }, given);
+      const { values, notChecked } = checkFile(file, readFileSync(file, 'utf8'), { ...systems, comparison }, find);
       if (values.length > 0) result.artboards.push({ file, values });
       if (notChecked > 0) result.notChecked.push({ file, count: notChecked });
       result.summary.files += 1;

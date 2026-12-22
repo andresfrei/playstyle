@@ -2,32 +2,43 @@
 // Checks the values drawn in claude.ai Design artboards against the Design System's tokens.json,
 // before they are published (mocks-4).
 //
-// usage: check-artboard.js --tokens <tokens.json> <artboard.dc.html>...
+// usage: check-artboard.js --tokens <tokens.json> [--before <folder>] <artboard.dc.html | sheet.css>...
 //
 //   --tokens <file>   the tokens.json of the Design System.
+//   --before <folder> the published version of the files, each under its base name: only what
+//                     the change adds is listed. A file with none there is new.
 //   --help            print this text.
+//
+// A sheet given is checked itself, and its variables resolve in the artboards that link or import
+// it. A sheet that is not given is not read.
 //
 // Read: style and style-* attributes, <style>, the literal values of the data-dc-script, the
 // colours offered by data-props and the paint attributes of SVG.
 //
 // Output (stdout): { findings: [{ file, line, column, kind, property, value, nearest, message }],
-// notChecked: [{ file, line, property, value, reason }], notes, summary: { files, checked, total,
-// byKind, errors } }. kind is color, font-size, font-family, spacing, radius or shadow. nearest is
+// notChecked: [{ file, line, property, value, reason }], existing: [{ kind, value, nearest, count,
+// files }], notes, summary: { files, checked, total, byKind, existing: { findings, notChecked },
+// errors } }. kind is color, font-size, font-family, spacing, radius or shadow. nearest is
 // the closest token, { name, value }, or null. notChecked is what could not be read or compared:
 // it is not clean, look at it. notes names the kinds the system has no tokens for.
 //
+// With --before, findings and notChecked hold only what was added: the same kind, property and
+// value, on any line, was there before, and more of it than before is added. existing is what was
+// already there, by kind and value, the most used first; summary.existing counts it and the older
+// notChecked. notes says which file could not be compared. total and byKind count findings only.
+//
 // Exit codes:
-//   0  no finding
+//   0  no finding (existing alone is 0)
 //   1  at least one finding
-//   2  usage error; tokens.json or an artboard that cannot be read; or the check not loading (the
-//      JSON, with the error, is still printed)
+//   2  usage error; tokens.json, an artboard or the --before folder that cannot be read; or the
+//      check not loading (the JSON, with the error, is still printed)
 //
 // The logic is in plugins/playstyle/mock/.
 import { parseArgs } from 'node:util';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const USAGE = 'usage: check-artboard.js --tokens <tokens.json> <artboard.dc.html>...';
+const USAGE = 'usage: check-artboard.js --tokens <tokens.json> [--before <folder>] <artboard.dc.html | sheet.css>...';
 
 export async function main(argv, out = process.stdout) {
   let args;
@@ -35,7 +46,7 @@ export async function main(argv, out = process.stdout) {
     args = parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { tokens: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+      options: { tokens: { type: 'string' }, before: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
     });
   } catch (error) {
     console.error(`${error.message}\n${USAGE}`);
@@ -53,14 +64,15 @@ export async function main(argv, out = process.stdout) {
   try {
     // Loaded here so a missing @babel/parser or postcss ends as JSON and exit 2, never exit 1.
     const { checkArtboards } = await import('../mock/check.js');
-    result = checkArtboards({ tokens: args.values.tokens, files: args.positionals });
+    result = checkArtboards({ tokens: args.values.tokens, files: args.positionals, before: args.values.before });
   } catch (error) {
     const message = `the artboard check did not run: ${error.message}`;
     result = {
       findings: [],
       notChecked: [],
+      existing: [],
       notes: [],
-      summary: { files: 0, checked: {}, total: 0, byKind: {}, errors: [{ file: null, fatal: true, message, line: null, column: null }] },
+      summary: { files: 0, checked: {}, total: 0, byKind: {}, existing: { findings: 0, notChecked: 0 }, errors: [{ file: null, fatal: true, message, line: null, column: null }] },
     };
   }
   out.write(`${JSON.stringify(result, null, 2)}\n`);

@@ -1,20 +1,16 @@
 // One artboard as lists: the declarations it draws with, its SVG paint attributes, and what of it
 // could not be read.
 import { dirname, resolve } from 'node:path';
-import { buildCssModel } from '../checker/static/lib/css-model.js';
-import { loadPostcss } from '../lib/deps.js';
 import { tokenize, positions } from './html.js';
-import { blankHoles, splitDeclarations } from './declarations.js';
+import { blankHoles, showHoles, splitDeclarations } from './declarations.js';
 import { cssName } from './props.js';
 import { readScript } from './script.js';
-
-const postcss = await loadPostcss();
+import { isSheet, sheetRef, readCss, readSheet, importedDecls } from './sheets.js';
 
 const PAINT = ['fill', 'stroke', 'stop-color', 'flood-color', 'color', 'font-size', 'font-family'];
-const FONTS = /^(?:https?:)?\/\/fonts\.(?:googleapis|gstatic)\.com\//i;
 
-// { decls: [{ prop, value, offset, label? }], paints, unread: [{ property, value, offset, reason }], position }
-export function readArtboard(file, source, given) {
+// { decls: [{ prop, value, offset, label? }], shared (the declarations of its sheets), paints, unread: [{ property, value, offset, reason }], position }
+export function readArtboard(file, source, find) {
   const position = positions(source);
   const { elements, broken } = tokenize(source);
   const decls = [];
@@ -33,33 +29,19 @@ export function readArtboard(file, source, given) {
     }
   };
 
+  // The sheets the artboard brings in, by <link> or @import.
+  const paths = [];
+  const link = (offset, href) => {
+    const ref = sheetRef(href, file, find);
+    if (ref?.path) paths.push(ref.path);
+    else if (ref) skip(offset, '<link>', showHoles(href), ref.reason);
+  };
+
   const sheet = (body) => {
-    const css = blankHoles(body.text);
-    const local = positions(css);
-    const at = (line, column) => body.at(local.lineStart(line) + column - 1);
-    try {
-      for (const block of buildCssModel(file, css).blocks) {
-        for (const d of block.decls) {
-          decls.push({ prop: d.prop, value: d.value, offset: at(d.line, d.column) });
-        }
-      }
-      // What the model has no block for: an import, and declarations straight inside an at-rule.
-      const root = postcss.parse(css, { from: file });
-      root.walkAtRules('import', (rule) => {
-        const url = rule.params.replace(/^url\(\s*/i, '').replace(/^["']/, '');
-        if (!FONTS.test(url)) skip(at(rule.source.start.line, rule.source.start.column), '@import', rule.params, 'an imported sheet is not read');
-      });
-      root.walkDecls((d) => {
-        for (let p = d.parent; p.type !== 'root'; p = p.parent) {
-          if (p.type === 'rule' || /keyframes$|^font-face$/.test(p.name)) return;
-        }
-        const where = d.parent.type === 'root' ? 'outside any rule' : `straight inside @${d.parent.name}`;
-        skip(at(d.source.start.line, d.source.start.column), d.prop, d.value, `a declaration ${where} is not read`);
-      });
-    } catch (error) {
-      if (error.name !== 'CssSyntaxError') throw error;
-      skip(at(error.line ?? 1, error.column ?? 1), '<style>', '', `the <style> does not parse, none of it is checked: ${error.reason}`);
-    }
+    const css = readCss(file, { text: blankHoles(body.text), at: body.at }, { from: file, find, label: '<style>' });
+    decls.push(...css.decls);
+    unread.push(...css.unread);
+    paths.push(...css.paths);
   };
 
   const script = (element) => {
@@ -113,16 +95,18 @@ export function readArtboard(file, source, given) {
         skip(offset, '<script>', '', 'only the data-dc-script is read');
       }
     } else if (name === 'link' && /\bstylesheet\b/i.test(attrs.get('rel')?.text ?? '')) {
-      const href = attrs.get('href')?.text ?? '';
-      if (!FONTS.test(href)) skip(offset, '<link>', href, 'a linked sheet is not read');
+      link(offset, attrs.get('href')?.text ?? '');
     } else if (name === 'dc-import') {
       const child = attrs.get('name')?.text ?? '';
-      if (!child || !given.has(resolve(dirname(file), `${child}.dc.html`))) {
+      if (!child || find(resolve(dirname(file), `${child}.dc.html`)) === null) {
         skip(offset, '<dc-import>', child, `${child}.dc.html is not among the files given: pass that file too`);
       }
     } else if (name === 'x-import') {
       skip(offset, '<x-import>', attrs.get('from')?.text ?? '', 'a component from a module is not read');
     }
   }
-  return { decls, paints, unread, position };
+  return { decls, shared: importedDecls(paths, find), paints, unread, position, where: 'artboard' };
 }
+
+// An artboard or a sheet, by its name.
+export const readDrawing = (file, source, find) => (isSheet(file) ? readSheet : readArtboard)(file, source, find);
