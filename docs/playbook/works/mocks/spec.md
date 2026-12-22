@@ -85,11 +85,12 @@ Checked on 2026-12-21, on the owner's canvases:
 |---|------|-------|--------|
 | 1 | The script that checks an artboard's values against `tokens.json` | Fixtures for each kind of value, for what passes, for a missing scale and for a value not read; step 3 of the Check | Done |
 | 2 | The script that renders artboards to PNG with the canvas's runtime and uploaded files | Tests with a small runtime of our own as the fixture: a hole left, a blank page, a file that fails, a frame's size; by hand, one real artboard with a template and one with an uploaded image | Done |
-| 3 | `mock`: which canvas, and the system up to date | Step 5 of the Check; a canvas with an old palette is refreshed and its old artboards are listed | Pending |
+| 3 | `mock`: which canvas | Step 5 of the Check | Done |
+| 3b | `mock`: the system up to date, with the script that lists the artboards that use an old value | Fixtures for each kind of value, a removed token and a reused value; a canvas with an old palette is refreshed and its old artboards are listed | Pending |
 | 4 | `mock`: decisions, data and states before drawing, and the check of unit 1 before publishing | A trial with a value the server lacks and a decision that contradicts the request: both are asked before drawing | Pending |
 | 5 | `mock`: approval, the copy in the repository, and the line for the project's `CLAUDE.md` | A trial leaves the files, PNGs and README, and no runtime | Pending |
 | 6 | `compare`, the skill and its agent | A trial on a screen with three differences put in by hand and one accepted | Pending |
 | 7 | `critique` captures a mockup with the render of unit 2 | Step 4 of the Check | Done |
 | 8 | The pilot on puntoverde, and the README and `product.md` | Step 2 of the Check | Pending |
 
-1 and 2 change different files and are built at the same time (mocks-10). 3, 4 and 5 change the same skill and go in that order; 4 uses 1, and 5 uses 2. 7 uses 2 and changes another skill, so it is built with 3. 6 reads what 5 saves. 8 comes last.
+1 and 2 change different files and are built at the same time (mocks-10). 3, 3b, 4 and 5 change the same skill and go in that order; 3b and 4 use 1, and 5 uses 2. 7 uses 2 and changes another skill, so it is built with 3, and so is the script of 3b (mocks-11). 6 reads what 5 saves. 8 comes last.
