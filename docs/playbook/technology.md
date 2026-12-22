@@ -4,8 +4,8 @@ Decided in [playstyle-10](works/playstyle/decisions.md); versions checked on the
 
 | Need | Choice | Version | Why |
 |------|--------|---------|-----|
-| Delivery to Claude Code | A plugin with its own marketplace in this repository: skills, a fresh-context critic agent, a `Stop` hook for the gate | Claude Code 2.1.339 (tested) | The same form as playbook, its sibling (playstyle-2) |
-| Scripts | Plain Node ESM JavaScript, no build step | Node 22 or later; tested on 26.13.1 | One runtime, nothing to compile on install |
+| Delivery to Claude Code | A plugin with its own marketplace in this repository: skills, two fresh-context agents (`critic`, and `comparer` for mocks-2), and hooks: `Stop` for the gate, `PreToolUse` and `PostToolUse` to record what a turn changes, `SessionStart` to install the dependencies | Claude Code 2.1.339 (tested) | The same form as playbook, its sibling (playstyle-2) |
+| Scripts | Plain Node ESM JavaScript, no build step | Node 22.18 or later in the 22 line, or 24.11 or later, as `@babel/parser` asks (audit-2026-12-22-2); tested on 26.13.1 | One runtime, nothing to compile on install |
 | Rendering for the gate | Playwright with Chromium | 1.65.2 | Renders the web build at several widths (playstyle-7) |
 | Static checks | @babel/parser for TSX, postcss for CSS | 8.1.5, 8.5.34 | Parsers, not regular expressions, so a rule reads code reliably |
 | Tailwind classes and themes | A table of utilities of its own, and a reader that parses the theme (`@theme`, `tailwind.config` and its presets) and never executes it | Checked against Tailwind 4.3.5 and the NativeWind 4.2.1 preset | No new dependency, and running a project's Tailwind would run its configuration (tailwind-checker-4) |
@@ -13,6 +13,8 @@ Decided in [playstyle-10](works/playstyle/decisions.md); versions checked on the
 | Tests | `node:test` | built into Node | No test dependency |
 
 Delivery default: one branch and one pull request per unit (playstyle-11).
+
+Security audit: `npm audit --json` (sends the dependencies' names and versions to the npm registry) and `npx -y is-my-node-vulnerable` (checks this machine's Node) (audit-2026-12-22-1; https://docs.npmjs.com/cli/commands/npm-audit, https://github.com/nodejs/is-my-node-vulnerable, 2026-12-22).
 
 Versioning: the version is declared in `plugins/playstyle/.claude-plugin/plugin.json`, in `.claude-plugin/marketplace.json`, and in `package.json`; after the merge of each work, `close` recommends a tag; the first version is 0.1.0 (playstyle-12).
 

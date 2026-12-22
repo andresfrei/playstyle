@@ -25,4 +25,4 @@ Closed: [playstyle](works/playstyle/spec.md), the first version, [tailwind-check
 | `technology.md` | What playstyle is built on, the delivery default, and the versioning |
 | `works/<work>/` | Per work: `spec.md`, its definition and units, and `decisions.md` |
 
-Last audit: 2026-12-08, after work playstyle. Contradictions: 3, 3 resolved.
+Last audit: 2026-12-22, after work mocks. Contradictions: 6, 6 resolved.
