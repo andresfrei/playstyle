@@ -90,7 +90,7 @@ Checked on 2026-12-21, on the owner's canvases:
 | 3 | `mock`: which canvas | Step 5 of the Check | Done |
 | 3b | `mock`: the system up to date, with the script that lists the artboards that use an old value | Fixtures for each kind of value, a removed token and a reused value; a canvas with an old palette is refreshed and its old artboards are listed | Done |
 | 4 | The check compares an artboard with its published version, groups what was already there by value, and reads the canvas's own sheets | Fixtures for a value added, one that was there, one more use of it, a new artboard, and a sheet given and not given; by hand, the Selfbase canvas with its `theme.css` | Done |
-| 4b | `mock`: decisions, data and states before drawing, and the check of unit 1 before publishing | A trial with a value the server lacks and a decision that contradicts the request: both are asked before drawing | Pending |
+| 4b | `mock`: decisions, data and states before drawing, and the check of unit 1 before publishing | A trial with a value the server lacks and a decision that contradicts the request: both are asked before drawing | Done |
 | 5 | `mock`: approval, the copy in the repository, and the line for the project's `CLAUDE.md` | A trial leaves the files, PNGs and README, and no runtime | Pending |
 | 6 | `compare`, the skill and its agent | A trial on a screen with three differences put in by hand and one accepted | Pending |
 | 7 | `critique` captures a mockup with the render of unit 2 | Step 4 of the Check | Done |
