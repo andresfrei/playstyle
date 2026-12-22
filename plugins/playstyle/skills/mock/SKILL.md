@@ -1,11 +1,11 @@
 ---
 name: mock
-description: Design a new screen of the product on a claude.ai Design canvas that installs the product's Design System artifact, before any code is written, and record the design choices the owner takes. Use this whenever the user wants to mock, mock up, sketch, draw, prototype or design a new screen, page, view, form, dashboard or flow of an app, or wants to see how a screen could look before building it, even if they do not say "mock". The screen is drawn with the product's own tokens, never an invented look, as one artboard on the product's one canvas, with its empty, loading and error states. It changes no app code; the owner's choices go in the current work's decisions.md with their words.
+description: Design a new screen of the product on a claude.ai Design canvas that installs the product's Design System artifact, before any code is written, and record the design choices the owner takes. Use this whenever the user wants to mock, mock up, sketch, draw, prototype or design a new screen, page, view, form, dashboard or flow of an app, or wants to see how a screen could look before building it, even if they do not say "mock". The screen is drawn with the product's own tokens, never an invented look, as one artboard on the product's own canvas, with its empty, loading and error states. It changes no app code; the owner's choices go in the current work's decisions.md with their words.
 ---
 
 # mock
 
-Draw a new screen on the product's Design canvas, with the product's Design System installed, before any code exists (playstyle-35). One canvas per product: each screen is a new artboard, so the screens sit side by side. The canvas link is kept in `docs/playbook/design.md` as a line `Design canvas: <url>`, as `sync` keeps `Design System artifact: <url>` (playstyle-19).
+Draw a new screen on the product's Design canvas, with the product's Design System installed, before any code exists (playstyle-35). Each screen is a new artboard on a canvas the product already has, so the screens sit side by side. A product has one canvas, or more when the owner wants them apart (mocks-5). Each is kept in `docs/playbook/design.md` as a line `Design canvas: <url>`, followed by ` - <what it covers>` when there is more than one, as `sync` keeps `Design System artifact: <url>` (playstyle-19).
 
 The claude-artifacts MCP tools used here: `describe_type`, `create_from_type`, `list_files`, `read_file`, `publish_files`, `copy_file`, `upload_asset`, `list_artifacts`.
 
@@ -19,10 +19,17 @@ The claude-artifacts MCP tools used here: `describe_type`, `create_from_type`, `
 
 4. **Read what the screen builds on.** From the Design System artifact (`read_file` with paths), `project/README.md` and `project/tokens.json`. From the app, the existing screens nearest to this one (code files), so the new screen reuses their patterns and copy. Respect the mode (Operate: dense, dashboards and forms; Read: content), the rules of `design.md`, and playstyle's Floor rules in `${CLAUDE_PLUGIN_ROOT}/rules/rules.json`, drawn in: tokens only, tap targets, contrast, focus, and the states.
 
-5. **Find the canvas.** The link is the line `Design canvas: <url>` in `design.md`.
-   - Missing: call `create_from_type` once, with the product's name as the title, then append that line to `design.md` (record nothing else there).
-   - Present: call `list_files` and read `project/canvas.json`. Keep every key and every artboard in it; place the new artboard on a free spot, as the type's rules say.
-   - Install the system if the canvas has no `designSystems` record of it, as the type says.
+5. **Find the canvas.** List every canvas `design.md` names: each `Design canvas: <url>` line, and each link of a `Design canvases:` line, of a table or of prose that calls it a canvas, with the words that say what it covers. A canvas missed here ends in a duplicate, with the product's screens split between two places, so read the whole file and not only the first match. Call `list_files` on each: one that does not open is not a candidate, and goes in the report.
+   - **One opens, and its words, if it has any, do not leave this screen out:** use it.
+   - **Several open:** use the one whose words cover this screen's app or kind of screen, and tell the owner which. When none covers it, or more than one does, ask with `AskUserQuestion`, one option per canvas with its words; then add this kind of screen to the words of the one they pick, so it is not asked again.
+   - **None open, or the one that covers this screen does not:** tell the owner which link failed and stop. They give the right link, or say to make a new one.
+   - **None named:** look with `list_artifacts` (`type` "Design") for a canvas of this product, since the line may just never have been written. When one looks like it, ask whether it is the one. Otherwise call `create_from_type` once, with the product's name as the title. Append the `Design canvas: <url>` line to `design.md` (record nothing else there).
+
+   Beside a canvas that exists, create another only when the owner asks for that very thing; then give every canvas line its ` - <what it covers>`.
+
+   When the canvases that open are not written one per line, offer to rewrite them so. Show the new lines in the question, and keep as a sentence below them any rule the old text held, such as how its pages are used.
+
+   Then read the canvas's `project/canvas.json` (a new canvas has none yet). Keep every key and every artboard in it. Follow what `design.md` says of its pages, and place the new artboard on a free spot, as the type's rules say. Install the system if the canvas has no `designSystems` record of it, as the type says.
 
 6. **Draw.** One artboard for the screen: a phone, 390×844, for a mobile app; a fluid PAGE for a web app screen, as the type says. Add its empty, loading and error states as extra artboards when the screen has them. Write the product's real copy, in its language, and no lorem ipsum. Put scratch files in the session's scratch folder, outside the repository. Publish with `publish_files` in mode "patch", in the order the type requires, then do the type's reading pass for a new canvas.
 
