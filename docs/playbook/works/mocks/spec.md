@@ -42,7 +42,7 @@ The first time in a project, `mock` offers one line for its `CLAUDE.md`: a brief
 
 ### `compare`
 
-A new skill, run when a screen is finished (mocks-2). An agent with fresh context, read-only, gets the saved mock, the screen's code and a screenshot of the screen at the mock's width, and lists the differences: missing or extra parts, copy, order, sizes and spacing, colour, and states not built. Different data is not a difference.
+A new skill, run when a screen is finished (mocks-2). An agent with fresh context, read-only, gets the saved mock, the screen's code and a screenshot of the screen at the mock's width, and lists the differences: missing or extra parts, copy, order, sizes and spacing, colour, and states not built. Different data is not a difference. What the mock's README or a later decision corrects replaces the drawing: a part that was to be left out and got built is a difference.
 
 - Web: the screenshot comes from the dev server already running.
 - Expo: from the web build when there is one, otherwise from the phone with the owner's permission, otherwise by code alone, and the report says so.
@@ -93,7 +93,7 @@ Checked on 2026-12-21, on the owner's canvases:
 | 4b | `mock`: decisions, data and states before drawing, and the check of unit 1 before publishing | A trial with a value the server lacks and a decision that contradicts the request: both are asked before drawing | Done |
 | 5 | `mock`: approval, the copy in the repository, and the line for the project's `CLAUDE.md` | A trial leaves the files, PNGs and README, and no runtime | Done |
 | 6 | `capture.js` waits for the page's data, and takes a height and a colour scheme, so a built screen is seen as its mock was drawn | Tests with a page whose data comes late, one that redirects, one whose requests never end, and both schemes | Done |
-| 6b | `compare`, the skill and its agent | A trial on a screen with three differences put in by hand and one accepted | Pending |
+| 6b | `compare`, the skill and its agent | A trial on a screen with three differences put in by hand and one accepted | Done |
 | 7 | `critique` captures a mockup with the render of unit 2 | Step 4 of the Check | Done |
 | 8 | The pilot on puntoverde, and the README and `product.md` | Step 2 of the Check | Pending |
 

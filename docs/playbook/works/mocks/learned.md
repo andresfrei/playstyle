@@ -27,3 +27,8 @@
 - `check-artboard.js` prints one finding per use (177 on four artboards). Given the same files as `--before`, it groups them by value (11), but then `notChecked` is only a count.
 - For `compare` (unit 6): a saved mock can show parts that are not to be built, or still to define; its README lists both, and a comparison that does not read them reports them as missing. The line that `mock` offers for `CLAUDE.md` names `/playstyle:compare`, so do not release before unit 6.
 - For the pilot (unit 8): puntoverde stores no name of a staff member, only email and role, yet its panel artboards draw one, and the operator's menu shows "Logros", which mvp-84 leaves to admins.
+- The trials of `compare` ran on a clone of Selfbase with the home's saved mock, with simulated answers. The first found the three differences put in by hand and left out the accepted one; the second, in a new session, left out the six accepted in the first and the one that was fixed, and found a part that a decision says not to build.
+- A screen built without its mock at hand gives a long list (34 and 29 differences on that home), most of them fine values of shared components: two runs group them in different ways, so the numbers of one run do not match those of another.
+- The empty and error states of a screen are mostly compared by code alone, since one URL shows only the state of its data. Selfbase's dev harness has modes for them; puntoverde's panel is behind a login (for the pilot, unit 8).
+- The saved mock's README has no field for the colour scheme: `compare` reads it from the picture.
+- A new agent of the plugin is not listed in a session that was already open: try it with a new one (`claude -p` in the clone, and `--resume` to answer).
