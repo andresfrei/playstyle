@@ -31,8 +31,29 @@ The claude-artifacts MCP tools used here: `describe_type`, `create_from_type`, `
 
    Then read the canvas's `project/canvas.json` (a new canvas has none yet). Keep every key and every artboard in it. Follow what `design.md` says of its pages, and place the new artboard on a free spot, as the type's rules say. Install the system if the canvas has no `designSystems` record of it, as the type says.
 
-6. **Draw.** One artboard for the screen: a phone, 390×844, for a mobile app; a fluid PAGE for a web app screen, as the type says. Add its empty, loading and error states as extra artboards when the screen has them. Write the product's real copy, in its language, and no lorem ipsum. Put scratch files in the session's scratch folder, outside the repository. Publish with `publish_files` in mode "patch", in the order the type requires, then do the type's reading pass for a new canvas.
+6. **Bring the system up to date.** The code decides, the Design System artifact mirrors it, and the canvas holds a copy of the artifact's `project/tokens.json`, taken once. Either can be behind, and the new screen would be drawn with colours the product no longer has. Save the artifact's `tokens.json`, read in step 4, as `<scratch>/system/tokens.json`.
+   - **The artifact against the code.** From the repository root, read again the sources that the artifact's `tokens.json` lists in `meta.paths.tokens`, only those that exist inside the repository (with none listed, find them as `sync` does):
 
-7. **Record the decisions.** Every design choice the owner takes between real options while mocking (asked with `AskUserQuestion`) becomes a row of the current work's `decisions.md`: the work named in "Open work" of `docs/playbook/README.md`; when there is none or it is unclear, ask which. Use the next id of that file, the date, the decision, "Owner", and the owner's words verbatim. Only real choices (playbook's R7): not going ahead with a step, and not what you assumed.
+     ```text
+     node "${CLAUDE_PLUGIN_ROOT}/scripts/read-tokens.js" --name <product> <path>... > <scratch>/code.json
+     node "${CLAUDE_PLUGIN_ROOT}/scripts/sync-plan.js" --code <scratch>/code.json --current <scratch>/system/tokens.json
+     ```
 
-8. **Report**, briefly, in the owner's language: the canvas link with the artboard anchor (`<url>#artboard-<path>`); what was drawn and what was assumed; the decisions recorded. Offer `critique` on the mockup. This skill changes no app code.
+     When `added` or `updated` is not empty, the code is newer: name what differs and ask the owner whether to run `sync` first (recommended) or to draw with the artifact as it is. Its `changed` alone also counts notes and paths, and is no reason to ask.
+   - **The canvas against the artifact.** Compare the `sha256` that `list_files` gives for `project/ds/<folder>/tokens.json` on the canvas and for `project/tokens.json` on the artifact. The same: nothing to do. Different:
+     1. Save the canvas's copy as `<scratch>/installed.json`, and compare the values:
+
+        ```text
+        node "${CLAUDE_PLUGIN_ROOT}/scripts/stale-artboards.js" --installed <scratch>/installed.json --current <scratch>/system/tokens.json [<artboard>...]
+        ```
+
+        First with no artboard. Exit 0: no value changed, only notes, so go to 4. Exit 1: get every `.dc.html` of the canvas with `read_file` and `paths` (at most 32 files and 4 MB a call) and run it again with all of them; now exit 1 means that some artboard uses an old value, and exit 0 that none does. Exit 2: `summary.errors` says what failed; tell the owner, never that nothing is old.
+     2. Tell the owner the values that changed and the artboards that use an old one, by their title in `canvas.json`, each with the old value, its token and the value now. Tell too what the list cannot show: the tokens in `reused` (their old value is now another token's, so their uses cannot be told apart), the kinds that `notes` says were not compared, and the artboards with a high count in `notChecked` (values the script could not read).
+     3. Ask with `AskUserQuestion` which of them to redraw, before the copy: the canvas's old file is the only record of the old values, so once it is replaced no later run can find these artboards again. Redraw none without a yes, since some are kept as a record of what was approved. On a yes, change in those only the old values for the value now, and ask for each token that was removed, which has none.
+     4. Copy the artifact's `tokens.json` over the canvas's with `copy_file`. Then set `version` and `copiedAt` in its `designSystems` record, as the type says for an install, with the version that `copy_file` returned as `base_version`.
+
+7. **Draw.** One artboard for the screen: a phone, 390×844, for a mobile app; a fluid PAGE for a web app screen, as the type says. Add its empty, loading and error states as extra artboards when the screen has them. Write the product's real copy, in its language, and no lorem ipsum. Put scratch files in the session's scratch folder, outside the repository. Publish with `publish_files` in mode "patch", in the order the type requires, then do the type's reading pass for a new canvas.
+
+8. **Record the decisions.** Every design choice the owner takes between real options while mocking (asked with `AskUserQuestion`) becomes a row of the current work's `decisions.md`: the work named in "Open work" of `docs/playbook/README.md`; when there is none or it is unclear, ask which. Use the next id of that file, the date, the decision, "Owner", and the owner's words verbatim. Only real choices (playbook's R7): not going ahead with a step, and not what you assumed.
+
+9. **Report**, briefly, in the owner's language: the canvas link with the artboard anchor (`<url>#artboard-<path>`); what was drawn and what was assumed; a canvas link that did not open; the artboards that use an old value and which were redrawn; the decisions recorded. Offer `critique` on the mockup. This skill changes no app code.
