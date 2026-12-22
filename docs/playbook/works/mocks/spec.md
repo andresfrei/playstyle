@@ -68,7 +68,8 @@ Checked on 2026-12-21, on the owner's canvases:
 - With it and a local server, an artboard with holes, lists and an imported component renders whole. Opened as a `file://` it comes out blank, and without the runtime it shows its `{{holes}}`.
 - An artboard with no template renders with no runtime.
 - The type's instructions do not document this use of the runtime, so it can change without notice.
-- Not checked: getting the uploaded files (`/_blob/<id>`) with `read_asset`. Unit 2 starts with it.
+- `read_asset` serves the uploaded files (`/_blob/<id>`), saved to disk; `list_assets` lists them.
+- A hole with no value is not left as `{{x}}`: the runtime draws nothing. It warns in the console when the hole is in a text, and says nothing when it is in an attribute, an `sc-if` or the list of an `sc-for`, so the render does not tell those.
 
 ## Check
 
@@ -83,7 +84,7 @@ Checked on 2026-12-21, on the owner's canvases:
 | # | Unit | Check | Status |
 |---|------|-------|--------|
 | 1 | The script that checks an artboard's values against `tokens.json` | Fixtures for each kind of value, for what passes, for a missing scale and for a value not read; step 3 of the Check | Done |
-| 2 | The script that renders artboards to PNG with the canvas's runtime and uploaded files | Tests with a small runtime of our own as the fixture: a hole left, a blank page, a file that fails, a frame's size; by hand, one real artboard with a template and one with an uploaded image | Pending |
+| 2 | The script that renders artboards to PNG with the canvas's runtime and uploaded files | Tests with a small runtime of our own as the fixture: a hole left, a blank page, a file that fails, a frame's size; by hand, one real artboard with a template and one with an uploaded image | Done |
 | 3 | `mock`: which canvas, and the system up to date | Step 5 of the Check; a canvas with an old palette is refreshed and its old artboards are listed | Pending |
 | 4 | `mock`: decisions, data and states before drawing, and the check of unit 1 before publishing | A trial with a value the server lacks and a decision that contradicts the request: both are asked before drawing | Pending |
 | 5 | `mock`: approval, the copy in the repository, and the line for the project's `CLAUDE.md` | A trial leaves the files, PNGs and README, and no runtime | Pending |
