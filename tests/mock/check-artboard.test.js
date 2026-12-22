@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkArtboards } from '../../plugins/playstyle/mock/check.js';
@@ -146,9 +146,9 @@ test('each value that cannot be read is said, with why', (t) => {
     /oklch.*cannot be compared/,
     /built from a value/,
     /inside @page|straight inside @page/,
-    /imported sheet/,
+    /other\.css is not among/,
     /<style>.*does not parse/,
-    /local\.css: a linked sheet/,
+    /local\.css: local\.css is not among/,
     /a script from another file/,
     /Missing\.dc\.html is not among/,
     /a component from a module/,
@@ -229,8 +229,8 @@ const run = (...args) => {
 test('CLI: a clean artboard exits 0 with the JSON shape', () => {
   const { status, json } = run('--tokens', tokens, fixture('color-pass'));
   assert.equal(status, 0);
-  assert.deepEqual(Object.keys(json), ['findings', 'notChecked', 'notes', 'summary']);
-  assert.deepEqual(Object.keys(json.summary), ['files', 'checked', 'total', 'byKind', 'errors']);
+  assert.deepEqual(Object.keys(json), ['findings', 'notChecked', 'existing', 'notes', 'summary']);
+  assert.deepEqual(Object.keys(json.summary), ['files', 'checked', 'total', 'byKind', 'existing', 'errors']);
   assert.equal(json.summary.files, 1);
   assert.ok(json.summary.checked.color > 0);
 });
@@ -255,4 +255,165 @@ test('CLI: usage, a missing file and bad tokens exit 2', (t) => {
     assert.equal(status, 2);
     assert.match(json.summary.errors[0].message, /tokens cannot be read/);
   }
+});
+
+// Files written for one test; `now` and `before` are two folders of the same project.
+function versions(t, now, before = {}) {
+  const files = {};
+  for (const [name, body] of Object.entries(now)) files[`now/${name}`] = body;
+  for (const [name, body] of Object.entries(before)) files[`before/${name}`] = body;
+  const dir = project(t, files);
+  mkdirSync(join(dir, 'before'), { recursive: true });
+  return {
+    dir,
+    before: join(dir, 'before'),
+    files: Object.keys(now).map((name) => join(dir, 'now', name)),
+  };
+}
+const artboard = (body) => `<x-dc>\n${body}\n</x-dc>\n`;
+const linking = (href, body) => artboard(`<link rel="stylesheet" href="${href}">\n${body}`);
+const onFiles = (files) => checkArtboards({ tokens, files });
+const where = (result) => result.findings.map((f) => `${f.file.split('/').pop()}:${f.line} ${f.value}`);
+
+test('a sheet given: checked once itself, its length reported at each use', (t) => {
+  const body = '<p style="color: var(--c); padding: var(--gap)">x</p>';
+  const { files } = versions(t, {
+    'theme.css': ':root {\n  --c: #ff0000;\n  --gap: 14px;\n}\n',
+    'a.dc.html': linking('theme.css', body),
+    'b.dc.html': linking('./theme.css?v=2#x', body),
+  });
+  const result = onFiles(files);
+  assert.deepEqual(where(result), ['theme.css:2 #ff0000', 'a.dc.html:3 14px', 'b.dc.html:3 14px']);
+  assert.deepEqual(unread(result), []);
+});
+
+test('a sheet given with values of the tokens is clean', (t) => {
+  const { files } = versions(t, {
+    'theme.css': ':root { --c: #222; --gap: 12px }',
+    'a.dc.html': linking('theme.css', '<p style="color: var(--c); padding: var(--gap)">x</p>'),
+  });
+  clean(onFiles(files));
+});
+
+test('a sheet not given, or remote, is said', (t) => {
+  const { files } = versions(t, {
+    'theme.css': ':root { --gap: 12px }',
+    'a.dc.html': artboard('<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="https://x.test/r.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=A">\n<style>@import "//x.test/s.css";</style><p style="gap: var(--gap)">x</p>'),
+  });
+  const result = onFiles(files.filter((f) => !f.endsWith('.css')));
+  assert.equal(result.notChecked.length, 4);
+  says(result, /theme\.css: theme\.css is not among the files given: pass that file too/);
+  says(result, /r\.css: a remote sheet is not read$/);
+  says(result, /s\.css.*a remote sheet is not read$/);
+  says(result, /--gap\) is not defined in the artboard/);
+});
+
+test('@import: a chain and a cycle are read; one not given is said once', (t) => {
+  const { files } = versions(t, {
+    'one.css': '@import url("two.css") screen;\n@import "gone.css";\n.a { margin: var(--gap) }',
+    'two.css': "@import 'one.css';\n@import url(three.css);",
+    'three.css': ':root { --gap: 14px }',
+    'a.dc.html': artboard('<style>@import "one.css";</style><p style="gap: var(--gap)">x</p>'),
+  });
+  const result = onFiles(files);
+  assert.deepEqual(where(result), ['one.css:3 14px', 'a.dc.html:2 14px']);
+  assert.equal(result.notChecked.length, 1);
+  says(result, /gone\.css is not among/);
+});
+
+test('a sheet that does not parse is said, and what needs it is not clean', (t) => {
+  const { files } = versions(t, {
+    'theme.css': ':root { --gap: 12px',
+    'a.dc.html': linking('theme.css', '<p style="gap: var(--gap)">x</p>'),
+  });
+  const result = onFiles(files);
+  says(result, /the sheet does not parse/);
+  says(result, /--gap\) is not defined in the artboard/);
+});
+
+test('a var() a sheet does not define is not checked, unless it names a token', (t) => {
+  const { files } = versions(t, { 'theme.css': '.a { gap: var(--nope); margin: var(--space-4) }' });
+  const result = onFiles(files);
+  assert.equal(result.notChecked.length, 1);
+  says(result, /--nope\) is not defined in the sheet/);
+});
+
+const against = (t, now, before, system = tokens) => {
+  const v = versions(t, now, before);
+  return { ...v, result: checkArtboards({ tokens: system, files: v.files, before: v.before }) };
+};
+
+test('--before: only the added value stops, the older one is in existing', (t) => {
+  const old = '<p style="gap: 14px">x</p>';
+  const { result, files } = against(t, { 'a.dc.html': artboard(`${old}<p style="gap: 9px">y</p>`) }, { 'a.dc.html': artboard(old) });
+  assert.deepEqual(found(result), ['spacing gap 9px']);
+  assert.deepEqual(result.existing, [{ kind: 'spacing', value: '14px', nearest: { name: 'space-3', value: '12px' }, count: 1, files }]);
+  assert.equal(result.summary.total, 1);
+  assert.equal(result.summary.byKind.spacing, 1);
+  assert.deepEqual(result.summary.existing, { findings: 1, notChecked: 0 });
+});
+
+test('--before: what was there, moved to another line, exits 0; most used first', (t) => {
+  const a = '<p style="gap: 14px">x</p><p style="margin: 9px">x</p>';
+  const { dir, before, files } = versions(
+    t,
+    { 'a.dc.html': artboard(`\n\n${a}`), 'b.dc.html': artboard('<p style="margin: 9px">x</p>') },
+    { 'a.dc.html': artboard(a), 'b.dc.html': artboard('<p style="margin: 9px">x</p>') },
+  );
+  const { status, json } = run('--tokens', tokens, '--before', before, ...files);
+  assert.equal(status, 0, dir);
+  assert.deepEqual(json.findings, []);
+  assert.deepEqual(json.existing.map((e) => [e.value, e.count, e.files.length]), [['9px', 2, 2], ['14px', 1, 1]]);
+});
+
+test('--before: one more use of a value that was there is added', (t) => {
+  const use = '<p style="gap: 14px">x</p>';
+  const { result } = against(t, { 'a.dc.html': artboard(`${use}\n${use}`) }, { 'a.dc.html': artboard(use) });
+  assert.deepEqual(found(result), ['spacing gap 14px']);
+  assert.match(result.findings[0].message, /on lines 2, 3; 1 was there before/);
+  assert.equal(result.existing[0].count, 1);
+});
+
+test('--before: a new file is listed whole', (t) => {
+  const { result } = against(t, { 'a.dc.html': artboard('<p style="gap: 14px">x</p>') });
+  assert.deepEqual(found(result), ['spacing gap 14px']);
+  assert.deepEqual(result.existing, []);
+  assert.deepEqual(result.notes, []);
+});
+
+test('--before: a counterpart that cannot be read is said, and all is listed', (t) => {
+  const { dir, before, files } = versions(t, { 'a.dc.html': artboard('<p style="gap: 14px">x</p>') });
+  mkdirSync(join(dir, 'before', 'a.dc.html'), { recursive: true });
+  const result = checkArtboards({ tokens, files, before });
+  assert.deepEqual(found(result), ['spacing gap 14px']);
+  assert.ok(result.notes.some((n) => /a\.dc\.html: not compared/.test(n)), result.notes.join());
+});
+
+test('--before: a folder that does not exist is exit 2', () => {
+  const { status, json } = run('--tokens', tokens, '--before', join(fixtures, 'nope'), fixture('gap-14'));
+  assert.equal(status, 2);
+  assert.ok(json.summary.errors[0].fatal);
+});
+
+test('--before: notChecked and SVG paint, the older counted and the added listed', (t) => {
+  const old = '<p style="margin: var(--old)">x</p><svg><path fill="#abcabc"/><path fill="#abcabc"/></svg>';
+  const { result } = against(
+    t,
+    { 'a.dc.html': artboard(`${old}<p style="margin: var(--new)">x</p><svg><path fill="#abcabc"/></svg>`) },
+    { 'a.dc.html': artboard(old) },
+  );
+  assert.equal(result.notChecked.length, 2);
+  says(result, /--new\)/);
+  says(result, /fill #abcabc: SVG paint outside the tokens[^(]*$/);
+  assert.deepEqual(result.summary.existing, { findings: 0, notChecked: 2 });
+});
+
+test('--before: the published sheet is read with the published artboard', (t) => {
+  const page = linking('theme.css', '<p style="gap: var(--gap)">x</p>');
+  const sheet = (gap) => `:root { --gap: ${gap} }`;
+  const changed = against(t, { 'theme.css': sheet('14px'), 'a.dc.html': page }, { 'theme.css': sheet('12px'), 'a.dc.html': page });
+  assert.deepEqual(found(changed.result), ['spacing gap 14px']);
+  const kept = against(t, { 'theme.css': sheet('14px'), 'a.dc.html': page }, { 'a.dc.html': page });
+  assert.deepEqual(found(kept.result), []);
+  assert.equal(kept.result.existing[0].value, '14px');
 });

@@ -2,13 +2,14 @@
 // Says which claude.ai Design artboards still use a value of an old tokens.json that the current
 // one of the Design System changed or removed.
 //
-// usage: stale-artboards.js --installed <old tokens.json> --current <new tokens.json> [<artboard.dc.html>...]
+// usage: stale-artboards.js --installed <old tokens.json> --current <new tokens.json> [<artboard.dc.html | sheet.css>...]
 //
 //   --installed <file>   the tokens.json the artboards were drawn with.
 //   --current <file>     the tokens.json of the Design System now.
 //   --help               print this text.
 //
-// With no artboard, only the two tokens.json are compared.
+// With no artboard, only the two tokens.json are compared. A sheet given is checked itself, listed
+// under its own file, and its variables resolve in the artboards that link or import it.
 //
 // Output (stdout): { tokens: { changed: [{ kind, name, theme?, from, to }], removed, added:
 // [{ kind, name, theme?, value }], reused: [{ kind, name, theme?, value, by }] }, artboards:
@@ -30,7 +31,7 @@ import { parseArgs } from 'node:util';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const USAGE = 'usage: stale-artboards.js --installed <old tokens.json> --current <new tokens.json> [<artboard.dc.html>...]';
+const USAGE = 'usage: stale-artboards.js --installed <old tokens.json> --current <new tokens.json> [<artboard.dc.html | sheet.css>...]';
 
 export async function main(argv, out = process.stdout) {
   let args;

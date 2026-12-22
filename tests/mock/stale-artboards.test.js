@@ -144,3 +144,17 @@ test('CLI: usage, a missing file and bad tokens exit 2', (t) => {
   assert.equal(bad.status, 2);
   assert.match(bad.json.summary.errors[0].message, /tokens cannot be read/);
 });
+
+test('an old value written in a given sheet is listed under the sheet, a length at its use', (t) => {
+  const dir = project(t, {
+    'theme.css': ':root { --c: #005c3b; --gap: 12px }\n.a { margin: 12px }',
+    'a.dc.html': '<x-dc>\n<link rel="stylesheet" href="theme.css"><p style="color: var(--c); gap: var(--gap)">x</p>\n</x-dc>\n',
+  });
+  const files = ['theme.css', 'a.dc.html'].map((f) => join(dir, f));
+  const result = staleArtboards({ installed, current, files });
+  assert.deepEqual(result.artboards.map((a) => [a.file, a.values.map((v) => v.value).sort()]), [
+    [files[0], ['#005c3b', '12px']],
+    [files[1], ['12px']],
+  ]);
+  assert.deepEqual(result.notChecked, []);
+});

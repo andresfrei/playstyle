@@ -18,7 +18,7 @@ const RELATIVE_UNIT = /^(?:em|ex|ch|lh|rlh|cap|ic|[sld]?v(?:w|h|i|b|min|max)|cq(
 const FULL_RADIUS = 99;
 const MAX_ALTERNATIVES = 16;
 
-const unresolvedReason = (name) => `var(--${name}) is not defined in the artboard`;
+const unresolvedReason = (name, where) => `var(--${name}) is not defined in the ${where}`;
 
 // The custom properties of an artboard: name -> the distinct values it is given.
 export function customProperties(decls) {
@@ -70,7 +70,7 @@ const nearestBy = (entries, score) => {
 
 const named = (nearest) => (nearest ? `; nearest: ${nearest.name} (${nearest.value})` : '');
 
-export function judge(decl, { system, vars, report }) {
+export function judge(decl, { system, vars, where, report }) {
   const { prop } = decl;
   const property = decl.label ?? prop;
   const raw = decl.value.replace(/!\s*important\s*$/i, '').trim();
@@ -90,7 +90,7 @@ export function judge(decl, { system, vars, report }) {
   // A var() that stays unresolved passes when it names a token.
   const unresolved = (node) => {
     if (node.cycle) skip(raw, `var(--${node.name}) is part of a reference cycle`);
-    else if (!node.token) skip(raw, unresolvedReason(node.name));
+    else if (!node.token) skip(raw, unresolvedReason(node.name, where));
   };
 
   // ---- colour
@@ -251,7 +251,7 @@ export function judge(decl, { system, vars, report }) {
       const layer = readLayer(nodes.filter((n) => n !== token));
       const text = nodesText(nodes);
       if (token && !layer.unread) {
-        return layer.blur === 0 ? { pass: true } : { text, unread: `var(--${token.name}) is not defined in the artboard, so the shadow is not compared` };
+        return layer.blur === 0 ? { pass: true } : { text, unread: `${unresolvedReason(token.name, where)}, so the shadow is not compared` };
       }
       return { ...layer, text, seenColor: nodes.some((n) => n.seen) };
     });
@@ -321,14 +321,14 @@ export function judge(decl, { system, vars, report }) {
 
 // SVG paint and text attributes. They are never findings: an icon should use a token, an
 // illustration need not. Returns why the value is worth a look, or null.
-export function judgePaint(paint, { system, vars }) {
+export function judgePaint(paint, { system, vars, where }) {
   const value = paint.value.trim();
   if (value.includes('§')) return HOLE_REASON;
   if (value === '' || /^(?:none|currentcolor|transparent|inherit|context-fill|context-stroke)$|^url\(/i.test(value)) return null;
   const outside = (reading) => {
     const node = reading[0];
     if (!node) return null;
-    if (node.type === 'unresolved') return node.token ? null : unresolvedReason(node.name);
+    if (node.type === 'unresolved') return node.token ? null : unresolvedReason(node.name, where);
     if (paint.prop === 'font-size') {
       const px = toPx(nodeText(node), true);
       if (system.sizes.length === 0 || (px !== null && system.sizes.some((t) => t.px === px))) return null;
