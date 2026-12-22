@@ -20,5 +20,10 @@
 - The trial of unit 4b, a place's page on a copy of puntoverde, asked about both faults put in the request before drawing. Its canvas was not changed.
 - A small system makes new screens differ from old ones: puntoverde has 8 colours and no white, border or muted text, so its canvas's own header and menu do not pass the check. An agent told that it may use the nearest token does so without asking; step 8 of `mock` now asks first, and a second trial did, with 9 colours in one question. For the pilot (unit 8), expect that question.
 - A `color-mix()` of tokens goes to `notChecked`, so it does not stop the check.
-- `render-artboards.js` found that a changed artboard overflowed its frame, which the check of values cannot see. `mock` does not render before it publishes.
+- `render-artboards.js` found that a changed artboard overflowed its frame, which the check of values cannot see; since unit 5 `mock` renders before it publishes.
 - puntoverde's server lets an operator save and retire places, although its mvp-75 leaves that to an admin.
+- `${CLAUDE_PLUGIN_ROOT}` is replaced only inside `SKILL.md`: a reference file of a skill is given the paths by the skill, under a placeholder such as `<plugin>`.
+- The trials of unit 5 approved, in a new session, the home of Selfbase's admin and the heatmaps of puntoverde's panel, on clones and with simulated answers. Both mocks contradicted a decision of their project (admin-portal-16; mvp-84) and showed values with no source. In the first, the order of the steps would have let that be saved: a run that starts from an approval skips the drawing, and with it the check of step 7.
+- `check-artboard.js` prints one finding per use (177 on four artboards). Given the same files as `--before`, it groups them by value (11), but then `notChecked` is only a count.
+- For `compare` (unit 6): a saved mock can show parts that are not to be built, or still to define; its README lists both, and a comparison that does not read them reports them as missing. The line that `mock` offers for `CLAUDE.md` names `/playstyle:compare`, so do not release before unit 6.
+- For the pilot (unit 8): puntoverde stores no name of a staff member, only email and role, yet its panel artboards draw one, and the operator's menu shows "Logros", which mvp-84 leaves to admins.

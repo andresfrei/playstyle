@@ -30,11 +30,11 @@ A script reads the artboards before they are published and stops on a value outs
 
 ### Approval and the copy
 
-The owner approves a mock seen on the canvas. Then `mock`:
+The drafts are rendered before they are published, so a layout that breaks is seen before the approval. The owner approves a mock seen on the canvas, in the same session or a later one. In a later one, what the mock shows is compared again with the decisions and traced to its data before anything is saved. Then `mock`:
 
 1. gets the approved artboards, what they import, their uploaded files and the canvas's runtime into a temporary folder;
 2. renders each artboard at its frame's size, from a local server that serves only that folder;
-3. saves in `docs/playbook/works/<work>/mocks/<screen>/` each artboard's file and its PNG, and a `README.md` with the canvas link, the version, the decision that approved it, the states, and where each value comes from.
+3. saves in `docs/playbook/works/<work>/mocks/<screen>/` each artboard's file, the files it imports, and its PNG, and a `README.md` with the canvas link, the version, the decision that approved it, the states, where each value comes from, and what is drawn and is not to be built.
 
 The runtime is never committed: it is not ours (playstyle-8). A render with a template left unresolved, a blank page or a file that did not load is a failure, not a PNG; then the owner is asked for the exported PNG (mocks-8).
 
@@ -91,7 +91,7 @@ Checked on 2026-12-21, on the owner's canvases:
 | 3b | `mock`: the system up to date, with the script that lists the artboards that use an old value | Fixtures for each kind of value, a removed token and a reused value; a canvas with an old palette is refreshed and its old artboards are listed | Done |
 | 4 | The check compares an artboard with its published version, groups what was already there by value, and reads the canvas's own sheets | Fixtures for a value added, one that was there, one more use of it, a new artboard, and a sheet given and not given; by hand, the Selfbase canvas with its `theme.css` | Done |
 | 4b | `mock`: decisions, data and states before drawing, and the check of unit 1 before publishing | A trial with a value the server lacks and a decision that contradicts the request: both are asked before drawing | Done |
-| 5 | `mock`: approval, the copy in the repository, and the line for the project's `CLAUDE.md` | A trial leaves the files, PNGs and README, and no runtime | Pending |
+| 5 | `mock`: approval, the copy in the repository, and the line for the project's `CLAUDE.md` | A trial leaves the files, PNGs and README, and no runtime | Done |
 | 6 | `compare`, the skill and its agent | A trial on a screen with three differences put in by hand and one accepted | Pending |
 | 7 | `critique` captures a mockup with the render of unit 2 | Step 4 of the Check | Done |
 | 8 | The pilot on puntoverde, and the README and `product.md` | Step 2 of the Check | Pending |
