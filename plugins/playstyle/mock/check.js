@@ -10,48 +10,67 @@ const KINDS = ['color', 'font-size', 'font-family', 'spacing', 'radius', 'shadow
 
 const counts = () => Object.fromEntries(KINDS.map((k) => [k, 0]));
 
-function checkFile(file, source, system, given, result) {
-  const { decls, paints, unread, position } = readArtboard(file, source, given);
+// What one system raises on an artboard already read, each entry with its offset: the paint
+// attributes one by one, a finding or a skip once for its declaration.
+export function inspect(file, { decls, paints, unread, position }, system, checked = () => {}) {
   const vars = customProperties(decls);
   const findings = new Map();
   const skipped = new Map();
   const skip = (offset, property, value, reason) => {
     const { line } = position(offset);
     const entry = { file, line, property, value, reason };
-    skipped.set(`${offset} ${property} ${value} ${reason}`, entry);
+    skipped.set(`${offset} ${property} ${value} ${reason}`, { offset, entry });
   };
 
   for (const u of unread) skip(u.offset, u.property, u.value, u.reason);
   for (const decl of decls) {
     const report = {
-      checked: (kind) => (result.summary.checked[kind] += 1),
+      checked,
       skip: (property, value, reason) => skip(decl.offset, property, value, reason),
       // Two themes of one variable can break the same way: said once.
       finding: (kind, property, value, nearest, message) => {
         const at = position(decl.offset);
-        findings.set(`${decl.offset} ${kind} ${value}`, { file, ...at, kind, property, value, nearest, message });
+        const entry = { file, ...at, kind, property, value, nearest, message };
+        findings.set(`${decl.offset} ${kind} ${value}`, { offset: decl.offset, entry });
       },
     };
     judge(decl, { system, vars, report });
   }
 
-  // A map drawn in SVG repeats a few colours hundreds of times: one entry for each value.
-  const groups = new Map();
+  const painted = [];
   for (const paint of paints) {
     const reason = judgePaint(paint, { system, vars });
-    if (!reason) continue;
-    const key = `${paint.shown.trim().toLowerCase()} ${reason}`;
-    const group = groups.get(key) ?? { ...paint, reason, count: 0 };
+    if (reason) painted.push({ ...paint, reason, line: position(paint.offset).line });
+  }
+  return { findings: [...findings.values()], skipped: [...skipped.values()], paints: painted };
+}
+
+// A map drawn in SVG repeats a few colours hundreds of times: one entry for each value.
+export function groupPaints(paints) {
+  const groups = new Map();
+  for (const paint of paints) {
+    const key = `${paint.shown.trim().toLowerCase()} ${paint.reason}`;
+    const group = groups.get(key) ?? { ...paint, count: 0 };
     group.count += 1;
     groups.set(key, group);
   }
-  for (const g of groups.values()) {
-    skip(g.offset, g.prop, showHoles(g.value), g.count > 1 ? `${g.reason} (${g.count} times)` : g.reason);
-  }
+  return [...groups.values()];
+}
+
+function checkFile(file, source, system, given, result) {
+  const artboard = readArtboard(file, source, given);
+  const raised = inspect(file, artboard, system, (kind) => (result.summary.checked[kind] += 1));
+  const grouped = groupPaints(raised.paints).map((g) => ({
+    file,
+    line: g.line,
+    property: g.prop,
+    value: showHoles(g.value),
+    reason: g.count > 1 ? `${g.reason} (${g.count} times)` : g.reason,
+  }));
 
   const byPlace = (a, b) => a.line - b.line || (a.column ?? 0) - (b.column ?? 0);
-  result.findings.push(...[...findings.values()].sort(byPlace));
-  result.notChecked.push(...[...skipped.values()].sort(byPlace));
+  result.findings.push(...raised.findings.map((f) => f.entry).sort(byPlace));
+  result.notChecked.push(...[...raised.skipped.map((s) => s.entry), ...grouped].sort(byPlace));
 }
 
 const emptyResult = () => ({

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Fixture",
+  "color": {
+    "themes": [{ "id": "light" }, { "id": "dark" }],
+    "tokens": [
+      { "name": "surface", "value": { "light": "#FFF", "dark": "#101010" }, "usage": "pages" },
+      { "name": "ink", "value": { "light": "#222222", "dark": "#eeeeee" } },
+      { "name": "brand", "value": "#005c3b" },
+      { "name": "accent", "value": "#ff0000" },
+      { "name": "alert", "value": "#ff0000" },
+      { "name": "veil", "value": "#abcdef" }
+    ]
+  },
+  "type": {
+    "families": { "text": "Inter, sans-serif" },
+    "groups": [{ "name": "Text", "styles": [{ "name": "body", "fontSize": "16px" }, { "name": "title", "fontSize": "24px" }] }]
+  },
+  "spacing": { "tokens": [{ "name": "space-1", "value": "4px" }, { "name": "space-3", "value": "12px" }, { "name": "space-5", "value": "20px" }] },
+  "radius": { "tokens": [{ "name": "radius-md", "value": "8px" }] },
+  "shadow": { "tokens": [{ "name": "sm", "value": "0 2px 8px rgba(0,0,0,0.1)" }] }
+}

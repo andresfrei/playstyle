@@ -31,14 +31,16 @@ export function readSystem(tokens) {
     if (!alias) return value;
     return seen.has(name) ? undefined : follow(alias[1], theme, seen.add(name));
   };
+  const mainTheme = themes[0] ?? 'light';
   const colors = [];
   for (const [name, token] of byName) {
     names.add(String(name).toLowerCase());
-    const own = typeof token?.value === 'string' ? [themes[0] ?? 'light'] : Object.keys(token?.value ?? {});
+    const themed = typeof token?.value !== 'string';
+    const own = themed ? Object.keys(token?.value ?? {}) : [mainTheme];
     if (own.length === 0) unreadable(name, token?.value);
     for (const theme of own) {
       const value = follow(name, theme);
-      if (typeof value === 'string') colors.push({ name, ...readColor(value) });
+      if (typeof value === 'string') colors.push({ name, theme, themed, ...readColor(value) });
       else unreadable(name, token.value);
     }
   }
@@ -59,25 +61,31 @@ export function readSystem(tokens) {
   );
 
   const families = new Set();
+  const familyTokens = [];
+  const addFamily = (name, stack) => {
+    families.add(firstFamily(stack));
+    familyTokens.push({ name, value: stack, family: firstFamily(stack) });
+  };
   for (const [name, stack] of Object.entries(tokens.type?.families ?? {})) {
     names.add(name.toLowerCase());
-    if (typeof stack === 'string') families.add(firstFamily(stack));
+    if (typeof stack === 'string') addFamily(name, stack);
     else unreadable(name, stack);
   }
   for (const font of list(tokens.type?.fonts, 'type.fonts')) {
-    if (typeof font?.family === 'string') families.add(firstFamily(font.family));
-    else unreadable('type.fonts', font);
+    if (typeof font?.family !== 'string') unreadable('type.fonts', font);
+    else if (!families.has(firstFamily(font.family))) addFamily(font.family, font.family);
   }
 
   const shadows = [];
   for (const t of list(tokens.shadow?.tokens, 'shadow.tokens')) {
     names.add(String(t?.name).toLowerCase());
-    const values = typeof t?.value === 'string' ? [t.value] : Object.values(t?.value ?? {});
+    const themed = typeof t?.value !== 'string';
+    const values = themed ? Object.entries(t?.value ?? {}) : [[mainTheme, t.value]];
     if (values.length === 0) unreadable(t?.name, t?.value);
-    for (const value of values) {
+    for (const [theme, value] of values) {
       const layers = splitCommas(parseValue(value)).map(readLayer);
       if (layers.some((l) => l.unread)) unreadable(t.name, value);
-      else shadows.push({ name: t.name, value: String(value), layers });
+      else shadows.push({ name: t.name, theme, themed, value: String(value), layers });
     }
   }
 
@@ -85,6 +93,7 @@ export function readSystem(tokens) {
     colors,
     sizes,
     families,
+    familyTokens,
     spacing: lengths(tokens.spacing?.tokens, 'spacing.tokens'),
     radius: lengths(tokens.radius?.tokens, 'radius.tokens'),
     shadows,

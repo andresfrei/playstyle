@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Fixture",
+  "color": {
+    "themes": [{ "id": "light" }, { "id": "dark" }],
+    "tokens": [
+      { "name": "surface", "value": { "light": "#ffffff", "dark": "#101010" }, "usage": "pages and cards" },
+      { "name": "ink", "value": { "light": "#222222", "dark": "#dddddd" } },
+      { "name": "brand", "value": "#0a7a52" },
+      { "name": "accent", "value": "#00ff00" },
+      { "name": "alert", "value": "#ff0000" },
+      { "name": "link", "value": "#0000ee" }
+    ]
+  },
+  "type": {
+    "families": { "text": "Roboto, sans-serif" },
+    "groups": [{ "name": "Text", "styles": [{ "name": "body", "fontSize": "17px" }, { "name": "title", "fontSize": "24px" }] }]
+  },
+  "spacing": { "tokens": [{ "name": "space-1", "value": "4px" }, { "name": "space-3", "value": "14px" }] },
+  "radius": { "tokens": [{ "name": "radius-md", "value": "10px" }] },
+  "shadow": { "tokens": [{ "name": "sm", "value": "0 4px 8px rgba(0,0,0,0.1)" }] }
+}
