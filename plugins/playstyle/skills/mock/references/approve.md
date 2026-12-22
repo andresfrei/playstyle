@@ -80,7 +80,8 @@ This folder is what was approved. The canvas may have moved on since.
 - Canvas: <url>
 - Version: <version>, approved on <date>
 - Approved by: [<decision id>](../../decisions.md)
-- Route: <route, or none> - Mode: <Operate or Read>
+- Route: <route, or none> - Mode: <Operate or Read> - Scheme: <light or dark>
+- Reached from: <each screen and the link or button in it that opens this one, or "to define">
 
 Drawn, but not to be built: <each part, what is built in its place, and the id of the decision that says so, or none>
 
@@ -119,6 +120,8 @@ Note: the roles that may; "decided, to be built"; "no source, to define"; or "no
 - A literal value stands for a token: the code uses the token.
 - Sample data is only sample.
 ```
+
+`Reached from` is what an agent building only this screen would otherwise not build: when no screen opens it yet and no decision says which will, ask it with the questions of 5.
 
 When the repository is not enough to fill a line, say so in that line; do not guess.
 

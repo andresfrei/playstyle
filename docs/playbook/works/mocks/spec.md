@@ -1,6 +1,6 @@
 # Spec: mocks
 
-Status: accepted on 2026-12-21 (mocks-9); in progress, see Units.
+Status: closed. Every unit is built and the Check passed on 2026-12-22.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -95,6 +95,23 @@ Checked on 2026-12-21, on the owner's canvases:
 | 6 | `capture.js` waits for the page's data, and takes a height and a colour scheme, so a built screen is seen as its mock was drawn | Tests with a page whose data comes late, one that redirects, one whose requests never end, and both schemes | Done |
 | 6b | `compare`, the skill and its agent | A trial on a screen with three differences put in by hand and one accepted | Done |
 | 7 | `critique` captures a mockup with the render of unit 2 | Step 4 of the Check | Done |
-| 8 | The pilot on puntoverde, and the README and `product.md` | Step 2 of the Check | Pending |
+| 8 | The pilot on puntoverde, and the README and `product.md` | Step 2 of the Check | Done |
 
 1 and 2 change different files and are built at the same time (mocks-10). 3, 3b, 4b and 5 change the same skill and go in that order; 3b and 4 use 1, 4b uses 4 (mocks-13), and 5 uses 2. 7 uses 2 and changes another skill, so it is built with 3, and so is the script of 3b (mocks-11). 6b reads what 5 saves and uses 6 (mocks-14). 8 comes last.
+
+## The pilot
+
+Unit 8 mocked, approved, built and compared the page of a place in puntoverde's panel, with nine states, on the branch `playstyle-pilot` of a worktree (its mvp-86 to mvp-91). The branch is local: puntoverde's owner decides whether it is merged. The first comparison found the difference put in by hand and four real ones; the second did not report the accepted one again and named two small ones, which were fixed. The panel is behind a login, so its states were captured with a made-up session and answers given in the browser.
+
+## Known limits of the built units
+
+- 1: a shadow line with no blur is compared only by its colour, so a change of its size is invisible to the check and to `stale-artboards.js`.
+- 1: a `color-mix()` of tokens is reported as not checked.
+- 1: a kind of value with no scale in the system is not checked, and a small system stops many new screens: puntoverde needed four new colours for one page.
+- 2: a content larger than its frame is a warning, not an error, and the picture is cut.
+- 3b: the canvas's old `tokens.json` is the only record of the old values. Once `mock` copies the new one, no later run finds the artboards drawn with them, so the owner is asked before the copy.
+- 3b: a token published under another name counts as one added and one removed.
+- 4: `check-artboard.js` and `stale-artboards.js` read a style sheet of the canvas only when it is passed beside the artboards. The `--before` folder needs every published file, sheets and imported components included: where it lacks a sheet the current one stands in, and a length changed in it passes as already there.
+- 4: `--before` looks for each file by its base name, so two given files with the same name are not compared, and `notes` says so.
+- 6b: two runs of `compare` group the differences in different ways, and the second can name a small one that the first did not.
+- 6b: a state that no URL shows is compared by code alone, unless the owner accepts made-up answers in the browser.

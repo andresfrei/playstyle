@@ -1,10 +1,11 @@
 # Product
 
-What playstyle does and for whom, as decided in the works [playstyle](works/playstyle/decisions.md) and [tailwind-checker](works/tailwind-checker/decisions.md).
+What playstyle does and for whom, as decided in the works [playstyle](works/playstyle/decisions.md), [tailwind-checker](works/tailwind-checker/decisions.md) and [mocks](works/mocks/decisions.md).
 
 ## Who and what
 
 - Playstyle is a Claude Code plugin that helps an agent design apps that look intentional rather than generated, compatible with Claude Code's rules, Claude's artifacts, and playbook (playstyle-1). It lives in its own repository, a sibling of playbook (playstyle-2).
+- It is made only for Claude Code: a mock is drawn and approved on a canvas of Claude's Design type, and the project's repository gets a copy of what was approved, from which the screen is built and compared (mocks-1, mocks-7).
 - It designs apps, web and mobile (Expo): products of many screens that share one design system. Landing pages and marketing sites are out of the first version (playstyle-4).
 - The first version is for the owner's projects, which have playbook installed; it is not polished for projects without playbook (playstyle-3). The repository is public, so others can install it (audit-2026-12-08-4).
 - The code of each app is the source of truth for its design; the Design System artifact is a mirror published from it. Playstyle does not depend on `/design-sync` (playstyle-5).
@@ -33,6 +34,6 @@ Eight static rules also read Tailwind classes, v3, v4 and NativeWind: colour, ty
 
 ## Out of scope
 
-Dealing palettes, fonts or layouts at random, image generation, photo libraries, and Figma (playstyle-13); checks on the USB phone (playstyle-7); polish for projects without playbook (playstyle-3); screens behind a login in the rendered gate (playstyle-24).
+Dealing palettes, fonts or layouts at random, image generation, photo libraries, and Figma (playstyle-13); checks on the USB phone (playstyle-7); polish for projects without playbook (playstyle-3); screens behind a login in the rendered gate (playstyle-24); mocks for a project with no tokens in its code (mocks-3); comparing a screen with its mock in the gate or by pixels (mocks-2).
 
-The known limits are in the specs of [playstyle](works/playstyle/spec.md#known-limits-of-the-built-units) and [tailwind-checker](works/tailwind-checker/spec.md#known-limits-of-the-built-units).
+The known limits are in the specs of [playstyle](works/playstyle/spec.md#known-limits-of-the-built-units), [tailwind-checker](works/tailwind-checker/spec.md#known-limits-of-the-built-units) and [mocks](works/mocks/spec.md#known-limits-of-the-built-units).
