@@ -1,14 +1,22 @@
 #!/usr/bin/env node
-// Takes full-page screenshots for the critic, in headless Chromium (never a phone).
+// Takes full-page screenshots of a screen, in headless Chromium (never a phone).
 //
-//   capture.js --out <dir> [--widths 390,820,1440] [--timeout ms] <url-or-html-file>...
+//   capture.js --out <dir> [--widths 390,820,1440] [--height 800] [--scheme light|dark]
+//              [--timeout ms] <url-or-html-file>...
 //
 // Each http(s) URL, file:// URL or local .html path is rendered at each width (phone 390,
 // tablet 820, desktop 1440 unless --widths says otherwise) and saved as a PNG in <dir>.
-// --timeout (30000 ms) is the budget of each shot, load included.
+// --height is the window's: the picture is taller when the page scrolls. --scheme is the
+// theme the page sees the system ask for. --timeout (30000 ms) is the budget of each shot,
+// load included.
+//
+// A page is taken once its requests end, so that it shows its data and not its loading state.
+// When they do not end in 5 s, the shot is taken anyway and says so in `warnings`. `url` is
+// where the page ended, which shows a redirect to a login, and `status` what the server
+// answered (null for a file).
 //
 // Output, on stdout, as JSON:
-//   { shots:  [{ source, width, path }],
+//   { shots:  [{ source, width, path, url, status, warnings: [] }],
 //     errors: [{ source, width?, message }] }
 //
 // Exit codes: 0 every shot was taken; 2 a usage error or any failed shot.
@@ -19,7 +27,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DEFAULT_WIDTHS } from '../checker/rendered/widths.js';
 
 const USAGE =
-  'usage: capture.js --out <dir> [--widths 390,820,1440] [--timeout ms] <url-or-html-file>...';
+  'usage: capture.js --out <dir> [--widths 390,820,1440] [--height 800] [--scheme light|dark] ' +
+  '[--timeout ms] <url-or-html-file>...';
+
+const SETTLE_MS = 5000;
 
 export class UsageError extends Error {}
 
@@ -44,7 +55,14 @@ export function toUrl(source) {
 }
 
 export function parseArgs(argv) {
-  const options = { out: undefined, widths: DEFAULT_WIDTHS, timeout: 30000, sources: [] };
+  const options = {
+    out: undefined,
+    widths: DEFAULT_WIDTHS,
+    height: 800,
+    scheme: 'light',
+    timeout: 30000,
+    sources: [],
+  };
   const value = (i, flag) => {
     if (i + 1 >= argv.length) throw new UsageError(`${flag} needs a value`);
     return argv[i + 1];
@@ -61,6 +79,16 @@ export function parseArgs(argv) {
         throw new UsageError('--widths takes whole numbers from 200 to 5000, separated by commas');
       }
       options.widths = widths;
+    } else if (arg === '--height') {
+      const height = Number(value(i++, arg));
+      if (!Number.isInteger(height) || height < 200 || height > 5000) {
+        throw new UsageError('--height takes a whole number from 200 to 5000');
+      }
+      options.height = height;
+    } else if (arg === '--scheme') {
+      const scheme = value(i++, arg);
+      if (scheme !== 'light' && scheme !== 'dark') throw new UsageError('--scheme takes light or dark');
+      options.scheme = scheme;
     } else if (arg === '--timeout') {
       const ms = Number(value(i++, arg));
       if (!Number.isInteger(ms) || ms <= 0) throw new UsageError('--timeout takes milliseconds');
@@ -93,7 +121,7 @@ export function shotName(source, width) {
 
 const oneLine = (error) => String(error?.message ?? error).split('\n')[0];
 
-export async function capture({ out, widths, timeout, sources }, browser) {
+export async function capture({ out, widths, height, scheme, timeout, sources }, browser) {
   mkdirSync(out, { recursive: true });
   const shots = [];
   const errors = [];
@@ -102,12 +130,21 @@ export async function capture({ out, widths, timeout, sources }, browser) {
       const path = join(resolve(out), shotName(source, width));
       let context;
       try {
-        context = await browser.newContext({ viewport: { width, height: 800 } });
+        const deadline = Date.now() + timeout;
+        const left = () => Math.max(1, deadline - Date.now());
+        context = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
         const page = await context.newPage();
         page.setDefaultTimeout(timeout);
-        await page.goto(url, { waitUntil: 'load', timeout });
-        await page.screenshot({ path, fullPage: true, timeout });
-        shots.push({ source, width, path });
+        const response = await page.goto(url, { waitUntil: 'load', timeout });
+        const warnings = [];
+        await page
+          .waitForLoadState('networkidle', { timeout: Math.min(SETTLE_MS, left()) })
+          .catch(() => {
+            warnings.push('its requests did not end, so the picture may show a loading state');
+          });
+        // Animations that end are taken at their end, so an entrance does not hide a part.
+        await page.screenshot({ path, fullPage: true, animations: 'disabled', timeout: left() });
+        shots.push({ source, width, path, url: page.url(), status: response?.status() || null, warnings });
       } catch (error) {
         errors.push({ source, width, message: oneLine(error) });
       } finally {

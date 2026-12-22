@@ -33,7 +33,7 @@ Report what an app or a route breaks, across the static rules, the rendered rule
    node "${CLAUDE_PLUGIN_ROOT}/scripts/capture.js" --out <scratch>/<screen>/shots <url>
    ```
 
-   It prints `{ shots, errors }` (phone 390, tablet 820, desktop 1440). A width that failed is in `errors`: keep it for the critic. A screen with no answering server gets no screenshots, and the critic reads its code alone.
+   It prints `{ shots, errors }` (phone 390, tablet 820, desktop 1440). A width that failed is in `errors`: keep it for the critic. Keep too a shot's `warnings`, and a `url` or `status` that shows another page than the one asked, such as a login. A screen with no answering server gets no screenshots, and the critic reads its code alone.
 
 6. **Run one `critic` agent per screen in scope** (playstyle's `critic`), all in one message so they run in parallel (playstyle-33). Each prompt holds only paths and facts: the screen's name; its code file paths (for an app folder, the screen's page and what it imports; keep it to the files that matter); the path of `docs/playbook/design.md`; the screen's mode; the screenshot paths with their widths, or "none" and why (no dev server, not answering, a width that failed); the path of `${CLAUDE_PLUGIN_ROOT}/rules/rules.json`. Add no opinion, no summary of the screen and no hint of what to find, and do not hand it the script's findings.
 

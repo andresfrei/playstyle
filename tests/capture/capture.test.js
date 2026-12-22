@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -23,6 +24,13 @@ test('parseArgs defaults to phone, tablet and desktop', () => {
   assert.deepEqual(parseArgs(['--out', 'x', 'http://localhost:3000/']).widths, [390, 820, 1440]);
 });
 
+test('parseArgs reads the height and the colour scheme, 800 and light unless said', () => {
+  const o = parseArgs(['--out', 'x', '--height', '900', '--scheme', 'dark', 'http://a.test']);
+  assert.deepEqual([o.height, o.scheme], [900, 'dark']);
+  const d = parseArgs(['--out', 'x', 'http://a.test']);
+  assert.deepEqual([d.height, d.scheme], [800, 'light']);
+});
+
 test('parseArgs rejects bad input', () => {
   const bad = [
     [],
@@ -32,6 +40,9 @@ test('parseArgs rejects bad input', () => {
     ['--out', 'x', '--widths', '10', 'http://a.test'],
     ['--out', 'x', '--widths', 'a,b', 'http://a.test'],
     ['--out', 'x', '--timeout', '0', 'http://a.test'],
+    ['--out', 'x', '--height', '10', 'http://a.test'],
+    ['--out', 'x', '--height', '80.5', 'http://a.test'],
+    ['--out', 'x', '--scheme', 'sepia', 'http://a.test'],
     ['--out', 'x', '--nope', 'http://a.test'],
     ['--out', 'x', 'ftp://a.test/f'],
     ['--out', 'x', 'notes.txt'],
@@ -88,6 +99,84 @@ test('capture reports a source that cannot load, without a shot', async (t) => {
     assert.equal(errors.length, 1);
     assert.equal(errors[0].width, 390);
   } finally {
+    await browser.close();
+  }
+});
+
+// Size of a PNG and the colour of its first pixel, read by the browser that made it.
+async function look(browser, path) {
+  const page = await browser.newPage();
+  try {
+    const src = `data:image/png;base64,${readFileSync(path).toString('base64')}`;
+    return await page.evaluate(async (from) => {
+      const img = new Image();
+      img.src = from;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      const paint = canvas.getContext('2d');
+      paint.drawImage(img, 0, 0);
+      const [r, g, b] = paint.getImageData(0, 0, 1, 1).data;
+      return { width: img.width, height: img.height, pixel: [r, g, b] };
+    }, src);
+  } finally {
+    await page.close();
+  }
+}
+
+// Red while it loads; once /data answers, green in the light scheme and blue in the dark one.
+const APP = `<!doctype html><style>
+html,body{margin:0;background:#f00}
+html.ready,html.ready body{background:#0f0}
+@media (prefers-color-scheme: dark){html.ready,html.ready body{background:#00f}}
+</style><script>
+addEventListener('load', async () => {
+  await fetch('/data');
+  document.documentElement.className = 'ready';
+});
+</script>`;
+
+test('capture waits for the data, at the height and colour scheme asked, and tells where it ended', async (t) => {
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch {
+    t.skip('Chromium is not available');
+    return;
+  }
+  const server = createServer((req, res) => {
+    if (req.url === '/moved') res.writeHead(302, { location: '/login' }).end();
+    else if (req.url === '/data') setTimeout(() => res.end('{}'), 300);
+    else if (req.url === '/never') return;
+    else if (req.url === '/stuck') res.setHeader('content-type', 'text/html').end(APP.replace('/data', '/never'));
+    else res.setHeader('content-type', 'text/html').end(APP);
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const shoot = async (path, ...args) => {
+    const out = mkdtempSync(join(tmpdir(), 'playstyle-capture-'));
+    const options = parseArgs(['--out', out, '--widths', '400', ...args, `${base}${path}`]);
+    const { shots, errors } = await capture(options, browser);
+    assert.deepEqual(errors, []);
+    return { ...shots[0], ...(await look(browser, shots[0].path)) };
+  };
+  try {
+    const light = await shoot('/');
+    assert.deepEqual(light.pixel, [0, 255, 0]);
+    assert.deepEqual([light.width, light.height], [400, 800]);
+    assert.deepEqual([light.url, light.status, light.warnings], [`${base}/`, 200, []]);
+
+    const dark = await shoot('/', '--scheme', 'dark', '--height', '600');
+    assert.deepEqual(dark.pixel, [0, 0, 255]);
+    assert.equal(dark.height, 600);
+
+    assert.equal((await shoot('/moved')).url, `${base}/login`);
+
+    const stuck = await shoot('/stuck');
+    assert.deepEqual(stuck.pixel, [255, 0, 0]);
+    assert.match(stuck.warnings.join(), /did not end/);
+  } finally {
+    server.closeAllConnections();
+    server.close();
     await browser.close();
   }
 });
