@@ -21,3 +21,12 @@ Versioning: the version is declared in `plugins/playstyle/.claude-plugin/plugin.
 - The copy of a file before its edit is written by the `PreToolUse` hook and the list of changed files by `PostToolUse`, and subagents edit while a `Stop` hook runs, so whatever `Stop` clears must hold for an edit that is between the two. A lost copy is taken again from `tool_response.originalFile`, the whole content before the edit (checked on Claude Code 2.1.354).
 - The gate finds the app of a changed file with its own walk, which stops at the project root, while the theme reader takes the nearest `package.json` however far up. A check of the root also lists the apps nested in it, so the gate keeps only those of the files changed.
 - The checker's table of Tailwind utilities is checked by hand, never at run time, against `getClassList()` of the design system that `__unstable__loadDesignSystem` of the installed `tailwindcss` loads.
+
+## How a mock is rendered and checked
+
+- An artboard is rendered with the canvas's own runtime, got from the canvas into a temporary folder and never committed (mocks-8). Its type does not document this use, so it can change without notice; a canvas's version can also change by an update of the runtime alone, so files are compared by the `sha256` that `list_files` gives, not by the version.
+- The runtime applies `style-hover`, `style-focus` and the other `style-*` attributes as pseudo-class styles, so whatever reads an artboard's styles reads them too. It logs what a component's `componentDidMount` or `componentDidUpdate` throws with a bare `console.error`, without its `[dc-runtime]` prefix.
+- An artboard runs somebody else's script, and Playwright's `route` and `routeWebSocket` are not a security boundary: requests of a SharedWorker and sockets of any worker pass them by. Chromium is confined by launch arguments (`confined` in `scripts/render-artboards.js`).
+- `checker/static/lib/shadow.js` drops the spread and the layers it cannot resolve without saying so, so it does not serve to compare a shadow whole.
+- `sync-plan.js` says `changed: true` for notes and paths alone: only `added` and `updated` mean that the code is newer than the Design System artifact.
+- `${CLAUDE_PLUGIN_ROOT}` is replaced only inside a `SKILL.md`: a reference file of a skill gets the plugin's folder from the skill, under a placeholder such as `<plugin>`.

@@ -19,8 +19,8 @@ Find what differs between a built screen and the mock the owner approved, and ha
 
 3. **Find the code**, as step 3 of `critique`: the page or screen file, and the components, styles and copy it imports. Add the theme or token files, which are needed to turn a token into a value.
 
-4. **Take the screenshots** into a scratch folder outside the repository. Each artboard's Frame in the README gives the width and height. Look at each saved PNG with `Read` for the colour scheme: a dark drawing needs `--scheme dark` when the app follows the system.
-   - **Web:** the URL is the app's `Dev server:` line plus the route. Probe it with a GET. Never start a server or change data to reach a state. Run once per different frame and scheme:
+4. **Take the screenshots** into a scratch folder outside the repository. Each artboard's Frame in the README gives the width and height. The README's `Scheme:` gives the colour scheme; when it has none, look at the saved PNGs with `Read`. A dark drawing needs `--scheme dark` when the app follows the system.
+   - **Web:** the URL is the app's `Dev server:` line plus the route. Probe it with a GET. Never change data to reach a state, and never start a server, except with the yes of "Behind a login" below. Run once per different frame and scheme:
 
      ```text
      node "${CLAUDE_PLUGIN_ROOT}/scripts/capture.js" --out <scratch>/shots --widths <w> --height <h> --scheme <s> <url>
@@ -29,6 +29,8 @@ Find what differs between a built screen and the mock the owner approved, and ha
      A route with a parameter needs a real value: ask the owner.
    - **Look at each shot with `Read` before using it.** A login, an error page, a loading state or another theme is not the screen: do not give it as the screen; ask the owner for a picture of it, or go on by code.
    - **States:** one URL shows one state, the one the data gives; match it to an artboard. When the project has a documented way to show another (a query parameter, a mode of its dev harness), tell the owner which state is missing and how it is reached, and offer to capture it once they put it on. The other states are compared by code alone, and the report says so.
+   - **Behind a login, or a state the data does not give:** offer it with `AskUserQuestion` before falling back to code alone. With a yes, a throwaway Playwright script in the scratch folder opens the page with a made-up session and answers the app's requests in the browser (`page.route`) with the mock's sample data, one run per state. It needs an app served with a made-up server address, which the owner starts or lets you start on a free port, and which is stopped at the end. Never use a real session, key or environment file for it, and never let a request reach a real server. Tell the agent that the data was made up.
+   - **What draws late**, such as a map's markers, can be missing from a shot: when the code draws it and the shot lacks it, wait longer and take the shot again before calling it a difference.
    - **Expo:** use its web build when one is served (a `Dev server:` line for that app), with `capture.js` at the frame's width. Otherwise ask with `AskUserQuestion` for permission to look at the phone, saying that another app may be in use on it, and use the tool the project or the owner has for the phone. Without a yes, never touch the phone; without permission or tool, compare by code alone.
 
 5. **Run the `comparer` agent** (playstyle's `comparer`). Its prompt holds only paths and facts:
@@ -53,4 +55,4 @@ Find what differs between a built screen and the mock the owner approved, and ha
 
 9. **Report** briefly, in the owner's language: the differences to fix, each with the file to change; the accepted ones with ids; which states were compared with a picture and which by code alone, and why; what could not be compared. Never say that a state matches without saying so when it was compared by code alone. The screen is done when a run leaves nothing to fix.
 
-This skill changes no code by itself. When the owner asks for the fixes, make them after it, then run it again.
+This skill changes no code by itself. When the owner asks for the fixes, make them after it, then run it again. Two runs group the differences in different ways, and the second can name a small one that the first did not: match them by what they say, never by number.
