@@ -27,7 +27,7 @@ Have a critic with fresh context judge one screen or one mockup, and relay what 
      node "${CLAUDE_PLUGIN_ROOT}/scripts/capture.js" --out <scratch>/shots <url>
      ```
 
-     It prints `{ shots, errors }` (phone 390, tablet 820, desktop 1440). A width that failed is in `errors`: keep it for the critic. When the server does not answer, or there is no `Dev server:` line for the app, take no screenshots, go on with the code alone, and tell the owner so.
+     It prints `{ shots, errors }` (phone 390, tablet 820, desktop 1440). A width that failed is in `errors`: keep it for the critic. Keep too a shot's `warnings`, and a `url` or `status` that shows another page than the one asked, such as a login. When the server does not answer, or there is no `Dev server:` line for the app, take no screenshots, go on with the code alone, and tell the owner so.
    - **Code file:** no route, so no screenshots unless the owner also names a URL. Say so.
    - **Mockup on a Design canvas:** an artboard is a template, so opened on its own it is blank or shows its `{{holes}}`. Render it with the canvas's own runtime, as "Render a mockup" says below. It gives one shot per artboard, at the size of its frame, so there are no other widths.
    - **Mockup that is a plain page:** read it with the claude-artifacts `read_artifact`, write it to `<scratch>/mockup.html`, and run `capture.js` on that file.
