@@ -2,6 +2,8 @@
 
 Status: closed. Every unit is built; the pilot passed (unit 12).
 
+Learned: 2026-12-22
+
 Delivery: one branch and one pull request per unit (playstyle-11).
 
 ## What and why
