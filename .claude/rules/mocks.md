@@ -1,6 +1,7 @@
 ---
 paths:
   - "plugins/playstyle/scripts/render-artboards.js"
+  - "plugins/playstyle/mock/render*.js"
   - "tests/fixtures/mock/**"
   - "tests/mock/**"
 ---
