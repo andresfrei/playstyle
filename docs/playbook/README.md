@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-[mocks](works/mocks/spec.md): how a mock is checked, saved in the repository and compared with the built screen. Units 1 to 7 are done, except 6b. Next: unit 6b, `compare`, the skill and its agent, on a branch from `main`; it reads what `plugins/playstyle/skills/mock/references/approve.md` saves, above all the README's lists of what is drawn and is not to be built. Read [learned](works/mocks/learned.md) first.
+[mocks](works/mocks/spec.md): how a mock is checked, saved in the repository and compared with the built screen. Units 1 to 7 are done, with 6b. Next: unit 8, the pilot on a worktree of puntoverde (step 2 of the spec's Check), and the README and `product.md`, on a branch from `main`; it also closes the work. Read [learned](works/mocks/learned.md) first.
 
 Closed: [playstyle](works/playstyle/spec.md), the first version, and [tailwind-checker](works/tailwind-checker/spec.md).
 
