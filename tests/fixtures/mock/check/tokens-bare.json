@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "color": { "themes": [{ "id": "light" }], "tokens": [{ "name": "ink", "value": "#222222" }] },
+  "type": { "fonts": [], "families": {}, "groups": [] },
+  "spacing": { "tokens": [] },
+  "radius": { "tokens": [] }
+}
