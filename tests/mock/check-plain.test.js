@@ -385,3 +385,232 @@ test('--before: what has too many combinations is listed again, since it was not
   const result = changed(t, page, page, ['a.html']);
   says(result, /too many combinations/);
 });
+
+// --root: a design folder `d` and its earlier copy `before`, the same paths in both.
+function copied(t, now, before, extra = {}) {
+  const files = { 'd/keep': '', 'before/keep': '', ...extra };
+  for (const [name, body] of Object.entries(now)) files[`d/${name}`] = body;
+  for (const [name, body] of Object.entries(before)) files[`before/${name}`] = body;
+  const dir = project(t, files);
+  const run = (given, options = {}) =>
+    checkArtboards({ tokens, files: given.map((f) => join(dir, 'd', f)), root: join(dir, 'd'), before: join(dir, 'before'), ...options });
+  return { dir, run };
+}
+const where = (result, dir) => result.findings.map((f) => `${relative(join(dir, 'd'), f.file)} ${f.value}`);
+const kept = (result) => result.existing.map((e) => e.value);
+
+const cart = 'screens/cart/empty.html';
+const login = 'screens/login/empty.html';
+const gap = (value) => `<p style="gap: ${value}">x</p>`;
+
+test('--root: two files of one name are two files, each compared with its own version', (t) => {
+  const before = { [cart]: gap('14px'), [login]: gap('9px') };
+  const { dir, run } = copied(t, { [cart]: gap('14px'), [login]: gap('14px') }, before);
+  const result = run([cart, login]);
+  assert.deepEqual(where(result, dir), [`${login} 14px`]);
+  assert.deepEqual(kept(result), ['14px']);
+  assert.deepEqual(result.notes, []);
+});
+
+test('--root: a file with no earlier version is listed whole, whatever another of its name had', (t) => {
+  const { dir, run } = copied(t, { [cart]: gap('14px') }, { [login]: gap('14px'), 'empty.html': gap('14px') });
+  const result = run([cart]);
+  assert.deepEqual(where(result, dir), [`${cart} 14px`]);
+  assert.deepEqual(kept(result), []);
+});
+
+const themed = '<link rel="stylesheet" href="theme.css"><p style="gap: var(--gap, 14px)">x</p>';
+
+for (const [how, earlier] of [
+  ['missing from the earlier folder', {}],
+  ['only in another folder of the earlier version', { 'theme.css': ':root { --gap: 14px }', 'other/theme.css': ':root { --gap: 14px }' }],
+  ['whose earlier version does not parse', { 'a/theme.css': ':root { --gap: 12px' }],
+]) {
+  test(`--root: a sheet ${how} leaves what it defines as added`, (t) => {
+    const now = { 'a/a.html': themed, 'a/theme.css': ':root { --gap: 14px }' };
+    const { dir, run } = copied(t, now, { 'a/a.html': themed, ...earlier });
+    const result = run(['a/a.html']);
+    assert.deepEqual(where(result, dir), ['a/a.html 14px']);
+    assert.deepEqual(kept(result), []);
+    assert.equal(noVersion(result, 'theme.css').length, 1);
+  });
+}
+
+test('--root: a new page on old sheets: what components.css had is existing, its own values are added', (t) => {
+  const sheets = { 'components.css': '.button { gap: 14px }' };
+  const link = '<link rel="stylesheet" href="../../components.css">';
+  const { dir, run } = copied(t, { ...sheets, [cart]: link + gap('9px') }, sheets);
+  const result = run([cart]);
+  assert.deepEqual(where(result, dir), [`${cart} 9px`]);
+  assert.deepEqual(kept(result), ['14px']);
+  writeFileSync(join(dir, 'd', cart), link);
+  const clean_ = spawnSync(process.execPath, [script, '--tokens', tokens, '--root', join(dir, 'd'), '--before', join(dir, 'before'), join(dir, 'd', cart)], { encoding: 'utf8' });
+  assert.equal(clean_.status, 0);
+});
+
+test('--root: a file outside it has no earlier version, also a linked sheet and one behind a link', (t) => {
+  const page = '<link rel="stylesheet" href="../out.css"><link rel="stylesheet" href="in.css"><p>x</p>';
+  const outside = { 'out.css': '.a { gap: 14px }', 'away.css': '.b { gap: 9px }', 'before/out.css': '.a { gap: 14px }' };
+  const { dir, run } = copied(t, { 'a.html': page }, { 'a.html': page, 'in.css': '.b { gap: 9px }', 'out.css': '.a { gap: 14px }' }, outside);
+  symlinkSync(join(dir, 'away.css'), join(dir, 'd/in.css'));
+  const result = run(['a.html']);
+  assert.deepEqual(result.findings.map((f) => f.value).sort(), ['14px', '9px']);
+  assert.deepEqual(kept(result), []);
+  assert.equal(result.notes.filter((n) => /not inside the --root folder/.test(n)).length, 2);
+});
+
+test('--root: a link that led elsewhere before has no earlier version', (t) => {
+  const { dir, run } = copied(t, { 'big.css': '.a { gap: 14px }' }, { 'big.css': '.a { gap: 12px }', 'old.css': '.a { gap: 14px }' });
+  symlinkSync('big.css', join(dir, 'd/theme.css'));
+  symlinkSync('old.css', join(dir, 'before/theme.css'));
+  const result = run(['theme.css']);
+  assert.deepEqual(result.findings.map((f) => f.value), ['14px']);
+  assert.equal(result.notes.filter((n) => /does not lead to the same place/.test(n)).length, 1);
+});
+
+test('--root: relative, absolute and symlinked paths give the same answer', (t) => {
+  const files = { [cart]: gap('14px'), [login]: gap('9px') };
+  const { dir, run } = copied(t, files, { [cart]: gap('14px') });
+  symlinkSync(join(dir, 'd'), join(dir, 'linked'));
+  symlinkSync(join(dir, 'd/screens'), join(dir, 'screens-link'));
+  const rel = (path) => relative(process.cwd(), join(dir, path));
+  for (const options of [
+    {},
+    { files: [rel(`d/${cart}`), rel(`d/${login}`)], root: rel('d'), before: rel('before') },
+    { files: [join(dir, 'linked', cart), join(dir, 'linked', login)] },
+    { root: join(dir, 'linked') },
+    { files: [join(dir, 'screens-link/cart/empty.html'), join(dir, 'screens-link/login/empty.html')] },
+  ]) {
+    const result = run([cart, login], options);
+    assert.deepEqual(result.findings.map((f) => f.value), ['9px'], JSON.stringify(options));
+    assert.deepEqual(kept(result), ['14px'], JSON.stringify(options));
+    assert.deepEqual(result.notes, []);
+  }
+});
+
+test('--root: an artboard is refused', (t) => {
+  const { dir } = copied(t, { 'a.dc.html': '<x-dc></x-dc>' }, {});
+  const failed = spawnSync(process.execPath, [script, '--tokens', tokens, '--root', join(dir, 'd'), '--before', join(dir, 'before'), join(dir, 'd/a.dc.html')], { encoding: 'utf8' });
+  assert.equal(failed.status, 2);
+  assert.match(JSON.parse(failed.stdout).summary.errors[0].message, /--root compares plain pages and sheets, not artboards/);
+});
+
+test('--root: --before that is the same folder is refused, also through a link', (t) => {
+  const { dir, run } = copied(t, { 'a.html': gap('14px') }, {});
+  symlinkSync(join(dir, 'd'), join(dir, 'same'));
+  for (const before of [join(dir, 'd'), join(dir, 'same')]) {
+    const result = run(['a.html'], { before });
+    assert.ok(result.summary.errors.some((e) => e.fatal && /the same folder/.test(e.message)), before);
+  }
+});
+
+const sheetLink = (...names) => names.map((n) => `<link rel="stylesheet" href="${n}.css">`).join('');
+const found14 = (result) => found(result).filter((f) => f.endsWith(' 14px'));
+const none = (result) => {
+  assert.deepEqual(result.existing, []);
+  assert.equal(result.summary.existing.findings, 0);
+};
+
+for (const [how, own] of [['keeps', '14px'], ['no longer has', '12px']]) {
+  test(`--root: a new page adds what it draws in a shared sheet, when the old page ${how} it`, (t) => {
+    const page = (value) => `${sheetLink('c')}<style>:root { --space-3: ${value} }</style>`;
+    const c = '.a { gap: var(--space-3) }';
+    const { run } = copied(t, { 'c.css': c, 'a.html': page(own), 'new.html': page('14px') }, { 'c.css': c, 'a.html': page('14px') });
+    const result = run(['a.html', 'new.html']);
+    assert.deepEqual(found14(result).filter((f) => f.startsWith('c.css')), ['c.css 14px']);
+    assert.equal(result.summary.existing.notChecked, 0);
+  });
+}
+
+test('--root: a new page on unchanged tokens and components adds nothing', (t) => {
+  const sheets = { 'tokens.css': ':root { --space-3: 12px }', 'components.css': '.a { padding: 14px var(--space-3) }' };
+  const { dir, run } = copied(t, { ...sheets, 'new.html': sheetLink('tokens', 'components') }, sheets);
+  const result = run(['new.html']);
+  assert.deepEqual(found(result), []);
+  assert.deepEqual(unread(result), []);
+  assert.deepEqual(kept(result), ['14px']);
+  assert.equal(result.summary.existing.notChecked, 0);
+  const cli = spawnSync(process.execPath, [script, '--tokens', tokens, '--root', join(dir, 'd'), '--before', join(dir, 'before'), join(dir, 'd/new.html')], { encoding: 'utf8' });
+  assert.equal(cli.status, 0);
+});
+
+const sized = (value) => ({ 'tokens.css': ':root { --font-size-body: 16px }', 'components.css': `.b { font-size: ${value} }` });
+
+test('--root: a variable a new page leaves undefined is in notChecked', (t) => {
+  const sheets = sized('var(--font-size-body)');
+  const { run } = copied(t, { ...sheets, 'new.html': sheetLink('components') }, sheets);
+  const result = run(['new.html']);
+  says(result, /components\.css font-size .*--font-size-body\) is not defined/);
+  assert.equal(result.summary.existing.notChecked, 0);
+});
+
+test('--root: nor does its fallback pass as there before', (t) => {
+  const sheets = sized('var(--font-size-body, 17px)');
+  const { run } = copied(t, { ...sheets, 'new.html': sheetLink('components') }, sheets);
+  const result = run(['new.html']);
+  assert.deepEqual(found(result), ['components.css 17px']);
+  none(result);
+  assert.equal(result.summary.existing.notChecked, 0);
+});
+
+const fallback = 'gap: var(--g, 14px)';
+
+// A refused <link> is itself in notChecked, and was there before too.
+for (const [how, href, before, now, extra, refused] of [
+  ['outside the root', '../out.css', {}, {}, { 'out.css': '.x {}' }, 0],
+  ['whose earlier version does not parse', 'theme.css', { 'theme.css': ':root{--g:12px' }, { 'theme.css': '.x{}' }, {}, 0],
+  ['that is gone', 'theme.css', {}, {}, {}, 1],
+  ['that is remote', 'https://x.test/a.css', {}, {}, {}, 1],
+]) {
+  test(`--root: with a sheet ${how}, a fallback is not taken as already there`, (t) => {
+    const page = `<link rel="stylesheet" href="${href}"><p style="${fallback}">x</p>`;
+    const { run } = copied(t, { ...now, 'a.html': page }, { ...before, 'a.html': page }, extra);
+    const result = run(['a.html']);
+    assert.deepEqual(found(result), ['a.html 14px']);
+    none(result);
+    assert.equal(result.summary.existing.notChecked, refused);
+  });
+}
+
+// The <base> is said in both; the <style> that does not parse is never already there.
+for (const [how, extra, older] of [['a <style> that does not parse', '<style>:root{--g:12px</style>', 0], ['<base href>', '<base href="sub/">', 1]]) {
+  test(`--before: a page with ${how} has no fallback that was there before`, (t) => {
+    const page = `${extra}<p style="${fallback}">x</p>`;
+    const result = changed(t, { 'a.html': page }, { 'a.html': page }, ['a.html']);
+    assert.deepEqual(found(result), ['a.html 14px']);
+    none(result);
+    assert.equal(result.summary.existing.notChecked, older);
+  });
+}
+
+test('--root: a sheet given with no page does not let a missing import answer', (t) => {
+  const c = `@import "theme.css";\n.a { ${fallback} }`;
+  const { run } = copied(t, { 'c.css': c, 'theme.css': '.x {}' }, { 'c.css': c });
+  const result = run(['c.css', 'theme.css']);
+  assert.deepEqual(found(result), ['c.css 14px']);
+  none(result);
+  assert.equal(result.summary.existing.notChecked, 0);
+});
+
+test('--before: CSS that does not parse is never already there', (t) => {
+  const result = changed(t, { 'a.html': '<style>.a{gap:14px</style>' }, { 'a.html': '<style>.a{gap:12px</style>' }, ['a.html']);
+  says(result, /does not parse/);
+  assert.equal(result.summary.existing.notChecked, 0);
+});
+
+test('--root: the script exits 1 on an added value, and 2 without --before or with no folder', (t) => {
+  const { dir } = copied(t, { [cart]: gap('14px'), [login]: gap('9px') }, { [cart]: gap('14px') });
+  const run = (...args) => spawnSync(process.execPath, [script, '--tokens', tokens, ...args, join(dir, 'd', cart), join(dir, 'd', login)], { encoding: 'utf8' });
+  const both = run('--root', join(dir, 'd'), '--before', join(dir, 'before'));
+  assert.equal(both.status, 1);
+  assert.deepEqual(JSON.parse(both.stdout).findings.map((f) => f.value), ['9px']);
+  for (const [args, message] of [
+    [['--root', join(dir, 'd')], /give --before too/],
+    [['--root', join(dir, 'nope'), '--before', join(dir, 'before')], /--root folder does not exist/],
+    [['--root', join(dir, 'd', cart), '--before', join(dir, 'before')], /is not a folder/],
+  ]) {
+    const failed = run(...args);
+    assert.equal(failed.status, 2);
+    assert.match(JSON.parse(failed.stdout).summary.errors[0].message, message);
+  }
+});
