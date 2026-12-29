@@ -12,9 +12,11 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 4 and 5a are done. Next: units 5b (`init`, the sections of `design.md`) and 6 (the generator of the visual page), then 5c (`init`, the values with no code); read `learned.md` of the work first.
+[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 4, 5a, 5b and 6 are done. Next: unit 5c (`init` writes `tokens.json` and `tokens.css` when `read-tokens.js` finds no value in the code; a trial on an empty project), then 7 (`sync`); read `learned.md` of the work first.
 
 Request from "Novedades de Claude Code" (playbook): the gate does not see files written through Bash. Answered for now with a rule in `~/.claude/CLAUDE.md` (local-design-8); the count that says whether the gate changes too is done before unit 16, see [request.md](works/gate-bash-writes/request.md). Send that session one result then, and remove this line.
+
+Next work, after local-design closes (local-design-10): rules from [unslop-ui](https://github.com/una/unslop-ui) (MIT, 50 checks from the videos of https://x.com/gkurttech, read on 2026-12-29; the videos were not seen). `define` starts from its points that no rule of playstyle covers: 34 and 39 measured in the browser, 4, 9, 10 and 49 read in the code, 6, 14, 20, 22, 23, 24 and 26 for the critic, 35 and 37 across the screens of one app; and from its "leave it when" for each check, which our rules lack. Ideas only, credited in `CREDITS.md`; the skill is not installed, since it overlaps `critique` and `audit` and changes the screens.
 
 Closed: [playstyle](works/playstyle/spec.md), the first version, [tailwind-checker](works/tailwind-checker/spec.md), and [mocks](works/mocks/spec.md), how a mock is checked, saved in the repository and compared with the built screen.
 

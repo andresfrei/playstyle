@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 4 and 5a are done. Next: units 5b and 6, then 5c.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 4, 5a, 5b and 6 are done. Next: unit 5c, then 7.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -87,16 +87,16 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 3 | The render of a local file to PNG and PDF at an exact size, from what `capture.js` already does | Fixtures for a size, a theme, a file that fails to load, and content larger than its frame | Done |
 | 4 | The static checker and the gate leave out `docs/playbook/design/` | Fixtures with `package.json` at the root: a token only in `design/tokens.css` is not the app's, and a change in `design/components.css` does not block | Done |
 | 5a | The contrast of a pair of colours, measured by a script and never by the agent | Fixtures for a pair that passes, one that fails, alpha and a colour that cannot be read | Done |
-| 5b | `init`: the eight sections of `design.md` | A trial on a copy of a project with a `design.md`, no line lost | Pending |
+| 5b | `init`: the eight sections of `design.md` | A trial on a copy of a project with a `design.md`, no line lost | Done |
 | 5c | `init`: `tokens.json` and `tokens.css` when no code holds the values | A trial on an empty project, which ends with its values, none left out of the CSS | Pending |
-| 6 | The generator of the visual page | Fixtures; by hand, the page of puntoverde looked at in the browser | Pending |
+| 6 | The generator of the visual page | Fixtures; by hand, the page of puntoverde looked at in the browser | Done |
 | 7 | `sync` updates `design/` and the values of `design.md` from the code, and publishes nothing | A second run changes nothing; a value changed in the code reaches the three places and no reason is touched | Pending |
 | 8 | `mock`: components with their states, from the code or new | A trial with a button, a field and a dialog, in an app and in an empty project | Pending |
 | 9 | `mock`: screens, their draft and their approval | A trial in which a second session goes on with the draft and saves the approval | Pending |
 | 10 | `compare` on the new folders and the old mocks | A trial on one of each | Pending |
 | 11 | `critique` on a local screen, with the claude.ai path taken out | A trial on a draft, and one with a claude.ai link, which is sent to `import` | Pending |
 | 12 | `mock`: the identity, logo and icons as SVG | A trial in an empty project, with each version of the logo at its minimum size | Pending |
-| 13 | Landing pages: their rules and their drawing | The rules accepted by the owner, their fixtures, and a trial | Pending |
+| 13 | Landing pages: their rules, with unslop-ui as one input (local-design-10), and their drawing | The rules accepted by the owner, their fixtures, and a trial | Pending |
 | 14 | Graphic pieces: their rules, formats and export | The rules accepted by the owner, their fixtures, and a trial with a post and a poster | Pending |
 | 15 | `import` | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left; step 5 of the Check | Pending |
 | 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
