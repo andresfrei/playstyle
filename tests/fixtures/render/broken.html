@@ -1,0 +1,13 @@
+<!doctype html>
+<link rel="stylesheet" href="no-sheet.css">
+<style>
+@font-face { font-family: gone; src: url("no-font.woff2"); }
+body { font-family: gone; background-image: url("no-ground.png"); }
+div { width: 50px; height: 50px; background: red; mask-image: url("sprite.svg"); }
+</style>
+<p>text</p>
+<div></div>
+<img src="no-image.png">
+<img src="{{photo}}">
+<svg width="10" height="10"><use href="sprite.svg#dot"/></svg>
+<script>throw new Error('broken on purpose');</script>

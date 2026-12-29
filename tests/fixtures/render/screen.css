@@ -1,0 +1,6 @@
+:root { --ground: #00ff00; }
+[data-theme="brand"] { --ground: #ff0000; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --ground: #0000ff; } }
+[data-theme="dark"] { --ground: #000080; }
+body { margin: 0; background: var(--ground); }
+.card { width: 100px; height: 60px; margin-left: 100px; background: #ffffff; }
