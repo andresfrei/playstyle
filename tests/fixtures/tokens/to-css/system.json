@@ -12,7 +12,7 @@
     ]
   },
   "type": {
-    "fonts": [{ "family": "Fraunces" }],
+    "fonts": [],
     "families": { "font": "Inter, system-ui, sans-serif", "display": "\"Acme Serif\", serif" },
     "groups": [
       {

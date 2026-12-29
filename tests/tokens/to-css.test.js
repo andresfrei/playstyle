@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, symlinkSync, utimesSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +13,7 @@ import { loadPostcss } from '../../plugins/playstyle/lib/deps.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = resolve(here, '../../plugins/playstyle/scripts/tokens-css.js');
+const CHECK = resolve(here, '../../plugins/playstyle/scripts/check-artboard.js');
 const SYSTEM = resolve(here, '../fixtures/tokens/to-css/system.json');
 const system = () => JSON.parse(readFileSync(SYSTEM, 'utf8'));
 const postcss = await loadPostcss();
@@ -162,10 +165,140 @@ test('a name with nothing left, and a variable already used: the first is kept',
   assert.match(reasons(skipped, '__')[0], /no letter or digit/);
 });
 
-test('the fonts list writes nothing and is not listed', () => {
-  const { css, skipped } = tokensToCss({ type: { fonts: [{ family: 'Fraunces' }] } });
-  assert.doesNotMatch(css, /font-face|Fraunces/);
+const fonts = (...list) => ({ type: { fonts: list } });
+const barlow = { family: 'Barlow', file: 'fonts/barlow.woff2' };
+
+test('a font is an @font-face before the first block, with only what the entry says', () => {
+  const { css, skipped } = tokensToCss({
+    ...spacing(['space-a', 1]),
+    ...fonts(
+      { ...barlow, weight: 600, style: 'normal', unicodeRange: 'U+0000-00FF,U+0131, U+4??' },
+      { family: 'Open Sans', file: 'fonts/open/Open Sans[wght].ttf', weight: '100 900' },
+      { family: 'Ñandú', file: 'fonts/a.OTF', style: 'italic' },
+      { family: 'B', file: 'fonts/b.woff' },
+    ),
+  });
   assert.deepEqual(skipped, []);
+  assert.equal(css.split('\n\n')[1], [
+    '@font-face {',
+    '  font-family: "Barlow";',
+    '  src: url("fonts/barlow.woff2") format("woff2");',
+    '  font-weight: 600;',
+    '  font-style: normal;',
+    '  unicode-range: U+0000-00FF, U+0131, U+4??;',
+    '  font-display: block;',
+    '}',
+  ].join('\n'));
+  assert.match(css, /url\("fonts\/open\/Open%20Sans%5Bwght%5D\.ttf"\) format\("truetype"\);\n  font-weight: 100 900;\n  font-display/);
+  assert.match(css, /"Ñandú";\n  src: url\("fonts\/a\.OTF"\) format\("opentype"\);\n  font-style: italic;/);
+  assert.match(css, /format\("woff"\);\n  font-display: block;\n}\n\n:root/);
+  assert.doesNotThrow(() => postcss.parse(css));
+});
+
+test('no fonts, or an empty list, gives the same bytes', () => {
+  const plain = tokensToCss(spacing(['space-a', 1])).css;
+  assert.equal(tokensToCss({ ...spacing(['space-a', 1]), ...fonts() }).css, plain);
+});
+
+test('a font entry that cannot be written is listed with its reason', () => {
+  const bad = [
+    [{ file: 'fonts/a.woff2' }, /family/],
+    [{ ...barlow, family: 'a"b' }, /family/],
+    [{ ...barlow, family: 'a\nb' }, /family/],
+    [{ ...barlow, family: 'a\\' }, /family/],
+    [{ family: 'x' }, /no file/],
+    ...['/fonts/a.woff2', 'fonts/../a.woff2', 'fonts\\a.woff2', 'https://h/a.woff2', 'data:a.woff2', '//h/fonts/a.woff2',
+      'fonts/a".woff2', "fonts/a'.woff2", 'fonts/a).woff2', 'fonts/a(.woff2', 'fonts/a\n.woff2', 'fonts/a?.woff2',
+      'fonts/a#.woff2', 'fonts/a%2e.woff2'].map((file) => [{ family: 'x', file }, /the file holds|inside fonts/]),
+    ...['assets/a.woff2', 'a.woff2', 'fonts//a.woff2', 'fonts/./a.woff2'].map((file) => [{ family: 'x', file }, /inside fonts/]),
+    [{ family: 'x', file: 'fonts/a.eot' }, /woff2/],
+    [{ family: 'x', file: 'fonts/a.constructor' }, /woff2/],
+    [{ family: 'x', file: 'fonts/\ud800.woff2' }, /URL/],
+    ...[0, 1001, '900px', 'bold', '100 900 1000', null].map((weight) => [{ ...barlow, weight }, /weight/]),
+    [{ ...barlow, style: 'slanted' }, /style/],
+    ...['latin', 'U+110000', 'U+0100-0000', 'U+0-7F; }', 7].map((unicodeRange) => [{ ...barlow, unicodeRange }, /unicodeRange/]),
+    ['Barlow', /family/],
+  ];
+  for (const [font, reason] of bad) {
+    const { css, skipped } = tokensToCss(fonts(font));
+    assert.doesNotMatch(css, /@font-face/, JSON.stringify(font));
+    assert.equal(skipped.length, 1, JSON.stringify(font));
+    assert.match(skipped[0].reason, reason, JSON.stringify(font));
+  }
+  assert.match(tokensToCss({ type: { fonts: {} } }).skipped[0].reason, /not a list/);
+});
+
+test('an exact duplicate is written once and listed; another weight is another font', () => {
+  const { css, skipped } = tokensToCss(fonts(barlow, { ...barlow }, { ...barlow, weight: 700 }));
+  assert.equal(css.match(/@font-face/g).length, 2);
+  assert.equal(skipped.length, 1);
+  assert.match(skipped[0].reason, /twice/);
+});
+
+test('the url() rule stays for every other value', () => {
+  const { skipped } = tokensToCss({ ...spacing(['space-a', 'url("fonts/a.woff2")']), ...fonts(barlow) });
+  assert.match(reasons(skipped, 'space-a')[0], /url\(\)/);
+});
+
+test('the disk check of the caller decides which files are declared', () => {
+  const { css, skipped } = tokensToCss(fonts(barlow, { family: 'Gone', file: 'fonts/gone.woff2' }), {
+    fontProblem: (file) => (file.includes('gone') ? 'the file is not there' : null),
+  });
+  assert.doesNotMatch(css, /Gone/);
+  assert.deepEqual(reasons(skipped, 'Gone'), ['the file is not there']);
+});
+
+test('CLI: only a regular file really inside the folder is declared', () => {
+  const dir = temp();
+  const outside = join(temp(), 'out.woff2');
+  writeFileSync(outside, 'x');
+  mkdirSync(join(dir, 'fonts', 'folder.woff2'), { recursive: true });
+  writeFileSync(join(dir, 'fonts', 'here.woff2'), 'x');
+  symlinkSync('here.woff2', join(dir, 'fonts', 'inside.woff2'));
+  symlinkSync(outside, join(dir, 'fonts', 'leaves.woff2'));
+  const list = ['here', 'inside', 'leaves', 'folder', 'gone'].map((name) => ({ family: name, file: `fonts/${name}.woff2` }));
+  writeFileSync(join(dir, 'tokens.json'), JSON.stringify(fonts(...list)));
+  const result = run(join(dir, 'tokens.json'));
+  assert.equal(result.status, 0, result.stderr);
+  const { skipped } = JSON.parse(result.stdout);
+  assert.deepEqual(skipped.map((s) => s.name), ['leaves', 'folder', 'gone']);
+  assert.match(skipped[0].reason, /symbolic link/);
+  assert.match(skipped[1].reason, /not a file/);
+  assert.match(skipped[2].reason, /not there/);
+  const css = readFileSync(join(dir, 'tokens.css'), 'utf8');
+  assert.equal(css.match(/@font-face/g).length, 2);
+});
+
+test('CLI: with a font, --out stays in the folder of the JSON', () => {
+  const dir = temp();
+  mkdirSync(join(dir, 'fonts'));
+  writeFileSync(join(dir, 'fonts', 'barlow.woff2'), 'x');
+  const json = join(dir, 'tokens.json');
+  writeFileSync(json, JSON.stringify(fonts(barlow)));
+  const other = join(temp(), 'tokens.css');
+  const refused = run(json, '--out', other);
+  assert.equal(refused.status, 2);
+  assert.match(refused.stderr, /write the CSS in that folder/);
+  assert.equal(existsSync(other), false);
+  assert.equal(run(json, '--out', join(dir, 'other.css')).status, 0);
+});
+
+test('check-artboard reports nothing new for the @font-face, on a page and on the sheet', () => {
+  const dir = temp();
+  mkdirSync(join(dir, 'fonts'));
+  writeFileSync(join(dir, 'fonts', 'barlow.woff2'), 'x');
+  const tokens = {
+    ...colors(['light'], [{ name: 'ink', value: '#111111' }]),
+    type: { families: { text: 'system-ui, sans-serif' }, fonts: [{ ...barlow, weight: 600, unicodeRange: 'U+0-FF' }] },
+  };
+  writeFileSync(join(dir, 'tokens.json'), JSON.stringify(tokens));
+  assert.equal(run(join(dir, 'tokens.json')).status, 0);
+  const page = join(dir, 'page.html');
+  writeFileSync(page, '<!doctype html><link rel="stylesheet" href="tokens.css"><p style="color: var(--ink); font-family: var(--font-text)">x</p>');
+  const result = spawnSync(process.execPath, [CHECK, '--tokens', join(dir, 'tokens.json'), page, join(dir, 'tokens.css')], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const { findings, notChecked, summary } = JSON.parse(result.stdout);
+  assert.deepEqual({ findings, notChecked, errors: summary.errors }, { findings: [], notChecked: [], errors: [] });
 });
 
 test('the same JSON gives the same bytes, and the result parses', () => {

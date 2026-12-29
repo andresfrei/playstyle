@@ -34,4 +34,8 @@
 - A dark theme in `tokens.json` reaches every drawing on a system set to dark. When only one device or role has it, as the tablet in the trial of 5c, the drawings of the others fix `data-theme="light"` (units 8 and 9).
 - A colour changed by hand in `design.md` leaves the ratios around it old. `init` measures the whole table on every run, since once the JSON is updated nothing else shows it, and corrects them only on the owner's yes. `sync` changes values there too, so it needs the same: measure the pairs again (unit 7).
 - The trial of 5c, on a new project with a small wiki: 7 questions; 10 colours, a family, 5 text styles, 7 spaces and 2 radii, none left out; a second run changed nothing. In a new project almost every Why is `-` and `init` writes several `Open: why ...` lines that nobody will answer: to look at in the pilot (unit 16).
+- Chromium loads an `@font-face` file on `file://`, also from a folder above and inside a `sandbox="allow-same-origin"` frame, although it blocks `mask-image` and an external SVG `<use>`.
+- An entry of `type.fonts` names its file as `fonts/<file>`, relative to the folder of `tokens.json`; any other path is skipped, and `tokens.css` has to sit in that folder (unit 7c).
+- `tokensToCss` and `describeTokens` read no disk: who writes or compares `tokens.css` passes `{ fontProblem: openFolder(folder).fileProblem }`, or a missing file is declared and the page reports a mismatch.
+- `render-file.js` reports `font not loaded` only for a font the page uses: a corrupt file that nothing uses passes.
 - Playstyle's own rendered rules run on the generated page in a test: they found two faults that the builder and the screenshots had missed. Do the same with what `mock` draws (units 8 and 9).
