@@ -101,7 +101,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 10 | `compare` on the new folders and the old mocks | A trial on one of each | Done |
 | 11 | `critique` on a local screen, with the claude.ai path taken out | A trial on a draft, and one with a claude.ai link, which is sent to `import` | Done |
 | 12 | `mock`: the identity, logo and icons as SVG | A trial in an empty project, with each version of the logo at its minimum size | Done |
-| 13 | Landing pages: their rules, with unslop-ui as one input (local-design-10), and their drawing | The rules accepted by the owner, their fixtures, and a trial | Pending |
+| 13 | Landing pages: their rules, with unslop-ui as one input (local-design-10), proposed in [rules-landing.md](rules-landing.md), and their drawing | The rules accepted by the owner, their fixtures, and a trial | Pending |
 | 14 | Graphic pieces: their rules, formats and export | The rules accepted by the owner, their fixtures, and a trial with a post and a poster | Pending |
 | 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Done |
