@@ -263,6 +263,14 @@ test('a Family that differs on a row not built yet is pending', () => {
   assert.deepEqual(report.unread, []);
 });
 
+test('a row not built yet whose token the code lacks is pending; one with no value or no mark is unknown', () => {
+  const source = table(['Token', 'Value', 'Why'], ['warning', '#b35c00', 'not built yet'], ['later', '-', 'not built yet'], ['gone', '#ffffff', 'x']);
+  const { text, report } = planValues(source, colors(['light'], [['ink', '#000000']]));
+  assert.equal(text, source);
+  assert.deepEqual(pick(report.pending, 'token', 'column', 'design', 'code'), [['warning', 'Value', '#b35c00', null]]);
+  assert.deepEqual(pick(report.unknown, 'token'), [['later'], ['gone']]);
+});
+
 test('a replaced colour name is also found in hex', () => {
   const { report } = planValues(`${values(['ink', 'white'])}\nWhy: #ffffff reads well.`, colors(['light'], [['ink', '#000000']]));
   assert.deepEqual(pick(report.elsewhere, 'line', 'value'), [[4, '#ffffff']]);

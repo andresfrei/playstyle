@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -164,7 +164,9 @@ test('cli: --code alone prints the plan and exits 0; feeding it back says nothin
   const r = run('--code', codeFile, '--synced', SYNCED);
   assert.equal(r.status, 0);
   const plan = JSON.parse(r.stdout);
-  assert.deepEqual(Object.keys(plan), ['tokens', 'changed', 'added', 'updated', 'removed']);
+  assert.deepEqual(Object.keys(plan), [
+    'tokens', 'changed', 'added', 'updated', 'removed', 'kept', 'unreadable', 'conflicts', 'renamed', 'previousSource',
+  ]);
   assert.equal(plan.changed, true);
   const current = file('current.json', plan.tokens);
   const again = run('--code', codeFile, '--current', current, '--synced', '2027-01-01');
@@ -232,4 +234,213 @@ test('a theme renamed on the page keeps its name', () => {
   const r = planSync(code(), current, { synced: SYNCED });
   assert.equal(r.tokens.color.themes[0].name, 'Claro');
   assert.equal(r.changed, false);
+});
+
+// --write, --remove, --keep
+
+const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
+const planned = (...args) => {
+  const r = run(...args);
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout);
+};
+const fails = (pattern, ...args) => {
+  const r = run(...args);
+  assert.equal(r.status, 2, r.stdout);
+  assert.match(JSON.parse(r.stderr).error, pattern);
+};
+
+// A current file with a spacing token, a style, a family and a lone group the code lacks.
+function withOld(name) {
+  const current = first().tokens;
+  current.spacing.tokens.push({ name: 'space-old', value: '99px', usage: '' });
+  current.type.families.x = 'serif';
+  current.type.groups[0].styles.push({ name: 'small', fontSize: '12px' });
+  current.type.groups.push({ name: 'Display', styles: [{ name: 'hero', fontSize: '48px' }] });
+  return file(name, current);
+}
+const OLD = ['space-old', 'type:family/x', 'type:Text/small', 'type:Display/hero'];
+
+test('cli --write: creates the file and its folder, then leaves it byte for byte', () => {
+  const codeFile = file('w-code.json', { tokens: code(), skipped: [] });
+  const target = join(dir, 'new', 'design', 'tokens.json');
+  const one = planned('--code', codeFile, '--write', target, '--synced', SYNCED);
+  assert.equal(one.changed, true);
+  assert.equal(one.path, target);
+  assert.equal(one.tokens, undefined);
+  assert.equal(one.previousSource, null);
+  const text = readFileSync(target, 'utf8');
+  assert.equal(text, `${JSON.stringify(JSON.parse(text), null, 2)}\n`);
+  const two = planned('--code', codeFile, '--write', target, '--synced', '2027-01-01');
+  assert.equal(two.changed, false);
+  assert.equal(two.previousSource, 'code');
+  assert.equal(readFileSync(target, 'utf8'), text);
+});
+
+test('cli --write: refuses --current, a link, a file that is not JSON and an empty read', () => {
+  const codeFile = file('w-code2.json', code());
+  const bad = file('w-bad.json', '{ nope');
+  fails(/--current/, '--code', codeFile, '--write', bad, '--current', bad);
+  fails(/not JSON/, '--code', codeFile, '--write', bad);
+  assert.equal(readFileSync(bad, 'utf8'), '{ nope');
+
+  const real = file('w-real.json', first().tokens);
+  const link = join(dir, 'w-link.json');
+  symlinkSync(real, link);
+  fails(/symbolic link/, '--code', codeFile, '--write', link);
+  const dangling = join(dir, 'w-dangling.json');
+  symlinkSync(join(dir, 'nowhere.json'), dangling);
+  fails(/symbolic link/, '--code', codeFile, '--write', dangling);
+  assert.equal(existsSync(join(dir, 'nowhere.json')), false);
+
+  const none = { ...code(), color: { themes: [], tokens: [] }, type: { fonts: [], families: {}, groups: [] } };
+  none.spacing = { tokens: [] };
+  none.radius = { tokens: [] };
+  const empty = file('w-empty.json', none);
+  const before = readFileSync(real, 'utf8');
+  fails(/no colour/, '--code', empty, '--write', real);
+  assert.equal(readFileSync(real, 'utf8'), before);
+  fails(/no colour/, '--code', empty, '--write', join(dir, 'never.json'));
+  assert.equal(existsSync(join(dir, 'never.json')), false);
+});
+
+test('cli --remove: drops what the code dropped, a group left empty too, and stays so', () => {
+  const codeFile = file('r-code.json', code());
+  const target = withOld('r-tokens.json');
+  const flags = OLD.flatMap((name) => ['--remove', name]);
+  const r = planned('--code', codeFile, '--write', target, ...flags, '--synced', SYNCED);
+  assert.deepEqual(r.removed, []);
+  assert.equal(r.changed, true);
+  assert.deepEqual(read(target).spacing.tokens.map((t) => t.name), ['space-1']);
+  assert.deepEqual(Object.keys(read(target).type.families), ['sans']);
+  assert.deepEqual(read(target).type.groups.map((g) => [g.name, g.styles.length]), [['Text', 1]]);
+  const again = planned('--code', codeFile, '--write', target);
+  assert.deepEqual([again.changed, again.removed, again.kept], [false, [], []]);
+});
+
+test('cli --remove and --keep: a name the code did not drop writes nothing', () => {
+  const codeFile = file('r-code2.json', code());
+  const target = withOld('r-tokens2.json');
+  const before = readFileSync(target, 'utf8');
+  for (const flag of ['--remove', '--keep']) {
+    fails(/not a token the code dropped/, '--code', codeFile, '--write', target, flag, 'ink');
+    fails(/not a token the code dropped/, '--code', codeFile, '--write', target, flag, 'nope');
+    fails(/not a token the code dropped/, '--code', codeFile, '--write', join(dir, 'r-new.json'), flag, 'space-old');
+  }
+  fails(/both kept and removed/, '--code', codeFile, '--write', target, '--keep', 'space-old', '--remove', 'space-old');
+  assert.equal(readFileSync(target, 'utf8'), before);
+});
+
+test('cli --keep: the name moves to kept, a second run changes nothing, and it can still be removed', () => {
+  const codeFile = file('k-code.json', code());
+  const target = withOld('k-tokens.json');
+  const r = planned('--code', codeFile, '--write', target, '--keep', 'space-old', '--synced', SYNCED);
+  assert.deepEqual(r.removed, OLD);
+  assert.deepEqual(read(target).meta.kept, ['space-old']);
+  const text = readFileSync(target, 'utf8');
+  const again = planned('--code', codeFile, '--write', target, '--keep', 'space-old');
+  assert.deepEqual([again.changed, again.kept], [false, ['space-old']]);
+  assert.deepEqual(again.removed, OLD.slice(1));
+  assert.equal(readFileSync(target, 'utf8'), text);
+  planned('--code', codeFile, '--write', target, '--remove', 'space-old');
+  assert.equal(read(target).meta.kept, undefined);
+});
+
+test('cli --keep-all: every dropped name is kept, but the one removed; a name defined again leaves meta.kept', () => {
+  const codeFile = file('a-code.json', code());
+  const target = withOld('a-tokens.json');
+  planned('--code', codeFile, '--write', target, '--keep-all', '--remove', 'type:family/x', '--synced', SYNCED);
+  const names = OLD.filter((n) => n !== 'type:family/x');
+  assert.deepEqual(read(target).meta.kept, names);
+  const two = planned('--code', codeFile, '--write', target, '--keep-all');
+  assert.deepEqual([two.changed, two.removed, two.kept], [false, [], names]);
+  const back = code();
+  back.spacing.tokens.push({ name: 'space-old', value: '99px', usage: '' });
+  const three = planned('--code', file('a-back.json', back), '--write', target);
+  assert.equal(three.changed, true);
+  assert.deepEqual(read(target).meta.kept, names.slice(1));
+});
+
+const skip = (name, reason, value = 'red', location = 'a.css:3') => ({ name, value, reason, location });
+const planWith = (skipped, current, c = code()) => planSync({ tokens: c, skipped }, current, { synced: SYNCED });
+
+test('unreadable: a token the code has and the reader did not read is in neither removed nor kept', () => {
+  const current = first().tokens;
+  current.color.tokens.push({ name: 'accent', value: '#f00', usage: '' });
+  current.type.groups[0].styles.push({ name: 'small', fontSize: '12px' });
+  current.spacing.tokens.push({ name: 'spacing-md', value: '8px', usage: '' });
+  current.meta.kept = ['accent'];
+  const r = planWith(
+    [
+      skip('accent', 'color-mix() is an expression, not a value; it is not read'),
+      skip('font-size-small', 'fontSize `clamp(1px)` is not a length or a number'),
+      skip('spacing.md', 'JS expression (Identifier), not a literal', null, 'theme.ts:4'),
+      skip('unrelated', 'named colour `red` is not read'),
+    ],
+    current,
+  );
+  assert.deepEqual(r.unreadable.map((e) => e.name), ['accent', 'type:Text/small', 'spacing-md']);
+  assert.deepEqual(r.unreadable[0], { name: 'accent', value: 'red', reason: 'color-mix() is an expression, not a value; it is not read', location: 'a.css:3' });
+  assert.deepEqual([r.removed, r.kept], [[], []]);
+});
+
+test('unreadable: the value of one theme or one property, and not a value beside a read one', () => {
+  const themed = code();
+  themed.color.themes.push({ id: 'dark', name: 'Dark' });
+  themed.color.tokens[1].value = { light: '#111111', dark: '#eeeeee' };
+  const current = first(themed).tokens;
+  const noDark = planWith([skip('ink', 'named colour `red` is not read')], current);
+  assert.deepEqual(noDark.unreadable.map((e) => e.name), ['ink']);
+  assert.deepEqual(noDark.tokens.color.tokens[1].value, { light: '#111111', dark: '#eeeeee' });
+
+  const scoped = skip('ink', 'custom property under the component selector `.card`, not a theme');
+  assert.deepEqual(planWith([scoped], current, themed).unreadable, []);
+  assert.deepEqual(planWith([scoped], current).unreadable.map((e) => e.name), ['ink']);
+  const spacing = skip('space-1', 'a spacing value in theme `dark`; only colours have themes');
+  assert.deepEqual(planWith([spacing], current, themed).unreadable, []);
+  const earlier = skip('ink', 'overridden by a later declaration of the same name in theme `light` (a.css:9)');
+  assert.deepEqual(planWith([earlier], current, themed).unreadable, []);
+  assert.deepEqual(planWith([skip('ink', 'named colour `red` is not read')], undefined).unreadable, []);
+});
+
+test('conflicts: a duplicate with another value, not one with the same', () => {
+  const other = skip('ink', 'duplicate name `ink` in theme `light`; the first one is kept', '#222');
+  const same = skip('ground', 'duplicate name `ground` in theme `light` (same value); the first one is kept', '#fff');
+  const r = planWith([other, same], first().tokens);
+  assert.deepEqual(r.conflicts, [other]);
+  assert.deepEqual(r.unreadable, []);
+  assert.deepEqual(planWith([other]).conflicts, [other]);
+});
+
+test('renamed: one with one of the same family and value; never a guess between two', () => {
+  const current = first().tokens;
+  current.spacing.tokens.push({ name: 'gap-old', value: '12px', usage: '' });
+  current.color.tokens.push({ name: 'brand', value: '#AA0000', usage: '' });
+  current.type.families.head = 'Barlow';
+  current.type.groups[0].styles.push({ name: 'small', fontSize: '12px', usage: 'x' });
+  const c = code();
+  c.spacing.tokens.push({ name: 'space-3', value: '12px', usage: '' });
+  c.color.tokens.push({ name: 'primary', value: '#aa0000', usage: '' });
+  c.radius.tokens.push({ name: 'radius-9', value: '12px', usage: '' });
+  c.type.families.title = 'Barlow';
+  c.type.groups[0].styles.push({ name: 'sm', fontSize: '12px' });
+  const r = planSync(c, current, { synced: SYNCED });
+  assert.deepEqual(r.renamed, [
+    { from: 'brand', to: 'primary', value: '#AA0000' },
+    { from: 'gap-old', to: 'space-3', value: '12px' },
+    { from: 'type:family/head', to: 'type:family/title', value: 'Barlow' },
+    { from: 'type:Text/small', to: 'type:Text/sm', value: { fontSize: '12px' } },
+  ]);
+  const two = c;
+  two.spacing.tokens.push({ name: 'space-4', value: '12px', usage: '' });
+  current.color.tokens.push({ name: 'brand-2', value: '#aa0000', usage: '' });
+  assert.deepEqual(planSync(two, current, { synced: SYNCED }).renamed.map((x) => x.from), ['type:family/head', 'type:Text/small']);
+});
+
+test('previousSource is the meta.source of the current file', () => {
+  const current = first().tokens;
+  current.meta.source = 'design';
+  assert.equal(planSync(code(), current, { synced: SYNCED }).previousSource, 'design');
+  delete current.meta;
+  assert.equal(planSync(code(), current, { synced: SYNCED }).previousSource, null);
 });

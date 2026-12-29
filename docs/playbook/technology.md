@@ -30,5 +30,5 @@ Versioning: the version is declared in `plugins/playstyle/.claude-plugin/plugin.
 - The runtime applies `style-hover`, `style-focus` and the other `style-*` attributes as pseudo-class styles, so whatever reads an artboard's styles reads them too. It logs what a component's `componentDidMount` or `componentDidUpdate` throws with a bare `console.error`, without its `[dc-runtime]` prefix.
 - An artboard runs somebody else's script, and Playwright's `route` and `routeWebSocket` are not a security boundary: requests of a SharedWorker and sockets of any worker pass them by. Chromium is confined by launch arguments (`confined` in `scripts/render-artboards.js`).
 - `checker/static/lib/shadow.js` drops the spread and the layers it cannot resolve without saying so, so it does not serve to compare a shadow whole.
-- `sync-plan.js` says `changed: true` for notes and paths alone: only `added` and `updated` mean that the code is newer than the Design System artifact.
+- `sync-plan.js` says `changed: true` for notes and paths alone: only `added` and `updated` mean that the code is newer than the `tokens.json` it is compared with.
 - `${CLAUDE_PLUGIN_ROOT}` is replaced only inside a `SKILL.md`: a reference file of a skill gets the plugin's folder from the skill, under a placeholder such as `<plugin>`.
