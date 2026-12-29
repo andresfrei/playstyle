@@ -63,7 +63,7 @@ When the screen had an earlier approval (the id in `Status` or in `Approved befo
 
 ## 7. Bring README.md to its approved form
 
-Change the draft's README only where needed. Write `Status` last, so a cut session never leaves an approval with nothing behind it, and as plain text: the page prints it. `Approved before:` goes. What was under "Still open" moves to the two "Drawn, but" lines, and what is about no part of the drawing goes as one more line under "How to build from it".
+Change the draft's README only where needed; an `Imported from:` line stays. Write `Status` last, so a cut session never leaves an approval with nothing behind it, and as plain text: the page prints it. `Approved before:` goes. What was under "Still open" moves to the two "Drawn, but" lines, and what is about no part of the drawing goes as one more line under "How to build from it".
 
 ```markdown
 # <Screen title>

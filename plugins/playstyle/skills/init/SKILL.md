@@ -15,7 +15,7 @@ The file is in English, whatever the owner's language. In a monorepo, cover ever
 
 1. **Require playbook.** If `docs/playbook/` is missing, stop and tell the owner that playbook's `define` or `audit` sets it up first. Do not create it.
 
-2. **Read.** `docs/playbook/design.md` if it exists, `docs/playbook/README.md`, `docs/playbook/product.md` if it exists, every `docs/playbook/works/*/decisions.md`, the sketches and mocks the owner accepted (`docs/playbook/works/*/mocks/` and any that `design.md` names), and the app's screens, routes, theme and shared components. Name in the report an accepted design you could not open, such as one on a claude.ai canvas: what you write may contradict it.
+2. **Read.** `docs/playbook/design.md` if it exists, `docs/playbook/README.md`, `docs/playbook/product.md` if it exists, every `docs/playbook/works/*/decisions.md`, the sketches and mocks the owner accepted (`docs/playbook/works/*/mocks/` and any that `design.md` names), and the app's screens, routes, theme and shared components. When an accepted prototype lives only on a claude.ai canvas and `docs/playbook/design.md` already exists, as `import` needs, say so before drafting and recommend `import` first, since what you propose may contradict it. Name in the report an accepted design you could not open, such as one on a claude.ai canvas: what you write may contradict it.
 
 3. **Back up.** Copy `docs/playbook/design.md` to a temp file (skip when it does not exist yet). Step 7 compares against this copy.
 

@@ -26,11 +26,11 @@ import { collect, findingsIn } from './save-check.js';
 // is a real change, and it covers thousands of pixels.
 export const NOISE = 8;
 
-// On a loaded machine two renders of one page can differ: a small text measured 2px wider (1 in 12
-// renders), or the edge of a shape that was animated, in up to 28 pixels. A real difference is
-// there in every pair of pictures, so a pair that differs is taken again, up to this many pairs in
-// all. The edge can outlast them, and is told: by its size and its shades it could be a pale line
-// that was lost, so whoever looks at the pictures decides.
+// Two renders of one page can differ in some dozens of pixels on the edge of a shape that was
+// animated (28 to 36 seen). A real difference is there in every pair of pictures, so a pair that
+// differs is taken again, up to this many pairs in all. The edge can outlast them, and is told: by
+// its size and its shades it could be a pale line that was lost, so whoever looks at the pictures
+// decides.
 const PAIRS = 3;
 
 // Long enough that no file can be made to take the name of another.
@@ -419,7 +419,7 @@ async function compare(browser, one, two) {
 
 // { saved, fonts } or { message, fonts }. `run` holds what the artboards of one run share.
 export async function saveArtboard(run, { artboard, target, shots }) {
-  const { canvas, offline, inert, origin, root, design, allow, isFree, replace, timeout, names } = run;
+  const { canvas, offline, inert, origin, root, design, allow, isFree, replace, timeout, names, sheets: known } = run;
   const work = mkdtempSync(join(tmpdir(), 'playstyle-save-'));
   let fonts = [];
   try {
@@ -428,7 +428,7 @@ export async function saveArtboard(run, { artboard, target, shots }) {
     }
     const picture = join(work, 'canvas.png');
     const { shot, message, collected } = await renderArtboard(canvas, {
-      origin, root, artboard, path: picture, timeout, capture: (loading) => capture(loading, run.onPage),
+      origin, root, artboard, path: picture, timeout, sheets: known, capture: (loading) => capture(loading, run.onPage),
     });
     if (!shot) return { message, fonts };
     const { page, bodies, url } = collected;
@@ -473,7 +473,7 @@ export async function saveArtboard(run, { artboard, target, shots }) {
     let compared;
     for (let pair = 1; pair <= PAIRS; pair++) {
       if (pair > 1) {
-        const again = await renderArtboard(canvas, { origin, root, artboard, path: picture, timeout });
+        const again = await renderArtboard(canvas, { origin, root, artboard, path: picture, timeout, sheets: known });
         if (!again.shot) return { message: `the artboard did not render again: ${again.message}`, fonts };
       }
       const rendered = await renderFile(

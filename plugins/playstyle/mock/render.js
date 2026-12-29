@@ -238,14 +238,14 @@ export async function isBlank(browser, png) {
   }
 }
 
-async function shoot(context, { browser, origin, root, artboard, size, html, timeout, capture }, watchers) {
+async function shoot(context, { browser, origin, root, artboard, size, html, timeout, capture, sheets }, watchers) {
   const page = await context.newPage();
   page.setDefaultTimeout(timeout);
   const harvest = await capture?.(page);
   const url = `${origin}/project/${artboard.split('/').map(encodeURIComponent).join('/')}`;
   const watcher = watch(page, origin, url);
   watchers.push(watcher);
-  await guard(context, origin, watcher.blocked);
+  await guard(context, origin, watcher.blocked, sheets);
   await page.goto(url, { waitUntil: 'load', timeout });
   await settle(page, watcher);
   // The picture first: taking it ends the animations, and what that sets off must be seen too.
@@ -283,8 +283,8 @@ async function shoot(context, { browser, origin, root, artboard, size, html, tim
 
 // One artboard within its budget: { shot } or { message }. `path` is written only for a shot.
 // `capture(page)`, called before the page loads, gives a function that reads the finished page;
-// what it returns comes back as `collected`.
-export async function renderArtboard(browser, { origin, root, artboard, path, timeout, capture }) {
+// what it returns comes back as `collected`. `sheets` is the one of `guard`.
+export async function renderArtboard(browser, { origin, root, artboard, path, timeout, capture, sheets }) {
   const watchers = [];
   let context;
   let timer;
@@ -302,7 +302,7 @@ export async function renderArtboard(browser, { origin, root, artboard, path, ti
     const late = new Promise((_, fail) => {
       timer = setTimeout(() => fail(new Error(`not finished after ${timeout} ms`)), timeout);
     });
-    const work = shoot(context, { browser, origin, root, artboard, size, html, timeout, capture }, watchers);
+    const work = shoot(context, { browser, origin, root, artboard, size, html, timeout, capture, sheets }, watchers);
     const { png, causes, warnings, collected } = await Promise.race([work, late]);
     if (causes.length > 0) return { message: [...new Set(causes)].join('; ') };
     try {
