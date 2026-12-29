@@ -1,0 +1,8 @@
+@import "fonts.css";
+:root {
+  --ink: #222222;
+  --surface: #ffffff;
+  --brand: #005c3b;
+  --space-3: 12px;
+  --space-4: 16px;
+}

@@ -17,6 +17,7 @@ const SYSTEM_FONT = /^(?:caption|icon|menu|message-box|small-caption|status-bar)
 const RELATIVE_UNIT = /^(?:em|ex|ch|lh|rlh|cap|ic|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max))$/;
 const FULL_RADIUS = 99;
 const MAX_ALTERNATIVES = 16;
+export const CUT_REASON = 'too many combinations of its variables to compare them all';
 
 const unresolvedReason = (name, where) => `var(--${name}) is not defined in the ${where}`;
 
@@ -35,8 +36,9 @@ export function customProperties(decls) {
 const isColorValue = (nodes) => nodes.length === 1 && findColorLiterals(nodes).length === 1;
 
 // Every reading of a value once var() is replaced: a property defined twice (two themes) gives
-// two. What comes from a variable already checked as a colour is marked `seen`.
-function expand(nodes, vars, system, trail = new Set()) {
+// two. What comes from a variable already checked as a colour is marked `seen`. No more than
+// MAX_ALTERNATIVES are kept: `cut.done` says that some were left out.
+function expand(nodes, vars, system, cut, trail = new Set()) {
   let readings = [[]];
   for (const node of nodes) {
     let options = [[node]];
@@ -49,15 +51,17 @@ function expand(nodes, vars, system, trail = new Set()) {
         options = [...defined].flatMap((value) => {
           const inner = parseValue(value);
           const seen = isColorValue(inner);
-          return expand(inner, vars, system, new Set(trail).add(name)).map((list) => (seen ? list.map((n) => ({ ...n, seen })) : list));
+          return expand(inner, vars, system, cut, new Set(trail).add(name)).map((list) => (seen ? list.map((n) => ({ ...n, seen })) : list));
         });
       } else if (system.names.has(name)) options = [[{ type: 'unresolved', name, token: true }]];
-      else if (comma !== -1) options = expand(node.args.slice(comma + 1), vars, system, trail);
+      else if (comma !== -1) options = expand(node.args.slice(comma + 1), vars, system, cut, trail);
       else options = [[{ type: 'unresolved', name }]];
     } else if (node.type === 'func') {
-      options = expand(node.args, vars, system, trail).map((args) => [{ ...node, args }]);
+      options = expand(node.args, vars, system, cut, trail).map((args) => [{ ...node, args }]);
     }
-    readings = readings.flatMap((head) => options.map((tail) => [...head, ...tail])).slice(0, MAX_ALTERNATIVES);
+    const all = readings.flatMap((head) => options.map((tail) => [...head, ...tail]));
+    if (all.length > MAX_ALTERNATIVES) cut.done = true;
+    readings = all.slice(0, MAX_ALTERNATIVES);
   }
   return readings;
 }
@@ -316,7 +320,11 @@ export function judge(decl, { system, vars, where, report }) {
 
   const parsed = parseValue(raw);
   if (prop.startsWith('--')) reading(parsed);
-  else for (const nodes of expand(parsed, vars, system)) reading(nodes);
+  else {
+    const cut = {};
+    for (const nodes of expand(parsed, vars, system, cut)) reading(nodes);
+    if (cut.done) skip(raw, CUT_REASON);
+  }
 }
 
 // SVG paint and text attributes. They are never findings: an icon should use a token, an
@@ -342,9 +350,10 @@ export function judgePaint(paint, { system, vars, where }) {
     if (system.colors.length === 0 || system.colors.some((t) => sameColor(readColor(text), t))) return null;
     return 'SVG paint outside the tokens: an icon should use a token, an illustration need not';
   };
-  for (const reading of expand(parseValue(value), vars, system)) {
+  const cut = {};
+  for (const reading of expand(parseValue(value), vars, system, cut)) {
     const reason = outside(reading);
     if (reason) return reason;
   }
-  return null;
+  return cut.done ? CUT_REASON : null;
 }
