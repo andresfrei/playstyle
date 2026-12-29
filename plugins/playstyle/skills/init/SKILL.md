@@ -1,6 +1,6 @@
 ---
 name: init
-description: Write or complete the design of a product in playbook's docs/playbook/design.md - product and audience, identity (logo, icons, images), foundations (type, colours with their contrast, spacing, layout, shape, layers, motion), components with their states, patterns, content, accessibility, and screens with a mode (Operate or Read) for each kind. It drafts from the code and the wiki, asks only the real choices and leaves the rest Open. Use this whenever the user wants to set up, start, define, document or complete the design of an app, its design system, brand or style guide, mentions the audience, colours, components or screen modes of a product, or runs playstyle for the first time on a project, even if they do not say "init". Never rewrites what design.md already says.
+description: Write or complete the design of a product in playbook's docs/playbook/design.md - product and audience, identity (logo, icons, images), foundations (type, colours with their contrast, spacing, layout, shape, layers, motion), components with their states, patterns, content, accessibility, and screens with a mode (Operate or Read) for each kind. It drafts from the code and the wiki, asks only the real choices and leaves the rest Open. In a project with no code yet it also writes the decided values as design/tokens.json and tokens.css, for the drawings. Use this whenever the user wants to set up, start, define, document or complete the design of an app, its design system, brand or style guide, mentions the audience, colours, components or screen modes of a product, or runs playstyle for the first time on a project, even if they do not say "init". Never rewrites what design.md already says.
 ---
 
 # init
@@ -19,7 +19,7 @@ The file is in English, whatever the owner's language. In a monorepo, cover ever
 
 3. **Back up.** Copy `docs/playbook/design.md` to a temp file (skip when it does not exist yet). Step 7 compares against this copy.
 
-4. **List what is missing**, part by part and not by heading. A section that exists under its name or an evident equivalent (`Typography` for `Type`) may still lack parts. When nothing is missing and no `Open:` line can now be answered from the code or the wiki, say so and stop: a second run adds nothing.
+4. **List what is missing**, part by part and not by heading. A section that exists under its name or an evident equivalent (`Typography` for `Type`) may still lack parts. When nothing is missing and no `Open:` line can now be answered from the code or the wiki, go to step 8, which checks the values, and say that `design.md` had nothing to add: a second run adds nothing.
 
    An `Open:` part is asked again only when the owner asks for it, or when the code or the wiki now answers it.
 
@@ -58,6 +58,28 @@ The file is in English, whatever the owner's language. In a monorepo, cover ever
 
    Give each `Open:` line words that tell it apart from the others, such as `Open: minimum size of the logo`, so the check below can follow them.
 
-7. **Verify.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/keeps-lines.js" <temp copy> docs/playbook/design.md`. Exit 0 means every earlier line is intact. On exit 1 it prints the lines that went missing. The only ones allowed there are the `Open:` lines and the rows with a `-` that you replaced on purpose in step 6, exactly those. The script says nothing about what was added, so read the new file once from top to bottom for a part in the wrong section, a value stated twice with two numbers, and an `Open:` line that something else in the file answers. Put any other line back where it was, then run it again until the list holds nothing else.
+7. **Verify.** For a new file there is no copy: only read it through, as the end of this step says. Otherwise run `node "${CLAUDE_PLUGIN_ROOT}/scripts/keeps-lines.js" <temp copy> docs/playbook/design.md`. Exit 0 means every earlier line is intact. On exit 1 it prints the lines that went missing. The only ones allowed there are the `Open:` lines and the rows with a `-` that you replaced on purpose in step 6, exactly those. The script says nothing about what was added, so read the new file once from top to bottom for a part in the wrong section, a value stated twice with two numbers, and an `Open:` line that something else in the file answers. Put any other line back where it was, then run it again until the list holds nothing else.
 
-8. **Report** the sections and parts added, the decisions recorded, the `Open:` lines replaced, what stays `Open`, the pairs that miss their contrast, and each contradiction between `design.md` and the code.
+8. **Write the values, when no code holds them.** Screens are drawn with `docs/playbook/design/tokens.css`. Until an app holds the values, `design.md` decides them and this step writes them; after that the code decides and `sync` writes them. Look at which case it is, passing the folder of each app, or the repository root while no app folder exists, even if a spec already names one:
+
+   ```text
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/read-tokens.js" <app folder>...
+   ```
+
+   - **Any value** in `color.tokens`, `type`, `spacing`, `radius` or `shadow`: the code holds them. Write nothing.
+   - **None, but `skipped` names** a colour, a type, a spacing, a radius or a shadow value: the code holds values that the reader cannot read. Write nothing and name them in the report.
+   - **`docs/playbook/design/tokens.json` exists** with a `meta.source` other than `design`: it came from the code. Write nothing and say so in the report.
+   - **`design.md` decides no colour, type, spacing, radius or shadow yet:** there is nothing to write.
+   - **Otherwise** write `docs/playbook/design/tokens.json` from the tables of `design.md`, as `${CLAUDE_PLUGIN_ROOT}/skills/init/references/tokens.md` says (read it first). When the file is already there, `design.md` is right: change in the JSON only the values that differ from it, where `white` and `#ffffff` do not. Then:
+
+   ```text
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/tokens-css.js" docs/playbook/design/tokens.json
+   ```
+
+   It writes `tokens.css` beside the JSON. `skipped` has to end empty, since a value listed there is missing from every drawing. When only the way it is written is wrong, such as a colour given by its name, correct it in the JSON and run it again. When the value itself would change, ask the owner. Never edit the CSS by hand.
+
+   Last, read each row of the tables beside the JSON: the script cannot see a value that was copied wrong or left out.
+
+   When `design.md` already had its colours before this run, the owner may have changed one by hand and left old what the file says around it. On every such run, not only when the JSON changed, measure all the pairs of the Contrast column in one call and look for rows said to be the same as another. Those lines are not changed, as in step 6. Name in the report each ratio that is not true, with the true one, each pair that misses, and each row that says it equals another and does not, and offer to correct them: the owner's yes is what lets those lines change.
+
+9. **Report** the sections and parts added, the decisions recorded, the `Open:` lines replaced, what stays `Open`, the pairs that miss their contrast, each contradiction between `design.md` and the code, and whether the values of step 8 were written or why not, with what that step and `tokens.md` say to name.

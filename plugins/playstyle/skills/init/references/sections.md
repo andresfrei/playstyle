@@ -18,7 +18,7 @@
 - Under each section are its **parts**. A file is judged part by part: a part is there when any line says it, under any wording, `Open:` and `Does not apply:` lines included.
 - A reason follows its statement as `Why: ...`, or sits in the table's Why column.
 - In a monorepo, say what is shared once and what differs as one bullet per app.
-- **Tables of values** (Type, Colours, Spacing, Shape, Layers, Motion) have the token name in the first column, so a later run of another skill can update a value from the code. Use the code's name (a CSS variable without `--`, a theme key); where the code has none, propose one. Name the source in a line above the table.
+- **Tables of values** (Type, Colours, Spacing, Shape, Layers, Motion) have the token name in the first column, so a later run of another skill can update a value from the code. Use the code's name (a CSS variable without `--`, a theme key); where the code has none, propose one. A proposed name is used once in the whole file, has only letters, digits and hyphens, and says its family when it is not a colour or a text style (`space-4`, `radius-md`, `shadow-sm`), because the reader of the code later places a value by its name. Name the source in a line above the table.
 - **No `Open` inside a table cell.** What is missing is easier to find, and to answer, on a line of its own. Leave out a row whose value is unknown, write `-` in a cell that is unknown, such as a Why with no source, and add an `Open:` line below the table that names what is missing.
 
 ## Product
@@ -83,6 +83,7 @@ Real choices: the palette by role when the code has none (one question for all o
 |-------|------|-------|------|----------|-----|
 
 - Drop the Dark column when no dark theme is built or decided.
+- In a project with no code, a colour that is always the same as another, such as a focus ring in the primary colour, holds that token's name in braces, `{primary}`, and not a copy of its value: a copy stays behind when the other one changes.
 - Contrast says the ratio and what it was measured against, per theme, such as `5.2:1 on ground (light), 8.1:1 (dark)`. It is what the contrast script of `SKILL.md` prints, never estimated; give the script a solid background.
 - Text needs 4.5, large text and the edge of a control 3. Tell the owner about a pair that misses. For a new palette, correct the draft before asking. For a value the app already has, write the true ratio followed by `(misses 4.5)` or `(misses 3)`, so it never reads as passing.
 - A file that already has a colour table without token names or contrast keeps it. This table goes below it, repeating the values, and its Why may say `above`.
