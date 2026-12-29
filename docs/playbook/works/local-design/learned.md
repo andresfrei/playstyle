@@ -53,7 +53,8 @@
 - puntoverde writes its sizes, spacing, radii and shadows one by one in the CSS, so its page shows only colours and families; `apps/panel/src/lib/place-map.ts` repeats the green outside the tokens (units 8 and 16).
 - Playstyle's own rendered rules run on the generated page in a test: they found two faults that the builder and the screenshots had missed. Do the same with what `mock` draws (units 8 and 9).
 - `references/components.md` of `mock` uses steps 8 and 9 of `SKILL.md` (a value with no token, the record of a decision) and step 6 and 8 of `init`: unit 9 rewrites the first two and has to keep what the reference takes from them.
-- `check-rendered.js` has no way to render the dark theme, so the dark contrast of a drawing is measured by hand with `contrast.js` on the pairs. To decide in unit 9 whether it gets a `--theme`, as `render-file.js` has.
+- `check-rendered.js --theme <id>` renders one theme per run, so the dark contrast of a drawing is no longer measured by hand. What `floor/contrast` skips without saying so (text over an image, a field with a shadow) still is, with `contrast.js`.
+- The rendered checker waits at most 3 s for animations: what changes the page after its load and has to be measured at its end finishes its own transitions, as `applyTheme` does.
 - `floor/tap-target` runs only at 480 px or less: a wide drawing is checked at 390 too, with a grid that wraps.
 - `floor/focus-visible` reports a sample forced into focus by a class, since it looks the same when Tab reaches it: it gets `tabindex="-1"`, and one real sample stays.
 - A box with `position: relative; contain: layout paint` holds a `position: fixed` overlay. No script sees the overlay cut by a box that is too low: in the trial it was seen only in the PNG.

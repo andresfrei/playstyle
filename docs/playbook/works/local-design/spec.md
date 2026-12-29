@@ -94,7 +94,10 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 7b | The fonts: `tokens.css` loads the files of `design/fonts/` that `type.fonts` names | Fixtures, a missing or unsafe file among them, and a font seen in the browser from the disk, also inside a frame of the page | Done |
 | 7c | `sync` updates `design/` and `design.md` from the code, and publishes nothing | A trial on a copy of puntoverde: a second run changes nothing; a value changed in the code reaches the three places and no reason is touched | Done |
 | 8 | `mock`: components with their states, from the code or new | A trial with a button, a field and a dialog, in an app and in an empty project | Done |
-| 9 | `mock`: screens, their draft and their approval | A trial in which a second session goes on with the draft and saves the approval | Pending |
+| 9a | `check-artboard.js` compares a drawing with its earlier version by its path in the folder, not by its base name | Fixtures: two `empty.html` in different folders, a sheet with an old bad value, a new file, a sheet missing from the earlier version | Pending |
+| 9b | `check-rendered.js` renders a drawing in one of its themes | Fixtures: a contrast that fails only in the dark theme, by `data-theme` and by the system's scheme | Done |
+| 9c | `mock`: a screen drawn in `design/screens/`, as a draft | A trial in an app and in an empty project; a second run goes on with the draft | Pending |
+| 9d | `mock`: the approval of a screen, with its PNG, and what is said when a shared sheet changes it later | A trial in which a second session goes on with the draft and saves the approval | Pending |
 | 10 | `compare` on the new folders and the old mocks | A trial on one of each | Pending |
 | 11 | `critique` on a local screen, with the claude.ai path taken out | A trial on a draft, and one with a claude.ai link, which is sent to `import` | Pending |
 | 12 | `mock`: the identity, logo and icons as SVG | A trial in an empty project, with each version of the logo at its minimum size | Pending |
@@ -103,4 +106,4 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 15 | `import` | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left; step 5 of the Check | Pending |
 | 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
 
-1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9 uses 8; 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 15 uses 9; 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
+1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 15 uses 9; 16 comes last. After unit 11 the screens of an app are designed without claude.ai.

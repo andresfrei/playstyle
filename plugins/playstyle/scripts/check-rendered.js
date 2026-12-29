@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 // Runs the rendered rules on one or more URLs in headless Chromium (never a phone).
 //
-//   check-rendered.js [--widths 390,820,1440] [--mode read|operate] [--timeout ms] <url>...
+//   check-rendered.js [--widths 390,820,1440] [--mode read|operate] [--theme <id>]
+//                     [--timeout ms] <url>...
 //
 // Each URL (http, https or file://) is rendered at phone 390, tablet 820 and desktop
 // 1440 px unless --widths says otherwise. --mode tells the rules which kind of screen
-// it is; reflex/line-length runs only on a Read screen. --timeout (30000 ms) is the
-// total budget of each URL at each width, load and rules together: a page that goes busy
-// is closed and reported in `errors`.
+// it is; reflex/line-length runs only on a Read screen. --theme sets data-theme="<id>" on the
+// root element after the load and asks for the dark colour scheme when <id> is `dark`, the light
+// one otherwise; without it the page is as it is, in the light scheme. One theme per run.
+// --timeout (30000 ms) is the total budget of each URL at each width, load and rules together:
+// a page that goes busy is closed and reported in `errors`.
 //
 // Output, on stdout, as JSON:
 //   { findings: [{ rule, tier, url, width, selector, message }],
 //     errors:   [{ url, width, rule?, message }],
-//     summary:  { urls, widths, total, byTier, byRule, errors } }
+//     summary:  { urls, widths, total, byTier, byRule, errors, theme? } }  (theme: only if given)
 //
 // Exit codes:
 //   0  no Floor finding (Reflex and Finish findings do not change the code)
@@ -24,7 +27,8 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_WIDTHS } from '../checker/rendered/widths.js';
 
 const USAGE =
-  'usage: check-rendered.js [--widths 390,820,1440] [--mode read|operate] [--timeout ms] <url>...';
+  'usage: check-rendered.js [--widths 390,820,1440] [--mode read|operate] [--theme <id>] ' +
+  '[--timeout ms] <url>...';
 
 class UsageError extends Error {}
 
@@ -47,6 +51,10 @@ export function parseArgs(argv) {
       const mode = value(i++, arg);
       if (mode !== 'read' && mode !== 'operate') throw new UsageError('--mode is read or operate');
       options.mode = mode;
+    } else if (arg === '--theme') {
+      const theme = value(i++, arg);
+      if (!/^[A-Za-z0-9_-]+$/.test(theme)) throw new UsageError('--theme takes letters, digits, - and _');
+      options.theme = theme;
     } else if (arg === '--timeout') {
       const ms = Number(value(i++, arg));
       if (!Number.isInteger(ms) || ms <= 0) throw new UsageError('--timeout takes milliseconds');
@@ -91,6 +99,7 @@ async function main(argv) {
   } catch (error) {
     const message = `The checker could not run: ${String(error.message).split('\n')[0]}`;
     const summary = { urls: urls.length, widths: rest.widths, total: 0, byTier: { floor: 0, reflex: 0, finish: 0 }, byRule: {}, errors: 1 };
+    if (rest.theme) summary.theme = rest.theme;
     console.log(JSON.stringify({ findings: [], errors: [{ message }], summary }, null, 2));
     return 2;
   }
