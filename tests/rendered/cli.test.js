@@ -119,6 +119,10 @@ test('a missing dependency gives a JSON error and exit 2, never exit 1', () => {
     assert.deepEqual(out.findings, []);
     assert.match(out.errors[0].message, /could not run/);
     assert.equal(out.summary.errors, 1);
+    assert.ok(!('theme' in out.summary));
+    const themed = spawnSync(process.execPath, [copy, '--theme', 'dark', clean], { encoding: 'utf8' });
+    assert.equal(themed.status, 2, themed.stderr);
+    assert.equal(JSON.parse(themed.stdout).summary.theme, 'dark');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

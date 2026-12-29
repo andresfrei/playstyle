@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cli theme with a transition</title>
+<style>
+/* Longer than the checker waits for an animation, and inherited through two levels. */
+*{transition:color 20s 5s,background-color 20s 5s}
+html{color:#222;background:#fff}
+html[data-theme="dark"]{color:#444;background:#111}
+body{margin:16px;font:16px/1.5 sans-serif}
+</style>
+</head>
+<body>
+<h1>Orders</h1>
+<div><p>Review the <span>orders</span> that came in today.</p></div>
+</body>
+</html>

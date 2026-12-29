@@ -69,6 +69,19 @@ async function settle(page, ms) {
   await page.waitForTimeout(ms);
 }
 
+// Puts the theme on the root element and takes every transition it starts to its end, however
+// long it is. Ending a parent's can start one on a child that inherits the value, hence the rounds.
+async function applyTheme(page, theme) {
+  await page.evaluate((id) => {
+    document.documentElement.setAttribute('data-theme', id);
+    for (let round = 0; round < 100; round++) {
+      const running = document.getAnimations().filter((a) => a instanceof CSSTransition);
+      if (running.length === 0) return;
+      for (const transition of running) transition.finish();
+    }
+  }, theme);
+}
+
 // One page at one width. `timeout` is a budget for everything the page takes (the load
 // and every rule), so a page that goes busy cannot hang the run: when it runs out, the
 // context is closed and the page is reported in `errors`.
@@ -76,7 +89,10 @@ async function checkPage(browser, url, width, options) {
   const { timeout } = options;
   const findings = [];
   const errors = [];
-  const context = await browser.newContext({ viewport: { width, height: HEIGHT } });
+  const context = await browser.newContext({
+    viewport: { width, height: HEIGHT },
+    colorScheme: options.theme === 'dark' ? 'dark' : 'light', // light is Playwright's default
+  });
   let timer;
   let over = false;
   const limit = new Promise((resolve) => {
@@ -106,7 +122,7 @@ async function checkPage(browser, url, width, options) {
 }
 
 async function runPage(context, url, width, options, findings, errors, isOver) {
-  const { rules: chosen, mode, widths, timeout, settleMs } = options;
+  const { rules: chosen, mode, widths, timeout, settleMs, theme } = options;
   const page = await context.newPage();
   await page.addInitScript(installHelpers);
   const ctx = { width, widths, mode };
@@ -127,6 +143,14 @@ async function runPage(context, url, width, options, findings, errors, isOver) {
   }
   if (url.startsWith('http')) {
     await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
+  }
+  if (theme) {
+    try {
+      await applyTheme(page, theme);
+    } catch (error) {
+      if (!isOver()) errors.push({ url, width, message: `The theme could not be set: ${error.message.split('\n')[0]}` });
+      return;
+    }
   }
   await settle(page, settleMs);
 
@@ -163,7 +187,8 @@ export function summarize(findings, errors, urls, widths) {
 }
 
 // options: widths, mode ('read' or 'operate'), rules, browser, settleMs, and timeout (ms):
-// the total budget of each page at each width, load included.
+// the total budget of each page at each width, load included. theme: an id set as data-theme on
+// the root after the load, with the dark colour scheme when it is `dark`; then in `summary` too.
 export async function checkUrls(urls, options = {}) {
   const widths = options.widths ?? DEFAULT_WIDTHS;
   const settings = {
@@ -172,6 +197,7 @@ export async function checkUrls(urls, options = {}) {
     timeout: options.timeout ?? 30000,
     settleMs: options.settleMs ?? 100,
     widths,
+    theme: options.theme,
   };
   const browser = options.browser ?? (await (await loadChromium()).launch());
   const findings = [];
@@ -187,5 +213,7 @@ export async function checkUrls(urls, options = {}) {
   } finally {
     if (!options.browser) await browser.close();
   }
-  return { findings, errors, summary: summarize(findings, errors, urls, widths) };
+  const summary = summarize(findings, errors, urls, widths);
+  if (settings.theme) summary.theme = settings.theme;
+  return { findings, errors, summary };
 }
