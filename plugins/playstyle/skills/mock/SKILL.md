@@ -1,6 +1,6 @@
 ---
 name: mock
-description: Design a new screen of the product on a claude.ai Design canvas with the product's Design System, before any code, and save the approved mock in the repository. Use this whenever the user wants to mock, mock up, sketch, draw, prototype or design a new screen, page, view, form, dashboard or flow of an app, or to see how a screen could look before building it, even if they do not say "mock". Use it too when the owner approves a mock already on the canvas or asks to save it ("I approve the mock", "save this mock"), in the same or a later session. It draws with the product's own tokens, never an invented look, on the product's own canvas, with the states that apply (empty, loading, error, menus, confirmations, failed saves, roles), and first asks about what contradicts a decision or has no data behind it. It changes no app code; the owner's choices go in the work's decisions.md with their words.
+description: Draw the design of a product before or beside its code, with its own tokens. New screens go on a claude.ai Design canvas; components (button, field, dialog, a design system's components with variants and states) as HTML in docs/playbook/design/. Use this whenever the user wants to mock, mock up, sketch, draw, prototype or design a new screen, page, view, form, dashboard or flow, or to draw or document components, even if they do not say "mock", or to see how something could look before building it. Use it too when the owner approves a mock or asks to save it ("I approve the mock", "save this mock"), in the same or a later session. It draws the states that apply and first asks about what contradicts a decision or has no data behind it. It changes no app code; the owner's choices go in the work's decisions.md.
 ---
 
 # mock
@@ -10,6 +10,11 @@ Draw a new screen on the product's Design canvas, with the product's Design Syst
 The claude-artifacts MCP tools used here: `describe_type`, `create_from_type`, `list_files`, `read_file`, `publish_files`, `copy_file`, `upload_asset`, `list_artifacts`, `list_assets`, `read_asset`.
 
 A run that starts from an approval, because the mock is already drawn, does step 1 and goes to step 11: drawing again would replace what the owner looked at.
+
+## What to draw
+
+- **Components** (a button, a field, a dialog, or all of the design system's): read `${CLAUDE_PLUGIN_ROOT}/skills/mock/references/components.md` and follow it instead of steps 1 to 11. They are files in the repository and need no canvas. Where it says `<plugin>`, that is `${CLAUDE_PLUGIN_ROOT}`, and it uses steps 8 and 9 below where it names them.
+- **A screen:** the steps below.
 
 ## Steps
 

@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 7 are done. Next: unit 8.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 8 are done. Next: unit 9.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -93,7 +93,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 7a | A script writes the values of `tokens.json` in the tables of `design.md`, and lists what it does not write | Fixtures: a value changed in each table, a reason and every other byte kept, a second run that changes nothing, and each case that is listed and not written | Done |
 | 7b | The fonts: `tokens.css` loads the files of `design/fonts/` that `type.fonts` names | Fixtures, a missing or unsafe file among them, and a font seen in the browser from the disk, also inside a frame of the page | Done |
 | 7c | `sync` updates `design/` and `design.md` from the code, and publishes nothing | A trial on a copy of puntoverde: a second run changes nothing; a value changed in the code reaches the three places and no reason is touched | Done |
-| 8 | `mock`: components with their states, from the code or new | A trial with a button, a field and a dialog, in an app and in an empty project | Pending |
+| 8 | `mock`: components with their states, from the code or new | A trial with a button, a field and a dialog, in an app and in an empty project | Done |
 | 9 | `mock`: screens, their draft and their approval | A trial in which a second session goes on with the draft and saves the approval | Pending |
 | 10 | `compare` on the new folders and the old mocks | A trial on one of each | Pending |
 | 11 | `critique` on a local screen, with the claude.ai path taken out | A trial on a draft, and one with a claude.ai link, which is sent to `import` | Pending |
