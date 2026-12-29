@@ -8,7 +8,8 @@
 // When the file has an extension the static checker reads (.css, .tsx, .jsx, .ts, .js), its absolute
 // path (resolved against cwd) is added, once, to the session's list <data>/gate/<session_id>.json,
 // a JSON array of paths. <data> is the plugin's data folder (lib/deps.js), else
-// <os.tmpdir()>/playstyle. Files changed through Bash are not seen.
+// <os.tmpdir()>/playstyle. Files changed through Bash are not seen. A file under
+// docs/playbook/design/ is not recorded: it is the project's design, not the app's code.
 //
 // A file not on the list yet with no copy kept (a stop cleared it after gate-before.js, or another
 // hook's write of the map lost it) takes one from the input, written before the list:
@@ -20,10 +21,14 @@ import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inDesignDir } from '../checker/static/lib/files.js';
 import { dataDir } from '../lib/deps.js';
 import { readJsonMap, writeJsonMap } from './gate-map.js';
 
 export const EXTENSIONS = new Set(['.css', '.tsx', '.jsx', '.ts', '.js']);
+
+// Whether the gate looks at a file at all; `path` may be relative to the process's folder.
+export const isGated = (path) => EXTENSIONS.has(extname(path).toLowerCase()) && !inDesignDir(path);
 
 // The folder holding the session lists.
 export const gateDir = (data = dataDir() ?? join(tmpdir(), 'playstyle')) => join(data, 'gate');
@@ -72,8 +77,8 @@ export function record(input, { data } = {}) {
     const hook = typeof input === 'string' ? JSON.parse(input) : input;
     const path = hook?.tool_input?.file_path;
     if (typeof path !== 'string' || path === '') return null;
-    if (!EXTENSIONS.has(extname(path).toLowerCase())) return null;
     const absolute = resolve(typeof hook.cwd === 'string' && hook.cwd !== '' ? hook.cwd : process.cwd(), path);
+    if (!isGated(absolute)) return null;
     const file = sessionFile(hook.session_id, data);
     const list = readList(file);
     if (!list.includes(absolute)) {
