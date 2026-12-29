@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 8, 9a and 9b are done. Next: unit 9c.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 8, 9a, 9b and 9c are done. Next: unit 9d.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -16,7 +16,7 @@ Playstyle replaces Claude's artifacts for design (local-design-1). An artifact b
 | `design/index.html` | The visual page, generated, never edited by hand: colours, type, components with their states, screens, pages and pieces |
 | `design/tokens.json`, `design/tokens.css` | The values in the form the drawings use, never edited by hand. In a project with no code `init` writes the JSON from `design.md`, which decides; once the app holds the values, `sync` writes it from the code, which decides (local-design-3). The CSS is generated from the JSON |
 | `design/components.css`, `design/components/<name>.html` | Each component drawn with its variants, sizes and states |
-| `design/screens/<screen>/`, `design/pages/<page>/`, `design/pieces/<piece>/` | One HTML file per state or format, the PNG of what was approved, and a `README.md` |
+| `design/screens/<screen>/`, `design/pages/<page>/`, `design/pieces/<piece>/` | One HTML file per state or format, the PNG of what was approved, and a `README.md`; a screen also has a `screen.css` with the layout its states share |
 | `design/assets/`, `design/fonts/` | The logo and icons, icons, images, and the font files whose licence allows it |
 
 - Everything is plain HTML and CSS that opens from the disk with a double click: no server, no build, no runtime of Claude, no network.
@@ -96,7 +96,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 8 | `mock`: components with their states, from the code or new | A trial with a button, a field and a dialog, in an app and in an empty project | Done |
 | 9a | `check-artboard.js` compares a drawing with its earlier version by its path in the folder, not by its base name | Fixtures: two `empty.html` in different folders, a sheet with an old bad value, a new file, a sheet missing from the earlier version | Done |
 | 9b | `check-rendered.js` renders a drawing in one of its themes | Fixtures: a contrast that fails only in the dark theme, by `data-theme` and by the system's scheme | Done |
-| 9c | `mock`: a screen drawn in `design/screens/`, as a draft | A trial in an app and in an empty project; a second run goes on with the draft | Pending |
+| 9c | `mock`: a screen drawn in `design/screens/`, as a draft | A trial in an app and in an empty project; a second run goes on with the draft | Done |
 | 9d | `mock`: the approval of a screen, with its PNG, and what is said when a shared sheet changes it later | A trial in which a second session goes on with the draft and saves the approval | Pending |
 | 10 | `compare` on the new folders and the old mocks | A trial on one of each | Pending |
 | 11 | `critique` on a local screen, with the claude.ai path taken out | A trial on a draft, and one with a claude.ai link, which is sent to `import` | Pending |
