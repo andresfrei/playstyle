@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const plugin = resolve(dirname(fileURLToPath(import.meta.url)), '../../plugins/playstyle');
+const read = (path) => readFileSync(join(plugin, path), 'utf8');
+const skill = read('skills/critique/SKILL.md');
+const agent = read('agents/critic.md');
+const mock = read('skills/mock/SKILL.md');
+const scripts = join(plugin, 'scripts');
+
+test('the skill has its name and a description of at most 1024 characters', () => {
+  const description = /^---\nname: critique\ndescription: (.*)\n---\n/.exec(skill)?.[1];
+  assert.ok(description, 'no name and one-line description in the frontmatter');
+  assert.ok(description.length <= 1024, `${description.length} characters`);
+  // An unquoted YAML value ends at ": ", so the frontmatter would not parse.
+  assert.ok(!description.includes(': '));
+});
+
+test('the critic can only read', () => {
+  assert.match(agent, /^---\n[\s\S]*?^tools: Read, Glob, Grep$[\s\S]*?^---$/m);
+});
+
+test('neither the skill nor the agent names a claude-artifacts tool or the runtime of a canvas', () => {
+  const gone = /publish_files|create_from_type|read_artifact|upload_asset|read_asset|list_files|read_file|get_artifact|mcp__|claude-artifacts|canvas\.json|dc-runtime|render-artboards\.js/;
+  assert.doesNotMatch(skill, gone);
+  assert.doesNotMatch(agent, gone);
+});
+
+const usageOf = (name) => /^const USAGE =\s*([\s\S]*?);$/m.exec(readFileSync(join(scripts, name), 'utf8'))[1];
+
+test('every script the skill runs exists, and takes the flags it is given', () => {
+  const commands = skill.split('\n').filter((line) => line.includes('node "'));
+  assert.ok(commands.length > 0);
+  for (const line of commands) {
+    const name = /node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/([\w-]+\.js)"/.exec(line)?.[1];
+    assert.ok(name && existsSync(join(scripts, name)), line);
+    for (const flag of line.match(/(?<![\w(-])--[a-z][a-z-]*/g) ?? []) {
+      assert.ok(usageOf(name).includes(flag), `${name} does not take ${flag}`);
+    }
+  }
+});
+
+test('the parts of a README that the skill and the agent read are in the template of mock', () => {
+  const step = mock.slice(mock.indexOf('6. **Open the draft.**'), mock.indexOf('7. **Settle'));
+  const template = /```markdown\n([\s\S]*?)```/.exec(step)[1];
+  for (const [text, label] of [
+    [skill, 'Route:'],
+    [skill, 'Mode:'],
+    [agent, '## States not drawn'],
+  ]) {
+    assert.ok(text.includes(`\`${label}\``), `${label} is not named`);
+    assert.ok(template.includes(label), `${label} is not in the template of mock`);
+  }
+});
+
+test('step 3, which compare and audit point to, is the one that finds the code', () => {
+  assert.match(skill, /^3\. \*\*Find the code\.\*\*/m);
+  assert.match(skill, /^4\. \*\*Take the screenshots\*\*/m);
+});

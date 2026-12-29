@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 9d are done. Next: units 10 and 11.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 11 are done. Next: units 12 and 15.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -98,8 +98,8 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 9b | `check-rendered.js` renders a drawing in one of its themes | Fixtures: a contrast that fails only in the dark theme, by `data-theme` and by the system's scheme | Done |
 | 9c | `mock`: a screen drawn in `design/screens/`, as a draft | A trial in an app and in an empty project; a second run goes on with the draft | Done |
 | 9d | `mock`: the approval of a screen, with its PNG, and what is said when a shared sheet changes it later | A trial in which a second session goes on with the draft and saves the approval | Done |
-| 10 | `compare` on the new folders and the old mocks | A trial on one of each | Pending |
-| 11 | `critique` on a local screen, with the claude.ai path taken out | A trial on a draft, and one with a claude.ai link, which is sent to `import` | Pending |
+| 10 | `compare` on the new folders and the old mocks | A trial on one of each | Done |
+| 11 | `critique` on a local screen, with the claude.ai path taken out | A trial on a draft, and one with a claude.ai link, which is sent to `import` | Done |
 | 12 | `mock`: the identity, logo and icons as SVG | A trial in an empty project, with each version of the logo at its minimum size | Pending |
 | 13 | Landing pages: their rules, with unslop-ui as one input (local-design-10), and their drawing | The rules accepted by the owner, their fixtures, and a trial | Pending |
 | 14 | Graphic pieces: their rules, formats and export | The rules accepted by the owner, their fixtures, and a trial with a post and a poster | Pending |
