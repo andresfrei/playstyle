@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "Round trip",
+  "color": {
+    "themes": [{ "id": "light" }, { "id": "dark" }],
+    "tokens": [
+      { "name": "surface", "value": { "light": "#ffffff", "dark": "#101010" } },
+      { "name": "brand", "value": { "light": "#005c3b" } },
+      { "name": "action", "value": "{brand}" },
+      { "name": "link", "value": { "light": "{brand}", "dark": "{surface}" } },
+      { "name": "veil", "value": "rgba(0, 0, 0, 0.5)" }
+    ]
+  },
+  "type": {
+    "fonts": [{ "family": "Fraunces" }],
+    "families": { "font": "Inter, system-ui, sans-serif", "display": "\"Acme Serif\", serif" },
+    "groups": [
+      {
+        "name": "Text",
+        "styles": [
+          { "name": "base", "fontSize": "16px", "lineHeight": "24px", "fontWeight": 400 },
+          { "name": "title", "fontSize": 24, "lineHeight": "1.2", "fontWeight": 700 }
+        ]
+      }
+    ]
+  },
+  "spacing": { "tokens": [{ "name": "space-1", "value": "4px" }, { "name": "space-3", "value": 12 }] },
+  "radius": { "tokens": [{ "name": "radius-md", "value": "8px" }] },
+  "shadow": { "tokens": [{ "name": "shadow-sm", "value": "0 2px 8px rgba(0,0,0,0.1)" }] }
+}
