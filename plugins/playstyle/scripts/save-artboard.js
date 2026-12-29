@@ -1,0 +1,209 @@
+#!/usr/bin/env node
+// Saves artboards of a claude.ai Design canvas, already downloaded, as plain HTML in a project's
+// design folder: it looks like the canvas, opens from the disk, and holds no script and no remote
+// address.
+//
+//   save-artboard.js --root <dir> --design <dir> [--shots <dir>] [--allow-font <family>]...
+//                    [--replace] [--timeout ms] <artboard>=<target>...
+//
+// <root> and <artboard> are as in render-artboards.js. <design> is the project's design folder.
+// <target> is relative to it: screens/<screen>/<state>.html, or the same under pages/ or pieces/,
+// each name in kebab-case. An existing target is refused without --replace. --shots receives the
+// canvas's picture and the saved file's, as <name>.canvas.png and <name>.saved.png. --timeout
+// (30000 ms) is the budget of each render of an artboard.
+//
+// Fonts go to <design>/fonts/ and images to <design>/assets/images/, each named with a hash of its
+// bytes, so the same file is written once. Only the target is ever written over: a font or an image
+// that is there with other bytes refuses the artboard, with --replace too.
+//
+// A font that does not come from fonts.gstatic.com has an unknown licence: it is withheld, and
+// listed, unless --allow-font names its family. So is one an SVG image carries (source "inside
+// <image>"). A face the page declares and never asked for (hover, print, dark) is listed with
+// reason "never fetched" and keeps its local() names; one with a unicode-range is left out when
+// its family is already listed, as it is only a subset the page has no letters for.
+//
+// An address left anywhere but in the text a reader sees refuses the artboard, also one that is
+// only copy, in a `content` string or in an attribute. Each SVG image is opened on its own, and
+// refused when it asks for anything.
+//
+// What draws and cannot be kept (canvas, video, iframe, object, embed, a shadow root, an element
+// that is not on the list) refuses the artboard, and nothing of a refused artboard is written.
+// What does not draw and goes (scripts, handlers, comments, attributes off the list) is counted by
+// kind in `removed`.
+//
+// Not kept, so the pictures differ: how far a box was scrolled, a dialog opened as modal, an
+// indeterminate checkbox, a font or a rule added without a sheet. Only the frame is compared:
+// content below it is saved and not looked at.
+//
+// Output, on stdout, as JSON:
+//   { saved:  [{ artboard, path, width, height, files: [], removed: { kind: count },
+//                different: null | { pixels, ratio, box: { x, y, width, height } },
+//                noise?: pixels that differ, too few to be told,
+//                shots: null | { canvas, saved }, warnings: [] }],
+//     fonts:  [{ family, withheld, source, reason? }],
+//     errors: [{ artboard, message }] }
+//
+// Exit codes: 0 everything saved and the same; 1 saved, but something looks different or a font
+// was withheld; 2 a usage error, or an artboard refused or failed.
+import { mkdirSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { serve } from '../mock/render-server.js';
+import { confined, shotNames } from './render-artboards.js';
+
+const USAGE =
+  'usage: save-artboard.js --root <dir> --design <dir> [--shots <dir>] [--allow-font <family>]... ' +
+  '[--replace] [--timeout ms] <artboard>=<target>...';
+
+const NAME = '[a-z0-9]+(-[a-z0-9]+)*';
+const TARGET = new RegExp(`^(screens|pages|pieces)/${NAME}/${NAME}\\.html$`);
+
+export class UsageError extends Error {}
+
+const isFolder = (path) => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
+
+export function parseArgs(argv) {
+  const options = {
+    root: undefined, design: undefined, shots: undefined, allowFonts: [], replace: false,
+    timeout: 30000, pairs: [],
+  };
+  const value = (i, flag) => {
+    if (i + 1 >= argv.length) throw new UsageError(`${flag} needs a value`);
+    return argv[i + 1];
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--root' || arg === '--design' || arg === '--shots') {
+      options[arg.slice(2)] = value(i++, arg);
+    } else if (arg === '--allow-font') {
+      options.allowFonts.push(value(i++, arg));
+    } else if (arg === '--replace') {
+      options.replace = true;
+    } else if (arg === '--timeout') {
+      const ms = Number(value(i++, arg));
+      if (!Number.isInteger(ms) || ms <= 0) throw new UsageError('--timeout takes milliseconds');
+      options.timeout = ms;
+    } else if (arg.startsWith('--')) {
+      throw new UsageError(`unknown option ${arg}`);
+    } else {
+      const at = arg.lastIndexOf('=');
+      if (at === -1) throw new UsageError(`give <artboard>=<target>, not ${arg}`);
+      const [artboard, target] = [arg.slice(0, at), arg.slice(at + 1)];
+      const parts = artboard.split('/');
+      if (!artboard.endsWith('.dc.html') || parts.some((p) => p === '' || p === '.' || p === '..')) {
+        throw new UsageError(`not an artboard's path under project/: ${artboard}`);
+      }
+      if (!TARGET.test(target)) {
+        throw new UsageError(`a target is screens|pages|pieces/<name>/<name>.html in kebab-case, not ${target}`);
+      }
+      if (options.pairs.some((pair) => pair.target === target)) {
+        throw new UsageError(`two artboards for one target: ${target}`);
+      }
+      options.pairs.push({ artboard, target });
+    }
+  }
+  if (!options.root) throw new UsageError('--root <dir> is required');
+  if (!options.design) throw new UsageError('--design <dir> is required');
+  if (!isFolder(options.root)) throw new UsageError(`not a folder: ${options.root}`);
+  if (!isFolder(options.design)) throw new UsageError(`not a folder: ${options.design}`);
+  if (options.pairs.length === 0) throw new UsageError('give at least one <artboard>=<target>');
+  return options;
+}
+
+// The pictures' paths of each pair, with those of an earlier run removed.
+function clearShots({ shots, pairs }) {
+  if (!shots) return pairs.map(() => null);
+  mkdirSync(shots, { recursive: true });
+  return shotNames(pairs.map((pair) => pair.artboard)).map((name, i, all) => {
+    // One artboard saved to two targets has two pairs of pictures.
+    const stem = name.replace(/\.png$/, '') + (all.indexOf(name) === i ? '' : `~${i}`);
+    const paths = {
+      canvas: join(resolve(shots), `${stem}.canvas.png`),
+      saved: join(resolve(shots), `${stem}.saved.png`),
+    };
+    for (const path of Object.values(paths)) rmSync(path, { force: true });
+    return paths;
+  });
+}
+
+// `chromium` is Playwright's launcher. `isFree(url)` says whether a font's address is one whose
+// files may be kept; `onPage(page)`, for a test, is called before an artboard loads.
+export async function saveArtboards(options, chromium, { isFree, onPage } = {}) {
+  // Loaded here, so that a missing dependency is told as JSON.
+  const { fromGoogle, saveArtboard, withPages } = await import('../mock/save.js');
+  const shots = clearShots(options);
+  const root = realpathSync(options.root);
+  const server = await serve(root);
+  const result = { saved: [], fonts: [], errors: [] };
+  const seen = new Set();
+  let canvas;
+  try {
+    canvas = await chromium.launch(confined(server.origin));
+    await withPages(chromium, async (pages) => {
+      const run = {
+        ...pages,
+        canvas,
+        origin: server.origin,
+        root,
+        design: realpathSync(options.design),
+        allow: new Set(options.allowFonts.map((family) => family.toLowerCase())),
+        isFree: isFree ?? fromGoogle,
+        onPage,
+        replace: options.replace,
+        timeout: options.timeout,
+        names: new Map(),
+      };
+      for (const [i, pair] of options.pairs.entries()) {
+        const { saved, message, fonts } = await saveArtboard(run, { ...pair, shots: shots[i] });
+        if (saved) result.saved.push(saved);
+        else result.errors.push({ artboard: pair.artboard, message });
+        for (const font of fonts) {
+          const key = JSON.stringify(font);
+          if (!seen.has(key)) result.fonts.push(font);
+          seen.add(key);
+        }
+      }
+    });
+  } finally {
+    await canvas?.close().catch(() => {});
+    await server.close();
+  }
+  return result;
+}
+
+export const exitCode = ({ saved, fonts, errors }) => {
+  if (errors.length > 0) return 2;
+  return saved.some((s) => s.different) || fonts.some((f) => f.withheld) ? 1 : 0;
+};
+
+async function main(argv) {
+  let options;
+  try {
+    options = parseArgs(argv);
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    console.error(`${error.message}\n${USAGE}`);
+    return 2;
+  }
+  try {
+    clearShots(options);
+    const { loadChromium } = await import('../lib/deps.js');
+    const result = await saveArtboards(options, await loadChromium());
+    console.log(JSON.stringify(result, null, 2));
+    return exitCode(result);
+  } catch (error) {
+    const message = `The save could not run: ${String(error.message).split('\n')[0]}`;
+    console.log(JSON.stringify({ saved: [], fonts: [], errors: [{ artboard: '', message }] }, null, 2));
+    return 2;
+  }
+}
+
+const here = fileURLToPath(import.meta.url);
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(here)) {
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 2;
+  }
+}

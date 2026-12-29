@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 12 are done. Next: unit 15a, then 15b.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 12 and 15a are done. Next: unit 15b, then 13 and 14.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -103,7 +103,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 12 | `mock`: the identity, logo and icons as SVG | A trial in an empty project, with each version of the logo at its minimum size | Done |
 | 13 | Landing pages: their rules, with unslop-ui as one input (local-design-10), and their drawing | The rules accepted by the owner, their fixtures, and a trial | Pending |
 | 14 | Graphic pieces: their rules, formats and export | The rules accepted by the owner, their fixtures, and a trial with a post and a poster | Pending |
-| 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Pending |
+| 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Pending |
 | 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
 

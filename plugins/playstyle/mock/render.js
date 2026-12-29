@@ -238,9 +238,10 @@ export async function isBlank(browser, png) {
   }
 }
 
-async function shoot(context, { browser, origin, root, artboard, size, html, timeout }, watchers) {
+async function shoot(context, { browser, origin, root, artboard, size, html, timeout, capture }, watchers) {
   const page = await context.newPage();
   page.setDefaultTimeout(timeout);
+  const harvest = await capture?.(page);
   const url = `${origin}/project/${artboard.split('/').map(encodeURIComponent).join('/')}`;
   const watcher = watch(page, origin, url);
   watchers.push(watcher);
@@ -275,11 +276,15 @@ async function shoot(context, { browser, origin, root, artboard, size, html, tim
       `the content is ${found.width}x${found.height}, larger than the ${size.width}x${size.height} frame`,
     );
   }
-  return { png, causes, warnings };
+  // Only a page that came out whole is read.
+  const collected = causes.length === 0 ? await harvest?.() : undefined;
+  return { png, causes, warnings, collected };
 }
 
 // One artboard within its budget: { shot } or { message }. `path` is written only for a shot.
-export async function renderArtboard(browser, { origin, root, artboard, path, timeout }) {
+// `capture(page)`, called before the page loads, gives a function that reads the finished page;
+// what it returns comes back as `collected`.
+export async function renderArtboard(browser, { origin, root, artboard, path, timeout, capture }) {
   const watchers = [];
   let context;
   let timer;
@@ -297,8 +302,8 @@ export async function renderArtboard(browser, { origin, root, artboard, path, ti
     const late = new Promise((_, fail) => {
       timer = setTimeout(() => fail(new Error(`not finished after ${timeout} ms`)), timeout);
     });
-    const work = shoot(context, { browser, origin, root, artboard, size, html, timeout }, watchers);
-    const { png, causes, warnings } = await Promise.race([work, late]);
+    const work = shoot(context, { browser, origin, root, artboard, size, html, timeout, capture }, watchers);
+    const { png, causes, warnings, collected } = await Promise.race([work, late]);
     if (causes.length > 0) return { message: [...new Set(causes)].join('; ') };
     try {
       writeFileSync(path, png);
@@ -306,7 +311,7 @@ export async function renderArtboard(browser, { origin, root, artboard, path, ti
       rmSync(path, { force: true });
       throw error;
     }
-    return { shot: { artboard, ...size, path, warnings } };
+    return { shot: { artboard, ...size, path, warnings }, collected };
   } catch (error) {
     const [watcher] = watchers;
     const causes = [oneLine(error), ...(watcher?.all(() => false) ?? [])];
