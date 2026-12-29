@@ -10,9 +10,9 @@ import { guard } from './render-network.js';
 import { fileInside, RUNTIME } from './render-server.js';
 
 const QUIET_MS = 500;
-const MAX_SIDE = 20000;
+export const MAX_SIDE = 20000;
 
-const oneLine = (error) => String(error?.message ?? error).split('\n')[0];
+export const oneLine = (error) => String(error?.message ?? error).split('\n')[0];
 
 const ENTITIES = { quot: '"', apos: "'", lt: '<', gt: '>', amp: '&' };
 const decodeEntities = (text) =>
@@ -65,7 +65,9 @@ const holdsHole = (url) => {
 };
 
 // Collects, while the page lives, what went wrong and whether the network has gone quiet.
-function watch(page, origin, target) {
+// `name` is what the causes call the page. `holes` leaves out a file asked for with a `{{` in its
+// address, which in a canvas the runtime renders as nothing; a plain page has no such excuse.
+export function watch(page, origin, target, { name = 'artboard', holes = true } = {}) {
   const pending = new Set();
   const failed = new Map(); // url -> { cause, aborted }
   const loaded = new Set();
@@ -73,7 +75,7 @@ function watch(page, origin, target) {
   let last = Date.now();
   const short = (url) => (url.startsWith(`${origin}/`) ? url.slice(origin.length) : url).slice(0, 200);
   const fail = (url, reason) => {
-    if (holdsHole(url) || failed.get(url)?.aborted === false) return;
+    if ((holes && holdsHole(url)) || failed.get(url)?.aborted === false) return;
     failed.set(url, { cause: `${reason}: ${short(url)}`, aborted: reason === 'net::ERR_ABORTED' });
   };
   const settled = (request) => {
@@ -88,7 +90,7 @@ function watch(page, origin, target) {
       request.frame() === page.mainFrame() &&
       request.url().split('#')[0] !== target
     ) {
-      causes.add(`the artboard navigated away, to ${short(request.url())}`);
+      causes.add(`the ${name} navigated away, to ${short(request.url())}`);
     }
     pending.add(request);
     last = Date.now();
@@ -142,7 +144,7 @@ function watch(page, origin, target) {
 
 // Finished means the network stays quiet after the fonts and images it asked for are in; either
 // of those can start new requests, so it goes around until nothing moves.
-async function settle(page, watcher) {
+export async function settle(page, watcher) {
   let before;
   do {
     before = await watcher.quiet();
@@ -159,7 +161,7 @@ async function settle(page, watcher) {
 }
 
 // What the finished page itself gives away.
-const inspect = (page) =>
+export const inspect = (page) =>
   page.evaluate(async () => {
     const texts = (selector) => [...document.querySelectorAll(selector)];
     const broken = [];
@@ -218,7 +220,7 @@ const inspect = (page) =>
   });
 
 // True when the PNG is one single colour. The browser decodes it: we carry no PNG library.
-async function isBlank(browser, png) {
+export async function isBlank(browser, png) {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
