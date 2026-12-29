@@ -113,7 +113,7 @@ function frame(drawing, size, maxWidth) {
   );
 }
 
-const themeLine = '<p class="ps-follows">Each drawing follows the light or dark theme of the system; this page cannot change it.</p>';
+const themeLine = '<p class="ps-follows">A drawing follows the light or dark theme of the system, unless its own is fixed; this page cannot change it.</p>';
 
 const components = (drawings) =>
   drawings.length ? `<div class="ps-frames">${drawings.map((d) => frame(d, d.size, THUMB.component)).join('\n')}</div>` : '';

@@ -8,7 +8,10 @@ import { parseSize } from '../scripts/render-file.js';
 const ASSET = /\.(svg|png|jpe?g|webp)$/i;
 const GROUPS = ['screens', 'pages', 'pieces'];
 
-const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+// Without the extension, so `default.html` comes before `default-dark.html`.
+const stem = (name) => name.replace(/\.[^.]*$/, '');
+const order = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const byName = (a, b) => order(stem(a), stem(b)) || order(a, b);
 
 export function openFolder(folder) {
   const root = realpathSync(folder);

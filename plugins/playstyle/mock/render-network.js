@@ -24,13 +24,36 @@ export async function isPublic(url, resolve = lookup) {
   }
 }
 
+const CUT = 'fonts.gstatic.com/l/font?kit=';
+
+// The answer of `ask()` for a sheet of Google Fonts, or undefined for any other address. About 1
+// in 20 answers of one request names other files (`/l/font?kit=`), whose letters are a little
+// wider, so two renders of one page would differ: such an answer is asked for again. A sheet
+// asked with `text=` always names those. `sheets` keeps the answer for the later renders of a run.
+export async function fontSheet(url, ask, sheets = new Map()) {
+  const { hostname, searchParams } = new URL(url);
+  if (hostname !== 'fonts.googleapis.com') return undefined;
+  if (sheets.has(url)) return sheets.get(url);
+  let answer;
+  for (let tries = 0; tries < 4; tries++) {
+    const response = await ask();
+    answer = { status: response.status(), headers: response.headers(), body: await response.body() };
+    if (searchParams.has('text') || !answer.body.includes(CUT)) break;
+  }
+  if (answer.status === 200) sheets.set(url, answer);
+  return answer;
+}
+
 // Playwright does not route the hops of a redirect, so they are followed here, one by one, each
 // checked like the first request.
-async function fetchPublic(route, block) {
+async function fetchPublic(route, block, sheets) {
   let url = route.request().url();
   for (let hop = 0; hop < 10; hop++) {
     if (!(await isPublic(url))) return block(url);
-    const response = await route.fetch({ url, maxRedirects: 0 });
+    const ask = () => route.fetch({ url, maxRedirects: 0 });
+    const sheet = await fontSheet(url, ask, sheets);
+    if (sheet && (sheet.status < 300 || sheet.status >= 400)) return route.fulfill(sheet);
+    const response = await ask();
     const { location } = response.headers();
     if (response.status() < 300 || response.status() >= 400 || !location) {
       return route.fulfill({ response });
@@ -40,8 +63,9 @@ async function fetchPublic(route, block) {
   return route.abort();
 }
 
-// Guards every request of `context`; onBlocked(url) names what was refused.
-export async function guard(context, origin, onBlocked) {
+// Guards every request of `context`; onBlocked(url) names what was refused. `sheets`, a Map, is
+// shared by the renders that have to come out with the same fonts.
+export async function guard(context, origin, onBlocked, sheets) {
   await context.route('**/*', async (route) => {
     const url = route.request().url();
     const block = (refused) => {
@@ -50,7 +74,7 @@ export async function guard(context, origin, onBlocked) {
     };
     try {
       if (new URL(url).origin === origin) await route.continue();
-      else await fetchPublic(route, block);
+      else await fetchPublic(route, block, sheets);
     } catch {
       await route.abort().catch(() => {});
     }

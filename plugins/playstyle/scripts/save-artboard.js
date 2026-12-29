@@ -152,6 +152,8 @@ export async function saveArtboards(options, chromium, { isFree, onPage } = {}) 
         replace: options.replace,
         timeout: options.timeout,
         names: new Map(),
+        // One answer of Google Fonts for the whole run, or two artboards bring two files of a font.
+        sheets: new Map(),
       };
       for (const [i, pair] of options.pairs.entries()) {
         const { saved, message, fonts } = await saveArtboard(run, { ...pair, shots: shots[i] });

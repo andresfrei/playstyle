@@ -15,7 +15,7 @@ import { chromium } from 'playwright';
 import {
   parseArgs, renderArtboards, shotName, UsageError,
 } from '../../plugins/playstyle/scripts/render-artboards.js';
-import { guard, isPublic } from '../../plugins/playstyle/mock/render-network.js';
+import { fontSheet, guard, isPublic } from '../../plugins/playstyle/mock/render-network.js';
 import { serve } from '../../plugins/playstyle/mock/render-server.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -109,6 +109,49 @@ test('a redirect is checked hop by hop', async () => {
     abort: async () => {},
   });
   assert.deepEqual(calls, ['fetched https://93.184.216.34/a 0', 'blocked https://127.0.0.1/secret']);
+});
+
+test('a font sheet that names cut files is asked for again, and kept for the run', async () => {
+  const cut = '@font-face { src: url(https://fonts.gstatic.com/l/font?kit=a) }';
+  const usual = '@font-face { src: url(https://fonts.gstatic.com/s/inter/a.woff2) }';
+  const answers = (...bodies) => {
+    const ask = async () => {
+      ask.count++;
+      return { status: () => 200, headers: () => ({}), body: async () => Buffer.from(bodies.shift()) };
+    };
+    ask.count = 0;
+    return ask;
+  };
+  const url = 'https://fonts.googleapis.com/css2?family=Inter';
+  const sheets = new Map();
+  const ask = answers(cut, cut, usual, cut);
+  assert.equal((await fontSheet(url, ask, sheets)).body.toString(), usual);
+  assert.equal((await fontSheet(url, ask, sheets)).body.toString(), usual);
+  assert.equal(ask.count, 3);
+  const always = answers(cut, cut, cut, cut, cut);
+  assert.equal((await fontSheet(url, always)).body.toString(), cut);
+  assert.equal(always.count, 4);
+  const text = answers(cut, cut);
+  await fontSheet(`${url}&text=Hola`, text);
+  assert.equal(text.count, 1);
+  assert.equal(await fontSheet('https://fonts.gstatic.com/s/inter/a.woff2', answers()), undefined);
+});
+
+test('a redirect of a font sheet is checked too', async () => {
+  let handler;
+  const calls = [];
+  await guard(
+    { route: async (_, h) => { handler = h; }, routeWebSocket: async () => {} },
+    'http://127.0.0.1:1',
+    (refused) => calls.push(`blocked ${refused}`),
+  );
+  await handler({
+    request: () => ({ url: () => 'https://fonts.googleapis.com/css2?family=Inter' }),
+    fetch: async () => ({ status: () => 302, headers: () => ({ location: 'https://127.0.0.1/secret' }), body: async () => Buffer.from('') }),
+    fulfill: async () => calls.push('fulfilled'),
+    abort: async () => {},
+  });
+  assert.deepEqual(calls, ['blocked https://127.0.0.1/secret']);
 });
 
 test('the server serves only what is inside the folder', async () => {
