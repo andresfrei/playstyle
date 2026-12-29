@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 4 are done and merged. Next: units 5 (`init`) and 6 (the generator of the visual page), which use only unit 1; read `learned.md` of the work first.
+[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 4 and 5a are done. Next: units 5b (`init`, the sections of `design.md`) and 6 (the generator of the visual page), then 5c (`init`, the values with no code); read `learned.md` of the work first.
 
 Request from "Novedades de Claude Code" (playbook): the gate does not see files written through Bash. Answered for now with a rule in `~/.claude/CLAUDE.md` (local-design-8); the count that says whether the gate changes too is done before unit 16, see [request.md](works/gate-bash-writes/request.md). Send that session one result then, and remove this line.
 

@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 4 are done. Next: units 5 and 6, which use only 1.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 4 and 5a are done. Next: units 5b and 6, then 5c.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -23,6 +23,12 @@ Playstyle replaces Claude's artifacts for design (local-design-1). An artifact b
 - Screens link `tokens.css` and `components.css`, so a changed value shows in all of them. The PNG saved at the approval is the record of what the owner approved.
 - `design/` is not the app's code: the static checker and the gate leave it out. Today they would take `tokens.css` for a token source of the app, and check `components.css` as one of its sheets.
 - A draft is written in the repository from the start, not in a temporary folder, so another account can go on with it. Its `README.md` says `Draft` or `Approved`, with the decision that approved it.
+
+What the generator of the page reads from a drawing, so units 8, 9, 12, 13, 14 and 15 write it:
+
+- The first `# ` heading of the folder's `README.md` is its title, and a line `Status: Draft` or `Status: Approved (<decision>)` its state.
+- `<title>` names the state or the format, and `<meta name="playstyle:size" content="390x844">` says the size it is drawn at, written as the `--size` of `render-file.js`.
+- The page shows drawings in frames that run no script. A frame follows the light or dark theme of the system, since a page opened from the disk cannot change it.
 
 ### What `design.md` defines
 
@@ -80,7 +86,9 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 2 | The check of drawn values reads plain HTML and the sheets it links | Fixtures: a value outside the tokens in each place, a linked sheet, a missing sheet | Done |
 | 3 | The render of a local file to PNG and PDF at an exact size, from what `capture.js` already does | Fixtures for a size, a theme, a file that fails to load, and content larger than its frame | Done |
 | 4 | The static checker and the gate leave out `docs/playbook/design/` | Fixtures with `package.json` at the root: a token only in `design/tokens.css` is not the app's, and a change in `design/components.css` does not block | Done |
-| 5 | `init`: the eight sections of `design.md`, and `tokens.json` when there is no code | A trial on a copy of a project with a `design.md`, no line lost, and on an empty one, which ends with its values | Pending |
+| 5a | The contrast of a pair of colours, measured by a script and never by the agent | Fixtures for a pair that passes, one that fails, alpha and a colour that cannot be read | Done |
+| 5b | `init`: the eight sections of `design.md` | A trial on a copy of a project with a `design.md`, no line lost | Pending |
+| 5c | `init`: `tokens.json` and `tokens.css` when no code holds the values | A trial on an empty project, which ends with its values, none left out of the CSS | Pending |
 | 6 | The generator of the visual page | Fixtures; by hand, the page of puntoverde looked at in the browser | Pending |
 | 7 | `sync` updates `design/` and the values of `design.md` from the code, and publishes nothing | A second run changes nothing; a value changed in the code reaches the three places and no reason is touched | Pending |
 | 8 | `mock`: components with their states, from the code or new | A trial with a button, a field and a dialog, in an app and in an empty project | Pending |
@@ -93,4 +101,4 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 15 | `import` | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left; step 5 of the Check | Pending |
 | 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
 
-1, 2, 3 and 4 change different files and are built at the same time. 5 and 6 use 1; 7 uses 1 and 6; 8 uses 2, 3 and 5; 9 uses 8; 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 15 uses 9; 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
+1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7 uses 1 and 6; 8 uses 2, 3 and 5; 9 uses 8; 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 15 uses 9; 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
