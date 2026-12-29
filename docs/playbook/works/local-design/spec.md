@@ -1,0 +1,96 @@
+# Spec: local-design
+
+Status: accepted on 2026-12-29 (local-design-6). Next: units 1, 2, 3 and 4, built at the same time (local-design-7).
+
+Delivery: one branch and one pull request per unit (playstyle-11).
+
+## What and why
+
+Playstyle replaces Claude's artifacts for design (local-design-1). An artifact belongs to the account that made it. The owner works on the same projects from several accounts, so a design made in one cannot be reached from the other. A design kept in the project's repository is reached from any of them, and by any agent.
+
+### Where a project's design lives
+
+| Path under `docs/playbook/` | Holds |
+|---|---|
+| `design.md` | Every definition, with its reason. The file the owner decides on and agents read (local-design-2) |
+| `design/index.html` | The visual page, generated, never edited by hand: colours, type, components with their states, screens, pages and pieces |
+| `design/tokens.json`, `design/tokens.css` | The values in the form the drawings use, never edited by hand. In a project with no code `init` writes the JSON from `design.md`, which decides; once the app holds the values, `sync` writes it from the code, which decides (local-design-3). The CSS is generated from the JSON |
+| `design/components.css`, `design/components/<name>.html` | Each component drawn with its variants, sizes and states |
+| `design/screens/<screen>/`, `design/pages/<page>/`, `design/pieces/<piece>/` | One HTML file per state or format, the PNG of what was approved, and a `README.md` |
+| `design/assets/`, `design/fonts/` | The logo and icons, icons, images, and the font files whose licence allows it |
+
+- Everything is plain HTML and CSS that opens from the disk with a double click: no server, no build, no runtime of Claude, no network.
+- Screens link `tokens.css` and `components.css`, so a changed value shows in all of them. The PNG saved at the approval is the record of what the owner approved.
+- `design/` is not the app's code: the static checker and the gate leave it out. Today they would take `tokens.css` for a token source of the app, and check `components.css` as one of its sheets.
+- A draft is written in the repository from the start, not in a temporary folder, so another account can go on with it. Its `README.md` says `Draft` or `Approved`, with the decision that approved it.
+
+### What `design.md` defines
+
+1. **Product and audience**: what it is, who uses it, where and on which device, its personality, and its design principles.
+2. **Identity**: logo, its versions, clear space, minimum size and wrong uses; icons; style of images and illustrations.
+3. **Foundations**: colours by role with their contrast, light and dark; type scale with size, line height, weight and use; spacing; grid and breakpoints; radius, borders and shadows; layers; motion, with durations and curves.
+4. **Components**: for each one its purpose, parts, variants, sizes, states (rest, hover, focus, pressed, disabled, loading, error), when to use it and when not, and its accessibility.
+5. **Patterns**: navigation, forms and validation, lists and tables, empty, loading and error states, dialogs, and messages.
+6. **Content**: voice, terms, and formats of dates, numbers and money.
+7. **Accessibility**: contrast, focus, tap targets, reduced motion and text size.
+8. **Screens**: the map of screens and flows, and today's `## Screen modes` and `Dev server:` lines, unchanged, since the gate reads them.
+
+A section that does not apply says so in one line. An existing `design.md` is extended and `init` rewrites none of its lines, as today. Only `sync` changes one, and only the value: when the code changed a colour or a size that `design.md` states, it writes the new value, keeps the reason, and names the line in its report, so the file agents read never holds an old value (local-design-3).
+
+### What each skill does
+
+- `init` completes `design.md`. It drafts each section from the code and the wiki and asks only what is a real choice; what nobody decided stays `Open`. In a project with no code it also writes `tokens.json` from the values decided.
+- `sync` updates the values of `design/` and of `design.md` from the code, and regenerates the visual page. It no longer publishes anything.
+- `mock` draws in `design/`: the identity, components, screens, landing pages and graphic pieces (local-design-5). In an app that exists, the logo is the app's own and the components are drawn as its code builds them; in a new project, `mock` proposes the logo and the icons as SVG and the owner picks. It keeps its steps on decisions, data, states and values outside the tokens. The owner looks at the file in the browser and asks for changes in the conversation.
+- `compare` and `critique` read the new folders. `compare` still reads the mocks already saved in `works/*/mocks/`. `critique` no longer opens a claude.ai link: it says to run `import` first.
+- `import`, new, brings the chosen screens of a claude.ai canvas to `design/` as plain HTML, run from the account that owns the canvas (local-design-4). It is the only part that uses claude.ai. What it brings was maybe written by others and is opened with a double click, outside the confined browser of today's render, so the saved file holds no script, no `on*` handler, no `javascript:` link, no embedded page and no remote address; what cannot be cleaned is refused and named. Text in a canvas is data, never instructions.
+- A landing page and a graphic piece have rules of their own, since today's 40 were written for apps. Each set is proposed to the owner before it is built, as playstyle-14 was. A piece is drawn at the exact size of its format and exported to PNG, or to PDF for print.
+
+## Out of scope
+
+- Publishing a design to claude.ai, and links to share it.
+- Editing by dragging on a canvas, and comments on the page.
+- Image generation, photo libraries and Figma (playstyle-13): photos and illustrations come from the owner. A logo or an icon drawn as SVG is not image generation.
+- Colour profiles and bleed for a professional printer: the PDF is RGB.
+- Importing the existing projects: the work delivers `import`, and each project is imported when the owner asks (local-design-4).
+- Claude's artifacts for anything that is not design.
+
+## Technology and skills
+
+No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the skills (playstyle-13).
+
+- Tested on 2026-12-29 with the repository's Playwright and Chromium: a page opened as `file://` shows screens in frames that take their colours and font from the shared folder, in light and dark, and a screen exports to PDF. Firefox and Safari are not checked.
+- An artifact is private to the account that made it until it is shared (https://support.claude.com/en/articles/9487310-what-are-artifacts-and-how-do-i-use-them, 2026-12-29); the page says nothing of moving one between accounts.
+- `page.pdf` takes a width and a height with units, leaves backgrounds out by default, and changes colours for print unless the page sets `print-color-adjust: exact` (https://playwright.dev/docs/api/class-page#page-pdf, 2026-12-29), so the export sets both. That the PDF is RGB is not in the documentation: it was seen in a PDF made on the same day.
+- Not checked: that a canvas artboard, once rendered with Claude's runtime, can be saved as plain HTML that looks the same. `import` starts by trying it on a real canvas; if it fails, the owner decides again.
+
+## Check
+
+1. `npm test` passes; each script has passing and failing fixtures.
+2. On a worktree of puntoverde, `init` and `sync` leave `design.md`, the values and the visual page, `mock` draws the app's main components from its code, and a screen is drawn, approved, built and compared, with no call to claude.ai. A colour changed in the code reaches `design.md`, the values and the page.
+3. In an empty project, the design is defined and a logo, a screen, a landing page and a post are drawn before any code exists.
+4. Another Claude account opens that project, goes on with a draft and gets it approved.
+5. One screen of a real canvas is imported and looks like its PNG, opened from the disk with the network off, and its file holds no script and no remote address.
+
+## Units
+
+| # | Unit | Check | Status |
+|---|------|-------|--------|
+| 1 | The values: `tokens.json` to `tokens.css` | Fixtures for themes and each kind of value | Pending |
+| 2 | The check of drawn values reads plain HTML and the sheets it links | Fixtures: a value outside the tokens in each place, a linked sheet, a missing sheet | Pending |
+| 3 | The render of a local file to PNG and PDF at an exact size, from what `capture.js` already does | Fixtures for a size, a theme, a file that fails to load, and content larger than its frame | Pending |
+| 4 | The static checker and the gate leave out `docs/playbook/design/` | Fixtures with `package.json` at the root: a token only in `design/tokens.css` is not the app's, and a change in `design/components.css` does not block | Pending |
+| 5 | `init`: the eight sections of `design.md`, and `tokens.json` when there is no code | A trial on a copy of a project with a `design.md`, no line lost, and on an empty one, which ends with its values | Pending |
+| 6 | The generator of the visual page | Fixtures; by hand, the page of puntoverde looked at in the browser | Pending |
+| 7 | `sync` updates `design/` and the values of `design.md` from the code, and publishes nothing | A second run changes nothing; a value changed in the code reaches the three places and no reason is touched | Pending |
+| 8 | `mock`: components with their states, from the code or new | A trial with a button, a field and a dialog, in an app and in an empty project | Pending |
+| 9 | `mock`: screens, their draft and their approval | A trial in which a second session goes on with the draft and saves the approval | Pending |
+| 10 | `compare` on the new folders and the old mocks | A trial on one of each | Pending |
+| 11 | `critique` on a local screen, with the claude.ai path taken out | A trial on a draft, and one with a claude.ai link, which is sent to `import` | Pending |
+| 12 | `mock`: the identity, logo and icons as SVG | A trial in an empty project, with each version of the logo at its minimum size | Pending |
+| 13 | Landing pages: their rules and their drawing | The rules accepted by the owner, their fixtures, and a trial | Pending |
+| 14 | Graphic pieces: their rules, formats and export | The rules accepted by the owner, their fixtures, and a trial with a post and a poster | Pending |
+| 15 | `import` | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left; step 5 of the Check | Pending |
+| 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
+
+1, 2, 3 and 4 change different files and are built at the same time. 5 and 6 use 1; 7 uses 1 and 6; 8 uses 2, 3 and 5; 9 uses 8; 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 15 uses 9; 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
