@@ -27,13 +27,55 @@ const TYPES = {
   '.mp4': 'video/mp4',
 };
 
+// Where the doctype that opens at `at` ends, or -1. Its `[ ]` block of declarations, as
+// Illustrator writes, holds `>` of its own, as do the values in quotes.
+function doctypeEnd(text, at) {
+  let block = false;
+  for (let i = at + 9; i < text.length; i++) {
+    const char = text[i];
+    if (char === '"' || char === "'") i = text.indexOf(char, i + 1);
+    else if (block && text.startsWith('<!--', i)) i = text.indexOf('-->', i + 4);
+    else if (char === '[') block = true;
+    else if (char === ']') block = false;
+    else if (char === '>' && !block) return i + 1;
+    if (i === -1) return -1;
+  }
+  return -1;
+}
+
+// Whether `text` opens as an SVG: after a declaration, comments and a doctype comes `<svg`. Read
+// once from the start, since a pattern that repeats the comments takes forever on many of them.
+export function isSvg(text) {
+  const blank = /\s*/y;
+  let at = text.startsWith('\uFEFF') ? 1 : 0;
+  let declared = false;
+  for (;;) {
+    blank.lastIndex = at;
+    blank.exec(text);
+    at = blank.lastIndex;
+    const head = text.slice(at, at + 9).toLowerCase();
+    let end;
+    if (head.startsWith('<?xml') || (declared && head.startsWith('<?'))) {
+      declared = true;
+      end = '?>';
+    } else if (head.startsWith('<!--')) end = '-->';
+    else if (head === '<!doctype') {
+      at = doctypeEnd(text, at);
+      if (at === -1) return false;
+      continue;
+    } else return /^<svg[\s>]/i.test(text.slice(at, at + 5));
+    const found = text.indexOf(end, at + 2);
+    if (found === -1) return false;
+    at = found + end.length;
+  }
+}
+
 // Chromium sniffs a raster image by itself, but never an SVG.
 function looksLikeSvg(file) {
-  const head = Buffer.alloc(1024);
+  const head = Buffer.alloc(8192);
   const fd = openSync(file, 'r');
   try {
-    const text = head.toString('utf8', 0, readSync(fd, head, 0, head.length, 0));
-    return /^\uFEFF?\s*(<\?xml[\s\S]*?\?>\s*)?(<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*<svg[\s>]/i.test(text);
+    return isSvg(head.toString('utf8', 0, readSync(fd, head, 0, head.length, 0)));
   } finally {
     closeSync(fd);
   }

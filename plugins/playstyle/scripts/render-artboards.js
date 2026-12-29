@@ -68,15 +68,22 @@ export function shotName(artboard, apart = false) {
   return `${slug}~${hash}.png`;
 }
 
+// The PNG's name of each artboard of one run.
+export function shotNames(artboards) {
+  // Some disks do not tell `Main.png` from `main.png`.
+  const lower = artboards.map((a) => shotName(a).toLowerCase());
+  return artboards.map((artboard, i) =>
+    shotName(artboard, lower.indexOf(lower[i]) !== lower.lastIndexOf(lower[i])),
+  );
+}
+
 // Where each PNG goes, with whatever an earlier run left there removed: after a failure there
 // must be nothing to take for the current mock.
 function clearShots({ out, artboards }) {
   mkdirSync(out, { recursive: true });
-  // Some disks do not tell `Main.png` from `main.png`.
-  const lower = artboards.map((a) => shotName(a).toLowerCase());
+  const names = shotNames(artboards);
   return artboards.map((artboard, i) => {
-    const apart = lower.indexOf(lower[i]) !== lower.lastIndexOf(lower[i]);
-    const path = join(resolve(out), shotName(artboard, apart));
+    const path = join(resolve(out), names[i]);
     rmSync(path, { force: true });
     return { artboard, path };
   });
@@ -86,7 +93,7 @@ function clearShots({ out, artboards }) {
 // that is not there. That covers what request routing does not see (workers' sockets, WebRTC);
 // the public https a page may use is fetched by Node, in the route guard. These are launch
 // arguments because Playwright's `proxy` option would apply to that fetch too.
-const confined = (origin) => ({
+export const confined = (origin) => ({
   args: [
     '--proxy-server=http://127.0.0.1:9',
     `--proxy-bypass-list=<-loopback>;${new URL(origin).host}`,

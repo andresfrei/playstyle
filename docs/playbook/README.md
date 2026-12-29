@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 12 are done. Next: unit 15a (`scripts/save-artboard.js`, which saves an artboard of a canvas as clean HTML) and then 15b (`import`, the skill that uses it, with a line in `product.md`). Read `learned.md` of the work first. A version released before unit 15 names an `import` that is not there: `critique` says so to the owner.
+[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 12 and 15a are done. Next: unit 15b (`import`, the skill that uses `scripts/save-artboard.js`, with a line in `product.md`). Read `learned.md` of the work first. A version released before unit 15 names an `import` that is not there: `critique` says so to the owner.
 
 Request from "Novedades de Claude Code" (playbook): the gate does not see files written through Bash. Answered for now with a rule in `~/.claude/CLAUDE.md` (local-design-8); the count that says whether the gate changes too is done before unit 16, see [request.md](works/gate-bash-writes/request.md). Send that session one result then, and remove this line.
 
