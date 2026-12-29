@@ -1,0 +1,269 @@
+// The check of drawn values on plain pages: the HTML of a repository and the sheets it links.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkArtboards } from '../../plugins/playstyle/mock/check.js';
+import { tokensToCss } from '../../plugins/playstyle/tokens/to-css.js';
+import { project } from '../static/temp-project.js';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const script = join(root, 'plugins/playstyle/scripts/check-artboard.js');
+const fixtures = join(root, 'tests/fixtures/mock/plain');
+const tokens = join(root, 'tests/fixtures/mock/check/tokens.json');
+const fixture = (name) => join(fixtures, name);
+
+const found = (result) => result.findings.map((f) => `${f.file.split('/').pop()} ${f.value}`);
+const unread = (result) => result.notChecked.map((n) => `${n.file.split('/').pop()} ${n.property} ${n.value}: ${n.reason}`);
+const clean = (result) => {
+  assert.deepEqual(found(result), []);
+  assert.deepEqual(unread(result), []);
+  assert.deepEqual(result.summary.errors, []);
+};
+const says = (result, pattern) => assert.ok(unread(result).some((line) => pattern.test(line)), unread(result).join('\n'));
+
+// Files written for one test; `given` names the ones passed to the check.
+function written(t, files, given, options = {}) {
+  const dir = project(t, files);
+  const at = (name) => join(dir, name);
+  return { dir, at, result: checkArtboards({ tokens, files: given.map(at), ...options }) };
+}
+
+test('a clean page: every place, and its sheets found by themselves', () => {
+  const result = checkArtboards({ tokens, files: [fixture('screens/login/empty.html')] });
+  clean(result);
+  // The page, tokens.css, the fonts.css it imports and components.css.
+  assert.equal(result.summary.files, 4);
+  assert.ok(result.summary.checked.spacing > 0);
+});
+
+for (const [page, where] of [
+  ['style-attr.html', 'style-attr.html'],
+  ['style-tag.html', 'style-tag.html'],
+  ['linked.html', 'off-scale.css'],
+  ['imported-by-style.html', 'off-scale.css'],
+  ['imported-by-sheet.html', 'off-scale.css'],
+]) {
+  test(`${page}: the value outside the tokens is found in ${where}`, () => {
+    const result = checkArtboards({ tokens, files: [fixture(page)] });
+    assert.deepEqual(found(result), [`${where} 14px`]);
+    assert.deepEqual(unread(result), []);
+  });
+}
+
+test('SVG paint is notChecked, never a finding, in a page too', (t) => {
+  const { result } = written(t, { 'a.html': '<svg><path fill="#abcabc"/></svg>' }, ['a.html']);
+  assert.deepEqual(found(result), []);
+  says(result, /fill #abcabc: SVG paint outside the tokens/);
+});
+
+test('the runtime means nothing in a page: .htm too, holes, style-*, data-props and its elements', (t) => {
+  const body = `<p style-hover="gap: 7px" data-props='{"t":{"editor":"color","default":"#bada55"}}'>{{ x }}</p>
+<dc-import name="Missing"></dc-import><x-import from="./a.jsx"></x-import>`;
+  clean(written(t, { 'a.htm': body }, ['a.htm']).result);
+  const { result } = written(t, { 'a.html': '<p style="gap: {{ g }}">x</p>' }, ['a.html']);
+  assert.ok(!unread(result).some((line) => /comes from the script/.test(line)), unread(result).join('\n'));
+});
+
+test('two pages and one shared sheet: checked once, its variables in both pages', (t) => {
+  const page = (href) => `<link rel="stylesheet" href="${href}"><p style="padding: var(--gap)">x</p>`;
+  const files = {
+    'shared.css': ':root { --gap: 14px; --c: #ff0000 }',
+    'one/empty.html': page('../shared.css?v=2'),
+    'two/empty.html': page('../shared.css'),
+  };
+  const { result, at } = written(t, files, ['one/empty.html', 'two/empty.html']);
+  assert.deepEqual(found(result), ['empty.html 14px', 'empty.html 14px', 'shared.css #ff0000']);
+  assert.equal(result.findings[2].file, at('shared.css'));
+  assert.equal(result.summary.files, 3);
+});
+
+test('a sheet given and linked, or under two names, is checked once', (t) => {
+  const dir = project(t, {
+    'shared.css': '.a { gap: 14px }',
+    'a.html': '<link rel="stylesheet" href="other.css"><link rel="stylesheet" href="shared.css">',
+  });
+  symlinkSync(join(dir, 'shared.css'), join(dir, 'other.css'));
+  const result = checkArtboards({ tokens, files: [join(dir, 'shared.css'), join(dir, 'a.html'), join(dir, 'other.css')] });
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0].file, join(dir, 'shared.css'));
+  assert.equal(result.summary.files, 2);
+});
+
+test('pages given by a relative path name their sheets the same way', () => {
+  const page = relative(process.cwd(), fixture('linked.html'));
+  const result = checkArtboards({ tokens, files: [page] });
+  assert.equal(result.findings[0].file, relative(process.cwd(), fixture('off-scale.css')));
+});
+
+test('a missing, a remote and a non-.css sheet are said, linked or imported', (t) => {
+  const files = {
+    'folder.css/keep': '',
+    'a.html': `<link rel="stylesheet" href="gone.css"><link rel="stylesheet" href="folder.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=A"><link rel="stylesheet" href="look.scss">
+<link rel="stylesheet" href="deep.css"><link rel="icon" href="x.png">
+<style>@import "//x.test/s.css"; @import url(data:text/css,a);</style>`,
+    'deep.css': '@import "lost.css";',
+  };
+  const { result } = written(t, files, ['a.html']);
+  assert.equal(result.notChecked.length, 7);
+  says(result, /a\.html <link> gone\.css: gone\.css does not exist on the disk/);
+  says(result, /folder\.css is a folder/);
+  says(result, /fonts\.googleapis.*a remote sheet is not read/);
+  says(result, /look\.scss is not a \.css file/);
+  says(result, /s\.css.*a remote sheet is not read/);
+  says(result, /a data: address is not read/);
+  says(result, /deep\.css @import "lost\.css": lost\.css does not exist/);
+});
+
+test('Google Fonts imported by a given sheet is remote when a page links the sheet', (t) => {
+  const files = {
+    'a.css': '@import url("https://fonts.googleapis.com/css?family=A");',
+    'a.html': '<link rel="stylesheet" href="a.css">',
+  };
+  says(written(t, files, ['a.html', 'a.css']).result, /a\.css @import .*a remote sheet is not read/);
+});
+
+test('an import cycle ends, and each sheet is checked once', (t) => {
+  const files = {
+    'one.css': '@import "two.css";\n.a { gap: 14px }',
+    'two.css': '@import "one.css";\n.b { gap: 9px }',
+    'a.html': '<link rel="stylesheet" href="one.css">',
+  };
+  const { result } = written(t, files, ['a.html']);
+  assert.deepEqual(found(result), ['one.css 14px', 'two.css 9px']);
+  assert.equal(result.summary.files, 3);
+  assert.deepEqual(unread(result), []);
+});
+
+test('scripts and embedded pages are said; JSON data blocks are not', (t) => {
+  const body = `<script>let a = 1;</script><script src="x.js"></script><script type="application/json">{}</script><script></script>
+<iframe src="b.html"></iframe><object data="c.svg"></object><embed src="d.pdf">`;
+  const { result } = written(t, { 'a.html': body }, ['a.html']);
+  assert.deepEqual(result.notChecked.map((n) => `${n.property} ${n.value}`), ['<script> ', '<script> x.js', '<iframe> b.html', '<object> c.svg', '<embed> d.pdf']);
+});
+
+test('<base href> is said, and no sheet of the page is read', (t) => {
+  const files = { 'a.html': '<base href="sub/"><link rel="stylesheet" href="a.css"><style>@import "a.css";</style>', 'a.css': '.a { gap: 14px }' };
+  const { result } = written(t, files, ['a.html']);
+  assert.deepEqual(found(result), []);
+  assert.equal(result.notChecked.length, 3);
+  says(result, /<base> sub\/: <base href> changes where addresses resolve/);
+  says(result, /<link> a\.css: not read: the page has a <base href>/);
+});
+
+test('a page that cannot be read is exit 2; a missing sheet is not', (t) => {
+  const dir = project(t, { 'a.html': '<link rel="stylesheet" href="gone.css">' });
+  const run = (...files) => spawnSync(process.execPath, [script, '--tokens', tokens, ...files], { encoding: 'utf8' });
+  assert.equal(run(join(dir, 'a.html')).status, 0);
+  const failed = run(join(dir, 'nope.html'));
+  assert.equal(failed.status, 2);
+  assert.match(JSON.parse(failed.stdout).summary.errors[0].message, /the page was not checked/);
+});
+
+test('--before: a sheet found by itself is compared by its base name', (t) => {
+  const page = '<link rel="stylesheet" href="../theme.css"><p style="gap: var(--gap)">x</p>';
+  const files = {
+    'now/s/a.html': page,
+    'now/theme.css': ':root { --gap: 14px }\n.a { margin: 9px }',
+    'before/a.html': page,
+    'before/theme.css': ':root { --gap: 12px }\n.a { margin: 9px }',
+  };
+  const dir = project(t, files);
+  const result = checkArtboards({ tokens, files: [join(dir, 'now/s/a.html')], before: join(dir, 'before') });
+  assert.deepEqual(found(result), ['a.html 14px']);
+  assert.deepEqual(result.existing.map((e) => e.value), ['9px']);
+  assert.deepEqual(result.notes, []);
+});
+
+test('--before: a sheet missing now but published is read for the published page', (t) => {
+  const page = '<link rel="stylesheet" href="theme.css"><p style="gap: var(--space-3)">x</p>';
+  const dir = project(t, { 'now/a.html': page, 'before/a.html': page, 'before/theme.css': ':root { --space-3: 12px }' });
+  const result = checkArtboards({ tokens, files: [join(dir, 'now/a.html')], before: join(dir, 'before') });
+  says(result, /theme\.css does not exist/);
+});
+
+test('--before: two files of one name get the note and are listed whole', (t) => {
+  const files = { 'one/empty.html': '<p style="gap: 14px">x</p>', 'two/empty.html': '<p>x</p>' };
+  const dir = project(t, files);
+  mkdirSync(join(dir, 'before'));
+  const result = checkArtboards({ tokens, files: Object.keys(files).map((f) => join(dir, f)), before: join(dir, 'before') });
+  assert.deepEqual(found(result), ['empty.html 14px']);
+  assert.equal(result.notes.filter((n) => /more than one file given is named empty\.html/.test(n)).length, 2);
+});
+
+test('a mixed run: the page finds its sheet, the artboard still needs it given', (t) => {
+  const link = '<link rel="stylesheet" href="theme.css"><p style="gap: var(--gap)">x</p>';
+  const files = { 'theme.css': ':root { --gap: 14px }', 'a.html': link, 'b.dc.html': `<x-dc>${link}</x-dc>` };
+  const alone = written(t, files, ['b.dc.html', 'a.html']).result;
+  assert.deepEqual(found(alone), ['a.html 14px']);
+  says(alone, /b\.dc\.html <link> theme\.css: theme\.css is not among the files given/);
+  assert.equal(alone.summary.files, 3);
+  const both = written(t, files, ['b.dc.html', 'a.html', 'theme.css']).result;
+  assert.deepEqual(found(both), ['b.dc.html 14px', 'a.html 14px']);
+  assert.equal(both.summary.files, 3);
+});
+
+// The layout of a project's design: pages link the generated tokens.css and the components.css,
+// which uses the variables of the first without importing it.
+const generated = tokensToCss(JSON.parse(readFileSync(tokens, 'utf8'))).css;
+const components = `.button { font-size: var(--font-size-body); font-family: var(--font-text); padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md); color: var(--surface); background: var(--action); box-shadow: var(--sm) }`;
+const linking = (...sheets) => sheets.map((s) => `<link rel="stylesheet" href="../../${s}.css">`).join('');
+const screen = 'screens/login/empty.html';
+
+test('components.css uses the variables of the generated tokens.css its page links: clean', (t) => {
+  const files = { 'tokens.css': generated, 'components.css': components, [screen]: `${linking('tokens', 'components')}<button class="button">x</button>` };
+  const { result } = written(t, files, [screen]);
+  clean(result);
+  assert.ok(result.summary.checked['font-size'] > 0 && result.summary.checked['font-family'] > 0);
+});
+
+test('a variable off the scale in tokens.css is caught where components.css uses it', (t) => {
+  const off = generated.replace('--font-size-body: 16px', '--font-size-body: 17px');
+  const files = { 'tokens.css': off, 'components.css': components, [screen]: linking('tokens', 'components') };
+  const { result } = written(t, files, [screen]);
+  assert.deepEqual(found(result), ['components.css 17px']);
+  assert.deepEqual(unread(result), []);
+});
+
+test('two pages with their own definitions: both are readings; a page <style> does not count', (t) => {
+  const page = (theme) => `<link rel="stylesheet" href="${theme}.css"><link rel="stylesheet" href="c.css"><style>:root { --own: 12px }</style>`;
+  const files = {
+    'x.css': ':root { --g: 13px }',
+    'y.css': ':root { --g: 15px }',
+    'c.css': '.a { gap: var(--g); margin: var(--own) }',
+    'x.html': page('x'),
+    'y.html': page('y'),
+  };
+  const { result } = written(t, files, ['x.html', 'y.html']);
+  assert.deepEqual(found(result), ['c.css 13px', 'c.css 15px']);
+  assert.equal(result.notChecked.length, 1);
+  says(result, /c\.css margin .*var\(--own\) is not defined in the sheet, nor in those its pages bring in/);
+});
+
+test('a sheet given with no page resolves only its own variables', (t) => {
+  const { result } = written(t, { 'tokens.css': generated, 'components.css': components }, ['components.css', 'tokens.css']);
+  says(result, /--font-size-body\) is not defined in the sheet$/);
+});
+
+test('--before: a published sheet is read beside the published ones', (t) => {
+  const page = linking('tokens', 'components');
+  const off = generated.replace('--font-size-body: 16px', '--font-size-body: 17px');
+  const dir = project(t, {
+    [`now/${screen}`]: page,
+    'now/tokens.css': off,
+    'now/components.css': components,
+    'before/empty.html': page,
+    'before/tokens.css': off,
+    'before/components.css': components,
+  });
+  const run = () => checkArtboards({ tokens, files: [join(dir, 'now', screen)], before: join(dir, 'before') });
+  const kept = run();
+  assert.deepEqual(found(kept), []);
+  assert.deepEqual(kept.existing.map((e) => e.value), ['17px']);
+  writeFileSync(join(dir, 'before/tokens.css'), generated);
+  assert.deepEqual(found(run()), ['components.css 17px']);
+});

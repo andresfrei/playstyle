@@ -1,24 +1,32 @@
 #!/usr/bin/env node
-// Checks the values drawn in claude.ai Design artboards against the Design System's tokens.json,
-// before they are published (mocks-4).
+// Checks the values drawn in design files against the Design System's tokens.json: claude.ai
+// Design artboards, before they are published (mocks-4), and the plain HTML of a repository.
 //
-// usage: check-artboard.js --tokens <tokens.json> [--before <folder>] <artboard.dc.html | sheet.css>...
+// usage: check-artboard.js --tokens <tokens.json> [--before <folder>] <page.html | artboard.dc.html | sheet.css>...
 //
 //   --tokens <file>   the tokens.json of the Design System.
 //   --before <folder> the published version of the files, each under its base name: only what
 //                     the change adds is listed. A file with none there is new.
 //   --help            print this text.
 //
-// A sheet given is checked itself, and its variables resolve in the artboards that link or import
-// it. A sheet that is not given is not read.
+// A file named *.dc.html is an artboard. Any other .html or .htm file is a plain page. A sheet
+// given is checked itself, and its variables resolve in the files that link or import it. A sheet
+// that pages bring in also sees the variables of the other sheets those pages bring in.
 //
-// Read: style and style-* attributes, <style>, the literal values of the data-dc-script, the
-// colours offered by data-props and the paint attributes of SVG.
+// An artboard reads only the sheets given with it. Read: style and style-* attributes, <style>,
+// the literal values of the data-dc-script, the colours offered by data-props and the paint
+// attributes of SVG.
+//
+// A plain page reads from the disk the local sheets it links or imports, without their being
+// given, and each is checked once, as a file of its own. Read: style attributes, <style>, those
+// sheets and the paint attributes of SVG. Not read, and said in notChecked: a sheet that is
+// missing, cannot be read, is remote (Google Fonts too) or is not .css; scripts; <iframe>,
+// <object> and <embed>; and a page with <base href> has none of its sheets read.
 //
 // Output (stdout): { findings: [{ file, line, column, kind, property, value, nearest, message }],
 // notChecked: [{ file, line, property, value, reason }], existing: [{ kind, value, nearest, count,
 // files }], notes, summary: { files, checked, total, byKind, existing: { findings, notChecked },
-// errors } }. kind is color, font-size, font-family, spacing, radius or shadow. nearest is
+// errors } }. summary.files counts every file checked, the sheets found included. kind is color, font-size, font-family, spacing, radius or shadow. nearest is
 // the closest token, { name, value }, or null. notChecked is what could not be read or compared:
 // it is not clean, look at it. notes names the kinds the system has no tokens for.
 //
@@ -30,7 +38,7 @@
 // Exit codes:
 //   0  no finding (existing alone is 0)
 //   1  at least one finding
-//   2  usage error; tokens.json, an artboard or the --before folder that cannot be read; or the
+//   2  usage error; tokens.json, a file or the --before folder that cannot be read; or the
 //      check not loading (the JSON, with the error, is still printed)
 //
 // The logic is in plugins/playstyle/mock/.
@@ -38,7 +46,7 @@ import { parseArgs } from 'node:util';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const USAGE = 'usage: check-artboard.js --tokens <tokens.json> [--before <folder>] <artboard.dc.html | sheet.css>...';
+const USAGE = 'usage: check-artboard.js --tokens <tokens.json> [--before <folder>] <page.html | artboard.dc.html | sheet.css>...';
 
 export async function main(argv, out = process.stdout) {
   let args;

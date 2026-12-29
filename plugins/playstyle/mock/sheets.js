@@ -1,4 +1,5 @@
-// CSS of an artboard's <style> and of the canvas's own sheets, and which sheets they bring in.
+// CSS of a <style> and of the sheets, and which sheets they bring in. Where a sheet is looked for
+// is given by the caller, as `sheets`: { refer(address, from), source(path), key(path) }.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { buildCssModel } from '../checker/static/lib/css-model.js';
@@ -9,11 +10,11 @@ import { showHoles } from './declarations.js';
 const postcss = await loadPostcss();
 
 const FONTS = /^(?:https?:)?\/\/fonts\.(?:googleapis|gstatic)\.com\//i;
-const REMOTE = /^(?:[a-z][a-z0-9+.-]+:|\/\/)/i;
+export const REMOTE = /^(?:[a-z][a-z0-9+.-]+:|\/\/)/i;
 
 export const isSheet = (file) => /\.css$/i.test(file);
 
-const decoded = (text) => {
+export const decoded = (text) => {
   try {
     return decodeURIComponent(text);
   } catch {
@@ -21,7 +22,7 @@ const decoded = (text) => {
   }
 };
 
-// What an address written in `from` brings in: { path } of a sheet to read, { reason } when it is
+// What an address written in `from` brings into an artboard: { path } of a sheet to read, { reason } when it is
 // not read, or null for Google Fonts. `find` gives the file that stands for a path, or null.
 export function sheetRef(address, from, find) {
   if (FONTS.test(address)) return null;
@@ -33,10 +34,17 @@ export function sheetRef(address, from, find) {
   return { reason: `${showHoles(name)} is not among the files given: pass that file too` };
 }
 
+// An artboard reads only the sheets given with it, which `find` says.
+export const canvasSheets = (find) => ({
+  refer: (address, from) => sheetRef(address, from, find),
+  source: (path) => readFileSync(find(path), 'utf8'),
+  key: (path) => path,
+});
+
 const importAddress = (params) => /^(?:url\(\s*)?(?:"([^"]*)"|'([^']*)'|([^\s)"']*))/i.exec(params).slice(1).find((g) => g !== undefined) ?? '';
 
 // The declarations of one piece of CSS, what of it cannot be read, and the sheets it imports.
-export function readCss(file, body, { from, find, label }) {
+export function readCss(file, body, { from, refer, label }) {
   const decls = [];
   const unread = [];
   const paths = [];
@@ -50,7 +58,7 @@ export function readCss(file, body, { from, find, label }) {
     // What the model has no block for: an import, and declarations straight inside an at-rule.
     const root = postcss.parse(body.text, { from: file });
     root.walkAtRules('import', (rule) => {
-      const ref = sheetRef(importAddress(rule.params), from, find);
+      const ref = refer(importAddress(rule.params), from);
       if (ref?.path) paths.push(ref.path);
       else if (ref) skip(at(rule.source.start.line, rule.source.start.column), '@import', rule.params, ref.reason);
     });
@@ -68,22 +76,23 @@ export function readCss(file, body, { from, find, label }) {
   return { decls, unread, paths };
 }
 
-function readSheetText(path, source, find) {
-  return readCss(path, piece(source, 0), { from: path, find, label: '<sheet>' });
+function readSheetText(path, source, sheets) {
+  return readCss(path, piece(source, 0), { from: path, refer: sheets.refer, label: '<sheet>' });
 }
 
 // The declarations of the sheets at `paths` and of all they import. One that cannot be read gives
 // none, so what needs it stays unresolved; the file itself is reported when it is checked.
-export function importedDecls(paths, find) {
+export function importedDecls(paths, sheets) {
   const seen = new Set();
   const queue = [...paths];
   const decls = [];
   for (const path of queue) {
-    if (seen.has(path)) continue;
-    seen.add(path);
     let sheet;
     try {
-      sheet = readSheetText(path, readFileSync(find(path), 'utf8'), find);
+      const key = sheets.key(path);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      sheet = readSheetText(path, sheets.source(path), sheets);
     } catch {
       continue;
     }
@@ -93,8 +102,15 @@ export function importedDecls(paths, find) {
   return decls;
 }
 
-// A sheet checked as a file of its own, with the shape of an artboard read.
-export function readSheet(file, source, find) {
-  const { decls, unread, paths } = readSheetText(resolve(file), source, find);
-  return { decls, shared: importedDecls(paths, find), paints: [], unread, position: positions(source), where: 'sheet' };
+// A sheet checked as a file of its own, with the shape of a page read; `paths` are its imports.
+// `beside` are the sheets that share a document with it, whose variables it sees too: given for a
+// sheet that pages bring in, so that what is said undefined is looked for there as well.
+export function readSheetFrom(path, source, sheets, beside) {
+  const { decls, unread, paths } = readSheetText(path, source, sheets);
+  const shared = importedDecls([...paths, ...(beside ?? [])], sheets);
+  const where = beside ? 'sheet, nor in those its pages bring in' : 'sheet';
+  return { decls, shared, paints: [], unread, paths, position: positions(source), where };
 }
+
+// A sheet of an artboard's canvas.
+export const readSheet = (file, source, find) => readSheetFrom(resolve(file), source, canvasSheets(find));

@@ -1,8 +1,11 @@
-// Checks the values drawn in claude.ai Design artboards (*.dc.html) against tokens.json.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+// Checks the values drawn in claude.ai Design artboards (*.dc.html), in plain pages (any other
+// .html) and in their sheets against tokens.json.
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { splitNew } from '../scripts/gate-compare.js';
 import { readDrawing } from './read.js';
+import { diskSheets, isPage, readPage } from './plain.js';
+import { isSheet, readSheetFrom } from './sheets.js';
 import { readSystem, missingNotes } from './system.js';
 import { customProperties, judge, judgePaint } from './rules.js';
 import { showHoles } from './declarations.js';
@@ -11,7 +14,7 @@ const KINDS = ['color', 'font-size', 'font-family', 'spacing', 'radius', 'shadow
 
 const counts = () => Object.fromEntries(KINDS.map((k) => [k, 0]));
 
-// What one system raises on an artboard already read, each entry with its offset: the paint
+// What one system raises on a file already read, each entry with its offset: the paint
 // attributes one by one, a finding or a skip once for its declaration.
 export function inspect(file, { decls, shared, paints, unread, position, where }, system, checked = () => {}) {
   const vars = customProperties([...decls, ...shared]);
@@ -59,8 +62,8 @@ export function groupPaints(paints) {
 }
 
 // What one file raises, with the entries only.
-function raise(file, source, system, find, checked) {
-  const raised = inspect(file, readDrawing(file, source, find), system, checked);
+function raise(file, drawing, system, checked) {
+  const raised = inspect(file, drawing, system, checked);
   return { findings: raised.findings.map((f) => f.entry), skipped: raised.skipped.map((s) => s.entry), paints: raised.paints };
 }
 
@@ -100,7 +103,7 @@ function notCheckedOf(file, { skipped, paints }) {
 }
 
 // The published version of a file: null when there is none, or when it cannot be read (said).
-function published(file, system, { before, find, twice }, notes) {
+function published({ file, drawBefore }, system, { before, twice }, notes) {
   const name = basename(file);
   const cannot = (why) => {
     notes.push(`${file}: not compared with its published version, so all of it is listed: ${why}`);
@@ -108,28 +111,120 @@ function published(file, system, { before, find, twice }, notes) {
   };
   if (twice.has(name)) return cannot(`more than one file given is named ${name}`);
   try {
-    return raise(file, readFileSync(join(before, name), 'utf8'), system, find);
+    return raise(file, drawBefore(readFileSync(join(before, name), 'utf8')), system);
   } catch (error) {
     return error.code === 'ENOENT' ? null : cannot(error.message);
   }
 }
 
-// Where the published versions are read from: the before folder, and the given files for the rest.
+// Where the published versions are read from: the before folder, and the current files for the rest.
 function publishedFiles(before, files, find) {
   const names = files.map((f) => basename(f));
+  const twice = new Set(names.filter((n, i) => names.indexOf(n) !== i));
+  const there = (path) => join(before, basename(path));
+  // A page finds its sheets by itself, in many folders: a name that two have says nothing.
+  const stand = (path) => (!twice.has(basename(path)) && existsSync(there(path)) ? there(path) : path);
   return {
     before,
-    twice: new Set(names.filter((n, i) => names.indexOf(n) !== i)),
-    find: (path) => {
-      const there = join(before, basename(path));
-      return existsSync(there) ? there : find(path);
-    },
+    twice,
+    find: (path) => (existsSync(there(path)) ? there(path) : find(path)),
+    stand,
+    sheets: diskSheets(stand),
   };
 }
 
-function checkFile(file, source, { system, find, earlier }, result, existing) {
-  const now = raise(file, source, system, find, (kind) => (result.summary.checked[kind] += 1));
-  const was = earlier && published(file, system, earlier, result.notes);
+const realOf = (path) => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return resolve(path);
+  }
+};
+
+// The sheets the plain pages bring in, through imports too: real path -> { path, the one first
+// naming it, beside: the sheets brought in by the pages that bring it, real path -> path }. A
+// browser puts all of a page's sheets in one document. `source` gives a page's content; what fails
+// to be read here fails again, and is said, when its file is checked.
+function foundSheets(pages, sheets, source) {
+  const found = new Map();
+  for (const page of pages) {
+    const brought = new Map();
+    const queue = [];
+    const bring = (read) => {
+      try {
+        queue.push(...read().paths);
+      } catch {
+        // Said by the check of the file.
+      }
+    };
+    bring(() => readPage(page, source(page), sheets));
+    for (const path of queue) {
+      const real = realOf(path);
+      if (brought.has(real)) continue;
+      brought.set(real, path);
+      bring(() => readSheetFrom(path, sheets.source(path), sheets));
+    }
+    for (const [real, path] of brought) {
+      const sheet = found.get(real) ?? { path, beside: new Map() };
+      for (const [other, otherPath] of brought) sheet.beside.set(other, otherPath);
+      found.set(real, sheet);
+    }
+  }
+  return found;
+}
+
+const besideOf = (found, file) => [...(found.get(realOf(file))?.beside.values() ?? [])];
+
+// What to check, in order: the files given, then the sheets the pages bring in. Each job reads its
+// file now (draw) and as published (drawBefore); `what` names it in an error.
+function jobsOf(files, { find, earlier }) {
+  const disk = diskSheets();
+  const pages = files.filter(isPage);
+  const found = foundSheets(pages, disk, (page) => readFileSync(page, 'utf8'));
+  // What the published pages brought in, which the published sheets are read beside.
+  let was;
+  const foundBefore = () => (was ??= foundSheets(pages, earlier().sheets, (page) => readFileSync(earlier().stand(page), 'utf8')));
+
+  const canvas = (file) => ({
+    file,
+    what: 'artboard',
+    draw: (source) => readDrawing(file, source, find),
+    drawBefore: (source) => readDrawing(file, source, earlier().find),
+  });
+  const page = (file) => ({
+    file,
+    what: 'page',
+    draw: (source) => readPage(file, source, disk),
+    drawBefore: (source) => readPage(file, source, earlier().sheets),
+  });
+  const sheet = (file) => ({
+    file,
+    what: 'sheet',
+    draw: (source) => readSheetFrom(file, source, disk, besideOf(found, file)),
+    drawBefore: (source) => readSheetFrom(file, source, earlier().sheets, besideOf(foundBefore(), file)),
+  });
+
+  const jobs = [];
+  const taken = new Set();
+  for (const file of files) {
+    if (isPage(file)) jobs.push(page(file));
+    else if (isSheet(file) && found.has(realOf(file))) {
+      // A sheet of a page is checked once, however it is named, and as the page reads it.
+      if (!taken.has(realOf(file))) jobs.push(sheet(file));
+      taken.add(realOf(file));
+    } else jobs.push(canvas(file));
+  }
+  for (const [real, { path }] of found) {
+    if (!taken.has(real)) jobs.push(sheet(path));
+  }
+  return jobs;
+}
+
+function checkFile(job, { system, earlier }, result, existing) {
+  const { file, draw } = job;
+  const drawing = draw(readFileSync(file, 'utf8'));
+  const now = raise(file, drawing, system, (kind) => (result.summary.checked[kind] += 1));
+  const was = earlier && published(job, system, earlier, result.notes);
   const { added, older } = compare(now, was);
   result.findings.push(...added.findings.sort(byPlace));
   result.notChecked.push(...notCheckedOf(file, added));
@@ -180,14 +275,16 @@ export function checkArtboards({ tokens, files, before }) {
 
   const given = new Set(files.map((f) => resolve(f)));
   const find = (path) => (given.has(path) ? path : null);
-  const earlier = before === undefined ? null : publishedFiles(before, files, find);
+  let earlier = null;
+  const jobs = jobsOf(files, { find, earlier: () => earlier });
+  if (before !== undefined) earlier = publishedFiles(before, jobs.map((j) => j.file), find);
   const existing = [];
-  for (const file of files) {
+  for (const job of jobs) {
     try {
-      checkFile(file, readFileSync(file, 'utf8'), { system, find, earlier }, result, existing);
+      checkFile(job, { system, earlier }, result, existing);
       result.summary.files += 1;
     } catch (error) {
-      result.summary.errors.push(fatalError(file, `the artboard was not checked: ${error.message}`));
+      result.summary.errors.push(fatalError(job.file, `the ${job.what} was not checked: ${error.message}`));
     }
   }
   result.existing = groupExisting(existing);
