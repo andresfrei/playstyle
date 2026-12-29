@@ -29,7 +29,7 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
 
    **If it read no colour, type, spacing, radius or shadow at all, stop and write nothing.** With no code yet, `init` writes the values. With values it cannot read, name them.
 
-3. **Keep copies.** Copy `docs/playbook/design.md`, and `docs/playbook/design/tokens.json` when it is there, to `<scratch>`. Later steps compare against them.
+3. **Keep copies.** Copy `docs/playbook/design.md`, and `docs/playbook/design/tokens.json` when it is there, to `<scratch>`. When a `README.md` in `docs/playbook/design/screens/*/` says `Status: Approved`, copy the whole folder too: `cp -a docs/playbook/design <scratch>/before`. Later steps compare against them.
 
 4. **Plan and write the values.** Read `meta.source` in the copy of `tokens.json`. Add `--keep-all` when it is `design`: what the code lacks was then decided and is not built yet, so it is kept with no question, and named in the report.
 
@@ -101,4 +101,6 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
    node "${CLAUDE_PLUGIN_ROOT}/scripts/design-page.js"
    ```
 
-9. **Report** briefly, in the owner's language: what changed, with the old and the new value and where; what needs the owner; what was not written and why; and `docs/playbook/design/index.html`, the page to open in the browser. When nothing changed in any step, say so in one line.
+   Then, when step 3 copied the folder and `tokens.css` differs from the one in the copy (`cmp`), follow "When a shared sheet changes an approved screen" in `${CLAUDE_PLUGIN_ROOT}/skills/mock/references/approve.md` (`<plugin>` there is `${CLAUDE_PLUGIN_ROOT}`). Ask nothing: the code decides the values.
+
+9. **Report** briefly, in the owner's language: what changed, with the old and the new value and where; what needs the owner; the approved screens that now look different, as step 8 found; what was not written and why; and `docs/playbook/design/index.html`, the page to open in the browser. When nothing changed in any step, say so in one line.
