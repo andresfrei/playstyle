@@ -3,6 +3,7 @@
 // reader did not place, with a reason and a location. `skipped` is not part of tokens.json.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
+import { isDesignDir } from '../checker/static/lib/files.js';
 import { readCss } from './css-reader.js';
 import { readRn } from './rn-reader.js';
 import { mergeTokens } from './merge.js';
@@ -13,14 +14,16 @@ const IGNORED_DIRS = new Set(['node_modules', 'dist', 'build', '.git', '.expo', 
 const TEST_FILE = /\.(test|spec)\.[jt]sx?$|\.d\.ts$/;
 
 // The files under a path, as { file, direct }: the path itself when it is a file (direct),
-// else the CSS and script files below it, in name order.
+// else the CSS and script files below it, in name order. The design folder is left out below it:
+// its files are written from what is read here.
 function filesUnder(path, direct = true) {
   const stat = statSync(path);
   if (stat.isFile()) return [{ file: path, direct }];
   const found = [];
   for (const entry of readdirSync(path, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (entry.isDirectory()) {
-      if (!IGNORED_DIRS.has(entry.name)) found.push(...filesUnder(join(path, entry.name), false));
+      const dir = join(path, entry.name);
+      if (!IGNORED_DIRS.has(entry.name) && !isDesignDir(dir)) found.push(...filesUnder(dir, false));
     } else if ((CSS.has(extname(entry.name)) || SCRIPT.has(extname(entry.name))) && !TEST_FILE.test(entry.name)) {
       found.push({ file: join(path, entry.name), direct: false });
     }

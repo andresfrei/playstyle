@@ -9,8 +9,9 @@
 // "cwd" below is the project root: CLAUDE_PROJECT_DIR when set, else the hook's cwd.
 //
 // Steps:
-//   1. Load the session's list (<data>/gate/<session_id>.json); drop files that no longer exist.
-//      Nothing left: no output, exit 0. The content of each listed file is read before the checks;
+//   1. Load the session's list (<data>/gate/<session_id>.json); drop files that no longer exist, and
+//      those under docs/playbook/design/ with their copies (a list written by an older version of the
+//      plugin may hold them). Nothing left: no output, exit 0. The content of each listed file is read before the checks;
 //      one that holds something else when they end (edited or deleted while they ran) stays on the
 //      list with the copies, whatever its result, for the next stop.
 //   2. Group the files by app root: the nearest folder, the file's own included, with a package.json,
@@ -63,7 +64,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readList, sessionFile, writeList } from './gate-record.js';
+import { isGated, readList, sessionFile, writeList } from './gate-record.js';
 import { beforeFile, JSX_EXTENSIONS, readBefore, writeBefore } from './gate-before.js';
 import { runRendered } from './gate-rendered.js';
 import { splitNew } from './gate-compare.js';
@@ -236,7 +237,7 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
     const cwd = resolve(base);
     const listFile = sessionFile(hook.session_id, data);
     const recorded = new Set(readList(listFile));
-    const changed = [...recorded].filter((p) => existsSync(p));
+    const changed = [...recorded].filter((p) => isGated(p) && existsSync(p));
     if (changed.length === 0) {
       if (existsSync(listFile)) writeList(listFile, []);
       const beforeFilePath = beforeFile(hook.session_id, data);
@@ -261,7 +262,7 @@ export async function main({ input, runStatic = null, renderUrls = null, loadGua
     const older = { floor: 0, reflex: 0 };
     const tailwind = new Map(); // app -> what its classes were not checked for
     const beforePath = beforeFile(hook.session_id, data);
-    const before = readBefore(beforePath);
+    const before = Object.fromEntries(Object.entries(readBefore(beforePath)).filter(([p]) => isGated(p)));
 
     for (const [root, files] of groups) {
       try {

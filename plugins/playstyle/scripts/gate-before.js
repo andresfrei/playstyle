@@ -5,8 +5,8 @@
 //
 //   gate-before.js            reads the hook's JSON on stdin: { session_id, cwd, tool_input: { file_path } }
 //
-// For a file the static checker reads (.css, .tsx, .jsx, .ts, .js; the guard reads only the
-// scripts, JSX_EXTENSIONS), the first time it is about to be edited while no copy of it is kept,
+// For a file the gate records (.css, .tsx, .jsx, .ts, .js, outside docs/playbook/design/; the
+// guard reads only the scripts, JSX_EXTENSIONS), the first time it is about to be edited while no copy of it is kept,
 // its current content is kept in the session's map <data>/gate/<session_id>.before.json: absolute
 // path -> content, or null when the file does not exist yet (a new file's before is empty). A copy
 // already kept is never overwritten, and a file already on the list of changed files with no copy
@@ -16,9 +16,9 @@
 //
 // It never fails a tool call: the exit code is always 0 and nothing goes to stdout.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { extname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { beforeFile, EXTENSIONS, readList, sessionFile } from './gate-record.js';
+import { beforeFile, isGated, readList, sessionFile } from './gate-record.js';
 import { readJsonMap, writeJsonMap } from './gate-map.js';
 
 export const JSX_EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js']);
@@ -33,8 +33,8 @@ export function keepBefore(input, { data } = {}) {
     const hook = typeof input === 'string' ? JSON.parse(input) : input;
     const path = hook?.tool_input?.file_path;
     if (typeof path !== 'string' || path === '') return null;
-    if (!EXTENSIONS.has(extname(path).toLowerCase())) return null;
     const absolute = resolve(typeof hook.cwd === 'string' && hook.cwd !== '' ? hook.cwd : process.cwd(), path);
+    if (!isGated(absolute)) return null;
     const file = beforeFile(hook.session_id, data);
     const kept = readJsonMap(file);
     if (Object.hasOwn(kept, absolute)) return null;
