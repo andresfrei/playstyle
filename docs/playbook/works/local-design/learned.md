@@ -17,3 +17,15 @@
 - The gate decides on absolute paths (`isGated`), so a project checked out inside some `docs/playbook/design/` is not gated: accepted as a limit.
 - The redesign guard reads every key of the "before" copies, not only the changed files: leaving a path out of the gate needs a filter on the copies as well as on the list.
 - `tokens/read.js` has its own directory walk and ignored list, apart from `walkDir` in `checker/static/lib/files.js`: a new exclusion goes in both.
+- In a frame on `file://`, `sandbox=""` blocks the linked sheets and `sandbox="allow-same-origin"` alone lets them load while no script runs. The page cannot read its frames nor change their theme: `color-scheme` on the frame does nothing. A test reads them with Playwright's `page.frames()`.
+- When the Tab key enters a frame, Chromium matches neither `:focus` nor `:focus-within` in the page around it, so no ring can be drawn there: a frame that only shows something gets `tabindex="-1"` and a link beside it.
+- A full-page Playwright screenshot leaves frames below the fold blank: set the viewport to the height of the page first.
+- `tokens.css` sets `color-scheme` on the root and on every `[data-theme]`, so a page that links it declares its own after it.
+- `describeTokens` in `tokens/to-css.js` gives each written value with its variable and its object in the JSON, and each skipped one with its section: use it, never work out a variable's name again.
+- A numeric `lineHeight` such as `24` is written with no unit and so means 24 times the size: `init` and `sync` write `"24px"` or a ratio (units 5c and 7).
+- No unit copies fonts to `design/fonts/` or writes their `@font-face`, so a family that is not installed shows as another one, and the page only warns of it: puntoverde's Barlow does. To settle in unit 7.
+- The gate reads every table row of `## Screen modes` under the first table's header, and a second `Dev server:` line makes it ignore the bare routes: `init` adds rows to the table there is and never a second line to a file with bare routes.
+- `keeps-lines.js` matches in order: replacing one of two identical lines lists the lines between them too, so `Open:` lines have to differ. It says nothing of what was added.
+- The trial of `init` on puntoverde: 12 sections added, 5 extended, no line lost, 7 questions, from 65 to 428 lines. What it found and the skill now says: the order of the questions, loose values that are no scale, decided and not built against contradicted, and no invented "use when". Not tried again after those changes; the pilot (unit 16) does.
+- An accepted prototype that lives only on a claude.ai canvas cannot be read by `init`, so what it proposes may contradict it: import first (unit 15) where there is one.
+- Playstyle's own rendered rules run on the generated page in a test: they found two faults that the builder and the screenshots had missed. Do the same with what `mock` draws (units 8 and 9).
