@@ -1,10 +1,9 @@
 // A plain page: HTML of a repository, opened from the disk with no server, no network and no
 // runtime. The sheets it links or imports are read from the disk, without being given.
 import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync, statSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, normalize, resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { readMarkup } from './read.js';
-import { customProperties } from './rules.js';
 import { REMOTE, decoded, importedDecls, readSheetText } from './sheets.js';
 
 export const isPage = (file) => /\.html?$/i.test(file) && !/\.dc\.html$/i.test(file);
@@ -68,23 +67,98 @@ export function diskSheets(stand = (path) => path) {
   return sheets;
 }
 
-// The published sheets. A sheet with no version in `before`, whose name two files have, or whose
-// version does not parse, takes no part: the current file must not stand in for it, or what the change adds would pass as old. Its
-// variables are defined as unreadable, so that not even a fallback of a var() answers for them.
-export function publishedSheets(before, twice, current) {
-  const there = (path) => join(before, basename(path));
-  const version = (path) => (!twice.has(basename(path)) && statSync(there(path), { throwIfNoEntry: false })?.isFile() ? there(path) : null);
-  const published = diskSheets((path) => version(path) ?? path);
-  const unknown = (path) => {
-    const now = current.read(path);
-    const decls = [...now.decls, ...importedDecls(now.paths, current)]
-      .filter((d) => d.prop.startsWith('--'))
-      .map((d) => ({ ...d, value: 'var(--no-published-version)' }));
-    return { decls, unread: [], paths: [], position: now.position };
+// The real path, also of what is not on the disk: its folders are followed as far as they exist.
+const settled = (path) => {
+  try {
+    return realpathSync(path);
+  } catch {
+    const up = dirname(path);
+    return up === path ? path : join(settled(up), basename(path));
+  }
+};
+
+// `path` relative to `folder`, or null when it is not in it.
+const within = (folder, path) => {
+  const rest = relative(folder, path);
+  return rest === '..' || rest.startsWith(`..${sep}`) || isAbsolute(rest) ? null : rest;
+};
+
+// The names of `path` below the first folder on its way that is `top`, links under it kept as
+// written; null when no folder on the way is `top`.
+const namedBelow = (top, path) => {
+  const names = [];
+  let found = null;
+  for (let at = resolve(path); dirname(at) !== at; ) {
+    names.unshift(basename(at));
+    at = dirname(at);
+    if (settled(at) === top) found = names.join(sep);
+  }
+  return found;
+};
+
+// Where the earlier version of a file is looked for: path -> { there, why }, `why` saying that it
+// cannot be known. Without `root` it is under its base name, which two of `files` cannot share.
+// With `root` it is at the same path in `before` as in `root`, and there is no `there` for a file
+// that is not in `root`, nor for one that a symbolic link leads elsewhere in `before`.
+export function earlierPaths({ before, root, files }) {
+  if (root === undefined) {
+    const names = files.map((f) => basename(f));
+    const twice = new Set(names.filter((n, i) => names.indexOf(n) !== i));
+    return (path) => {
+      const name = basename(path);
+      return { there: join(before, name), why: twice.has(name) ? `more than one file given is named ${name}` : null };
+    };
+  }
+  const top = settled(resolve(root));
+  const old = settled(resolve(before));
+  return (path) => {
+    const now = within(top, settled(resolve(path)));
+    if (now === null) return { why: 'it is not inside the --root folder' };
+    const there = join(before, namedBelow(top, path) ?? now);
+    if (existsSync(there) && within(old, settled(resolve(there))) !== now) {
+      return { why: 'a symbolic link does not lead to the same place in the earlier version' };
+    }
+    return { there };
   };
+}
+
+// The published sheets. A sheet with no version that `locate` can give, or whose version does not
+// parse, takes no part: the current file must not stand in for it, or what the change adds would
+// pass as old.
+export function publishedSheets(locate) {
+  const version = (path) => {
+    const { there, why } = locate(path);
+    return !why && statSync(there, { throwIfNoEntry: false })?.isFile() ? there : null;
+  };
+  const published = diskSheets((path) => version(path) ?? path);
+  const unknown = { decls: [], unread: [], paths: [], unknown: true };
   const broken = (path) => version(path) !== null && published.read(path).unread.some((u) => u.property === '<sheet>');
-  const sheets = { ...published, read: (path) => (version(path) && !broken(path) ? published.read(path) : unknown(path)) };
+  const sheets = { ...published, read: (path) => (version(path) && !broken(path) ? published.read(path) : unknown) };
   return { sheets, version, broken };
+}
+
+// What in `unread` says that definitions of variables may be missing: null is HTML not read.
+const HIDES = new Set([null, '<base>', '<link>', '@import', '<style>', '<sheet>']);
+
+// Whether a reading lacks some of what defines its variables: of its own, or of a sheet it brings in.
+export function lacks({ unread, paths }, sheets) {
+  const hides = (read) => read.unknown === true || read.unread.some((u) => HIDES.has(u.property));
+  if (hides({ unread })) return true;
+  const queue = [...paths];
+  const seen = new Set();
+  for (const path of queue) {
+    try {
+      const key = sheets.key(path);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const read = sheets.read(path);
+      if (hides(read)) return true;
+      queue.push(...read.paths);
+    } catch {
+      return true;
+    }
+  }
+  return false;
 }
 
 // The start of a script, for the eye, and a mark of all of it, so that a changed one is another.
@@ -127,7 +201,7 @@ export function readPage(file, source, sheets) {
     },
     other: foreign,
   });
-  return { ...read, shared: importedDecls(read.paths, sheets), where: 'page' };
+  return { ...read, shared: importedDecls(read.paths, sheets), where: 'page', page: file };
 }
 
 // The sheets the pages bring in, through imports too: real path -> { path, the one first naming it,
@@ -161,17 +235,8 @@ export function sheetsOfPages(pages, sheets, source) {
   return found;
 }
 
-// A sheet as each page that brings it sees it, with the page's own declarations and its sheets:
-// what one page defines does not stand in for another. Pages that give the variables the same
-// values see the same, so one of them speaks for all. With no page, its own imports are all it has.
-export function readPageSheet(path, sheets, pages) {
-  const { decls, unread, paths, position } = sheets.read(path);
-  const beside = pages.length > 0 ? pages.map((p) => [...p.decls, ...p.shared]) : [importedDecls(paths, sheets)];
-  const seen = new Map();
-  for (const shared of beside) {
-    const vars = customProperties([...decls, ...shared]);
-    const same = JSON.stringify([...vars].map(([name, values]) => [name, [...values].sort()]).sort());
-    if (!seen.has(same)) seen.set(same, { decls, shared, paints: [], unread, position, where: 'sheet, nor by a page that brings it in' });
-  }
-  return [...seen.values()];
+// A sheet as one page sees it: `shared` holds that page's own declarations and those of its sheets.
+export function readPageSheet(path, sheets, shared) {
+  const { decls, unread, position } = sheets.read(path);
+  return { decls, shared, paints: [], unread, position, where: 'sheet, nor by a page that brings it in' };
 }

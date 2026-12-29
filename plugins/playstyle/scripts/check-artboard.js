@@ -2,11 +2,16 @@
 // Checks the values drawn in design files against the Design System's tokens.json: claude.ai
 // Design artboards, before they are published (mocks-4), and the plain HTML of a repository.
 //
-// usage: check-artboard.js --tokens <tokens.json> [--before <folder>] <page.html | artboard.dc.html | sheet.css>...
+// usage: check-artboard.js --tokens <tokens.json> [--before <folder> [--root <folder>]] <page.html | artboard.dc.html | sheet.css>...
 //
 //   --tokens <file>   the tokens.json of the Design System.
 //   --before <folder> the published version of the files, each under its base name: only what
 //                     the change adds is listed. A file with none there is new.
+//   --root <folder>   with --before, which is then a copy of this folder taken before the change:
+//                     the earlier version of a file, given or brought in by a page, is at the same
+//                     path in --before as in --root. A file outside --root has none, also one that
+//                     leaves it through a symbolic link. For plain pages and sheets, not for
+//                     artboards, and --before must be another folder.
 //   --help            print this text.
 //
 // A file named *.dc.html is an artboard. Any other .html or .htm file is a plain page. A sheet
@@ -32,8 +37,17 @@
 // the closest token, { name, value }, or null. notChecked is what could not be read or compared:
 // it is not clean, look at it. notes names the kinds the system has no tokens for.
 //
-// For a plain page, a file with no published version, or whose name two files have, takes no part
-// in the published reading: what may have been there cannot be known, so it is listed as added.
+// For a plain page, a file whose published version is not there, cannot be known (without --root,
+// a name two files have; with it, outside the folder) or does not parse takes no part in the
+// published reading: what may have been there cannot be known, so it is listed as added.
+//
+// A sheet is compared once for each page that brings it in now: with what that page's earlier
+// version brought beside it or, when it did not bring the sheet in, with the earlier versions of
+// the sheets the page links now, without the page's own declarations. What any of them adds is
+// listed. In an earlier reading that lacks definitions (a sheet unknown, refused, gone or not
+// parsing, a <style> that does not parse, <base href>) or is not of the page's own earlier version,
+// a variable nothing defines is unreadable: neither its fallback nor "not defined" was there
+// before. CSS that does not parse is never already there.
 //
 // With --before, findings and notChecked hold only what was added: the same kind, property and
 // value, on any line, was there before, and more of it than before is added. existing is what was
@@ -43,15 +57,16 @@
 // Exit codes:
 //   0  no finding (existing alone is 0)
 //   1  at least one finding
-//   2  usage error; tokens.json, a file or the --before folder that cannot be read; or the
-//      check not loading (the JSON, with the error, is still printed)
+//   2  usage error; tokens.json, a file, or the --before or --root folder that cannot be read;
+//      --root without --before, with an artboard or the same folder as --before; or the check
+//      not loading (the JSON, with the error, is still printed)
 //
 // The logic is in plugins/playstyle/mock/.
 import { parseArgs } from 'node:util';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const USAGE = 'usage: check-artboard.js --tokens <tokens.json> [--before <folder>] <page.html | artboard.dc.html | sheet.css>...';
+const USAGE = 'usage: check-artboard.js --tokens <tokens.json> [--before <folder> [--root <folder>]] <page.html | artboard.dc.html | sheet.css>...';
 
 export async function main(argv, out = process.stdout) {
   let args;
@@ -59,7 +74,7 @@ export async function main(argv, out = process.stdout) {
     args = parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { tokens: { type: 'string' }, before: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+      options: { tokens: { type: 'string' }, before: { type: 'string' }, root: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
     });
   } catch (error) {
     console.error(`${error.message}\n${USAGE}`);
@@ -77,7 +92,7 @@ export async function main(argv, out = process.stdout) {
   try {
     // Loaded here so a missing @babel/parser or postcss ends as JSON and exit 2, never exit 1.
     const { checkArtboards } = await import('../mock/check.js');
-    result = checkArtboards({ tokens: args.values.tokens, files: args.positionals, before: args.values.before });
+    result = checkArtboards({ tokens: args.values.tokens, files: args.positionals, before: args.values.before, root: args.values.root });
   } catch (error) {
     const message = `the artboard check did not run: ${error.message}`;
     result = {

@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 8 are done. Next: unit 9.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 8, 9a and 9b are done. Next: unit 9c.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -94,7 +94,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 7b | The fonts: `tokens.css` loads the files of `design/fonts/` that `type.fonts` names | Fixtures, a missing or unsafe file among them, and a font seen in the browser from the disk, also inside a frame of the page | Done |
 | 7c | `sync` updates `design/` and `design.md` from the code, and publishes nothing | A trial on a copy of puntoverde: a second run changes nothing; a value changed in the code reaches the three places and no reason is touched | Done |
 | 8 | `mock`: components with their states, from the code or new | A trial with a button, a field and a dialog, in an app and in an empty project | Done |
-| 9a | `check-artboard.js` compares a drawing with its earlier version by its path in the folder, not by its base name | Fixtures: two `empty.html` in different folders, a sheet with an old bad value, a new file, a sheet missing from the earlier version | Pending |
+| 9a | `check-artboard.js` compares a drawing with its earlier version by its path in the folder, not by its base name | Fixtures: two `empty.html` in different folders, a sheet with an old bad value, a new file, a sheet missing from the earlier version | Done |
 | 9b | `check-rendered.js` renders a drawing in one of its themes | Fixtures: a contrast that fails only in the dark theme, by `data-theme` and by the system's scheme | Done |
 | 9c | `mock`: a screen drawn in `design/screens/`, as a draft | A trial in an app and in an empty project; a second run goes on with the draft | Pending |
 | 9d | `mock`: the approval of a screen, with its PNG, and what is said when a shared sheet changes it later | A trial in which a second session goes on with the draft and saves the approval | Pending |
