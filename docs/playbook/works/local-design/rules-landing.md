@@ -1,6 +1,6 @@
 # Rules for landing pages
 
-Status: Proposed on 2026-12-29, for the owner to accept before unit 13 is built.
+Status: Decided (local-design-15).
 
 A landing page is a public page that a stranger reads once, to decide whether to do one thing. The 40 rules of [playstyle](../playstyle/rules.md) were written for apps. This page says which of them hold for a landing, what changes, and the 16 rules to add.
 
@@ -23,7 +23,7 @@ The thresholds marked "measured" were compared with four published landings of t
 
 All of them hold. Two need a note:
 
-- `reflex/line-length` asks for 45 to 75 characters a line. At phone width the minimum cannot be met: at 390 px the four landings gave 85 findings, all of them lines of 28 to 44 characters and none too long. Proposed for every Read screen, landings included: at phone width only the maximum counts.
+- `reflex/line-length` asks for 45 to 75 characters a line. At phone width the minimum cannot be met: at 390 px the four landings gave 85 findings, all of them lines of 28 to 44 characters and none too long. On every Read screen, landings included, only the maximum counts at phone width.
 - `reflex/screen-states` applies only to the parts that load data or send a form.
 
 What the present rules already cover is not repeated below: content hidden until the scroll reveals it (`floor/visible-at-rest`, found today in huellitasid.app and coopera.ar), labels above headings, tracked capitals, glows, gradient text, emoji as icons, buzzwords, and success messages with no request behind them.
