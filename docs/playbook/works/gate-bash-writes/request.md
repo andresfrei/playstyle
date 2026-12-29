@@ -1,6 +1,13 @@
 # Request: the gate does not see files written through Bash
 
-Received on 2026-12-29 from the session "Novedades de Claude Code" (project playbook), which gets one result when this is done. It is not a spec: nothing here is Decided, and what it measured was not checked again in this repository. The owner decided only to pass it on; how, when, and the second suggestion are Open.
+Received on 2026-12-29 from the session "Novedades de Claude Code" (project playbook), which gets one result when this is done. It is not a spec. The first answer is Decided (local-design-8) and in place; whether the gate changes waits for a new count; the second suggestion is Open.
+
+## Where it stands (2026-12-29)
+
+- Cause: the owner's sessions run in `bypassPermissions`, and in that mode Claude Code's own instructions tell the model it can write files through Bash ("make small, mechanical file changes with sed, heredocs"). No documented setting turns that off (hooks, settings and permission-modes pages, 2026-12-29).
+- Count over the transcripts of coopera, huellitas-id, puntoverde, playstyle and viba, writes of `.tsx`, `.jsx` and `.css`, Bash by a pattern over the commands and so approximate: main session in `acceptEdits`, 22 with Edit or Write and 0 through Bash; in `auto`, 0 and 165; in `bypassPermissions`, 28 and 355; subagents, 346 and 2988.
+- Answer: the line of `~/.claude/CLAUDE.md` that asks for Edit and Write (local-design-8). Trial with `playbook:builder`, headless, on a throwaway repository with two files to create and two to change: without the line, both runs wrote files through Bash; with it, three runs made their 12 writes with Edit or Write and none through Bash.
+- Next: count again, only from 2026-12-30 on, before the pilot (unit 16 of local-design). If files still escape, ask the owner about the gate: a comparison of the git state before and after each Bash command, feeding the same list and the same copies, was the option proposed; `git status` took 0 to 70 ms in four of the owner's repositories. If none does, answer the session and close the request.
 
 ## What is wrong
 
