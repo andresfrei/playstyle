@@ -38,4 +38,10 @@
 - An entry of `type.fonts` names its file as `fonts/<file>`, relative to the folder of `tokens.json`; any other path is skipped, and `tokens.css` has to sit in that folder (unit 7c).
 - `tokensToCss` and `describeTokens` read no disk: who writes or compares `tokens.css` passes `{ fontProblem: openFolder(folder).fileProblem }`, or a missing file is declared and the page reports a mismatch.
 - `render-file.js` reports `font not loaded` only for a font the page uses: a corrupt file that nothing uses passes.
+- `readTokens` leaves out a theme's value it cannot read (a named colour, `color-mix()`): a themed value with no key for a theme means "not known there", never "the same as light". `to-css.js` draws it with the first theme's all the same.
+- `planSync` keeps from the old `tokens.json` a theme's value or a style's property that the reader did not give, so a value the code changed to something unreadable stays old there with no notice: `sync` reads `skipped` for it (unit 7c).
+- `readTokens` never gives a letter spacing, and gives the type group its `family` only when the code has exactly one: `design-values.js` lists those cells as `unread` with `value: null`.
+- A token's name is normalised in the JSON (`spacing.md` is `spacing-md`) and `design.md` keeps the code's own, and a type style has the short name (`base` for `--text-base`): compare names through `normalizeName` and `familyOf` of `tokens/merge.js`.
+- `design-values.js` knows the headers of `sections.md` (Light, Dark, Value, Colour, Family, Size, Line height, Weight, Letter spacing): a column with another header, such as `Tracking`, is not looked at. It says nothing of the Contrast column.
+- The review of 7a found a wrong write that a test had fixed in place as the right behaviour, and seven silent misses. What closed them was a test that changes every value cell and asks for it in some list: do the same for a script that reports what it did not do.
 - Playstyle's own rendered rules run on the generated page in a test: they found two faults that the builder and the screenshots had missed. Do the same with what `mock` draws (units 8 and 9).

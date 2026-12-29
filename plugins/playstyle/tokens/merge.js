@@ -46,11 +46,11 @@ const normalizeColor = (value) => {
 
 const themeName = (id) => (id === 'light' ? 'Light' : id === 'dark' ? 'Dark' : id[0].toUpperCase() + id.slice(1));
 
-const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+export const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
 // Family of a token that is not a colour, from its name. Order matters: `font-weight`
 // must be tried before `font`.
-function familyOf(lc) {
+export function familyOf(lc) {
   if (/(^|-)shadow/.test(lc)) return { family: 'shadow' };
   if (/(^|-)(radius|radii|rounded)/.test(lc)) return { family: 'radius' };
   if (/(^|-)(space|spacing|gap|pad)/.test(lc)) return { family: 'spacing' };
