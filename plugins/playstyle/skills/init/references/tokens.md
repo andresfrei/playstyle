@@ -50,7 +50,7 @@
 - The name is the Token cell exactly as it is written, since `sync` later matches a value by its name. The `usage` is the Role or Use cell, never one made up.
 - Write only what `design.md` decides. What is `Open` or `-` is left out, and never filled with a likely value. A colour with no dark value is drawn with its light one, so name it in the report.
 - **A line height is a length with its unit (`"24px"`) or a ratio (`1.5`).** The number `24` means 24 times the size of the text, and no script reports it.
-- Leave `fonts` as you find it, empty in a new file: `sync` fills it with the files of `design/fonts/`. A family that is not installed on the machine is drawn with the next one of its list, so name it in the report. End each list with a generic family.
+- Leave `fonts` as you find it, empty in a new file: `sync`, or `mock` when it draws a logo, fills it with the files of `design/fonts/`. A family that is not installed on the machine is drawn with the next one of its list, so name it in the report. End each list with a generic family.
 - Name in the report the values of Shape that have no place here, such as a border width: the drawings do not get them from `tokens.css`.
 - Sizes, spacing and radius carry their unit. Colours are hex, `rgb()`, `hsl()` or `oklch()`, not a name such as `white`.
 - `"source": "design"` says that `design.md` decides these values. `"code"` says that the app does.

@@ -1,6 +1,6 @@
 ---
 name: mock
-description: Draw the design of a product before or beside its code, with its own tokens, as plain HTML and CSS in the repository, in docs/playbook/design/ - screens with their states, and components (button, field, dialog, a design system's components with variants and states). Use this whenever the user wants to mock, mock up, sketch, draw, prototype or design a new screen, page, view, form, dashboard or flow, or to draw or document components, even if they do not say "mock", or to see how something could look before building it. Use it too when the owner approves a mock or asks to save it ("I approve the mock", "save this mock"), in the same or a later session. It draws the states that apply and first asks about what contradicts a decision or has no data behind it. A screen stays a draft that a later session, also from another account, goes on with. It changes no app code; the owner's choices go in the work's decisions.md.
+description: Draw the design of a product before or beside its code, with its own tokens, as plain HTML and CSS in the repository, in docs/playbook/design/ - screens with their states, components (button, field, dialog, a design system's components with variants and states), and the identity of a product, its logo and its icons, as SVG. Use this whenever the user wants to mock, mock up, sketch, draw, prototype or design a new screen, page, view, form, dashboard or flow, or to draw or document components, even if they do not say "mock", or to see how something could look before building it. Use it too when the owner approves a mock or asks to save it ("I approve the mock", "save this mock"), in the same or a later session. It draws the states that apply and first asks about what contradicts a decision or has no data behind it. A screen stays a draft that a later session, also from another account, goes on with. It changes no app code; the owner's choices go in the work's decisions.md.
 ---
 
 # mock
@@ -14,6 +14,7 @@ Run from the repository root. `<scratch>` is a new folder outside the repository
 ## What to draw
 
 - **Components** (a button, a field, a dialog, or all of the design system's): read `${CLAUDE_PLUGIN_ROOT}/skills/mock/references/components.md` and follow it instead of the steps below. Where it says `<plugin>`, that is `${CLAUDE_PLUGIN_ROOT}`, and it uses steps 1, 8 and 9 where it names them.
+- **The identity** (a logo, or a version of it, and icons): read `${CLAUDE_PLUGIN_ROOT}/skills/mock/references/identity.md` and follow it instead of the steps below. Where it says `<plugin>`, that is `${CLAUDE_PLUGIN_ROOT}`, and it uses steps 1 and 9 where it names them.
 - **A screen:** the steps below. `${CLAUDE_PLUGIN_ROOT}/skills/mock/references/screen-example.md` is one state drawn whole, with its `screen.css` and `README.md`: read it before step 8.
 
 ## Steps
@@ -90,6 +91,7 @@ Run from the repository root. `<scratch>` is a new folder outside the repository
    **The files.** One per state, such as `default.html`, `empty.html` and `delete-dialog.html`, and one `screen.css`.
    - Each HTML has `<html lang>` in the product's language, a `<title>` that names the state, `<meta name="viewport">`, `<meta name="playstyle:size" content="WxH">`, and links `../../tokens.css`, `../../components.css` and then `screen.css`.
    - `screen.css` holds the layout the states share, so a change reaches all of them. Its classes start with the screen's name, so they never touch a component's.
+   - Inline controls side by side get an explicit gap: the white space between them shows as about 4 px, which `compare` then reads as approved.
    - What an HTML may hold is what step 4 of `references/components.md` says (no script, nothing remote, inline icons, `var()` only, a kind with no tokens, `data-theme`). An image is a file of `design/assets/`; where there is none, a plain box with its text. A map or a chart is a plain inline SVG.
    - Each file repeats the markup that the states share, also the screen behind an overlay: a change of copy goes in all of them.
    - Real elements, headings in order, and real copy in the product's language, no lorem ipsum. No note inside the drawing: it is the screen, and notes go in the README.

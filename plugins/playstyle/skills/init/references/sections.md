@@ -44,7 +44,7 @@ Real choices: the main device or situation when the code serves several and no s
 Parts: versions (full, mark alone, one colour, on dark); clear space; minimum size; wrong uses; files (paths).
 
 Read: logo files in the app and in brand folders, favicon, app icon and splash, headers that show it.
-Real choices: clear space, minimum size and wrong uses when a logo exists and nothing states them. A logo that does not exist is `Open:`; this skill does not draw one.
+Real choices: clear space, minimum size and wrong uses when a logo exists and nothing states them. A logo that does not exist is `Open:`; this skill does not draw one, `mock` proposes it.
 
 ### `## Icons`
 

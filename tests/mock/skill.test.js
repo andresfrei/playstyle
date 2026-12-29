@@ -11,9 +11,11 @@ const plugin = resolve(dirname(fileURLToPath(import.meta.url)), '../../plugins/p
 const read = (path) => readFileSync(join(plugin, path), 'utf8');
 const skill = read('skills/mock/SKILL.md');
 const approve = read('skills/mock/references/approve.md');
+const identity = read('skills/mock/references/identity.md');
 const all = [
   skill,
   approve,
+  identity,
   read('skills/mock/references/components.md'),
   read('skills/mock/references/screen-example.md'),
 ];
@@ -43,6 +45,19 @@ test('every script the skill runs exists, and takes the flags it is given', () =
     assert.ok(existsSync(join(scripts, name)), name);
     for (const flag of flagsIn(line)) assert.ok(usageOf(name).includes(flag), `${name} does not take ${flag}`);
   }
+});
+
+test('every reference file the skill sends to exists', () => {
+  const named = [...skill.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/(skills\/[\w./-]+\.md)/g)].map((found) => found[1]);
+  assert.ok(named.includes('skills/mock/references/identity.md'));
+  for (const path of named) assert.ok(existsSync(join(plugin, path)), path);
+});
+
+test('the example logo is a file that stands alone', () => {
+  const svg = /^```svg\n([\s\S]*?)^```$/m.exec(identity)[1];
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="[\d. -]+"/);
+  assert.match(svg, /<title>[^<]+<\/title>/);
+  assert.doesNotMatch(svg, /var\(|<script|\son[a-z]+=|href=|url\(|<use|<image/i);
 });
 
 test('the headings of approve.md that other files point to exist', () => {
