@@ -1,8 +1,9 @@
-// Merges the tokens read from the code with the `project/tokens.json` already published
-// in the Design System artifact. The code decides every value; the page decides every
-// `usage` note it has written; a token the code no longer defines is kept and listed in
-// `removed`, because dropping it is the owner's call. Pure: no files, no clock beyond the
-// default for `synced`.
+// Merges the tokens read from the code with the `tokens.json` there already is (the one of
+// `design/`, or of a Design System artifact). The code decides every value; the file decides
+// every `usage` note it holds; a token the code no longer defines is kept and listed in
+// `removed` (or in `kept`, once the owner said so), because dropping it is the owner's call.
+// Pure: no files, no clock beyond the default for `synced`.
+import { familyOf, kebab, normalizeName } from '../tokens/merge.js';
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -146,19 +147,159 @@ const READER_FAMILIES = new Set(['color', 'spacing', 'radius', 'shadow']);
 
 const LEAD = ['version', 'name', 'color', 'type', 'spacing', 'radius', 'shadow'];
 
-export function planSync(codeInput, currentInput, { synced } = {}) {
+const STYLE_PROPS = ['fontSize', 'lineHeight', 'fontWeight', 'letterSpacing'];
+
+// Every token by the name the lists use (`space-1`, `type:Text/base`, `type:family/sans`).
+function listed(tokens) {
+  const out = new Map();
+  for (const kind of READER_FAMILIES) {
+    if (!isFamily(tokens?.[kind])) continue;
+    for (const t of tokens[kind].tokens) out.set(t.name, { kind, name: t.name, token: t });
+  }
+  for (const [key, stack] of Object.entries(tokens?.type?.families ?? {})) {
+    out.set(`type:family/${key}`, { kind: 'family', name: key, token: stack });
+  }
+  for (const g of tokens?.type?.groups ?? []) {
+    for (const s of g.styles ?? []) out.set(`type:${g.name}/${s.name}`, { kind: 'style', name: s.name, token: s });
+  }
+  return out;
+}
+
+// The words the React Native reader leaves out of a name: `colors.primary` is `primary`.
+function rnName(path) {
+  const words = path
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .split(/[\s_\-./]+/)
+    .filter(Boolean)
+    .map((w) => w.toLowerCase());
+  const colors = ['color', 'colors', 'colour', 'colours', 'palette'];
+  const isColor = words.some((w) => colors.includes(w));
+  return words.filter((w) => !['theme', 'themes', 'brand', 'tokens', 'token'].includes(w) && !(isColor && colors.includes(w))).join('-');
+}
+
+// The listed names of the current tokens that a skipped value of the reader is about.
+function namedBy(entry, current) {
+  const names = [normalizeName(entry.name)];
+  if (!/\.css(:\d+)?$/.test(entry.location ?? '')) names.push(normalizeName(rnName(String(entry.name))));
+  const wanted = names.filter(Boolean).map((n) => n.toLowerCase());
+  const all = [...current];
+  const direct = all.filter(([, t]) => READER_FAMILIES.has(t.kind) && wanted.includes(normalizeName(t.name)?.toLowerCase()));
+  if (direct.length) return direct.map(([key]) => key);
+  for (const name of names.filter(Boolean)) {
+    const spec = familyOf(kebab(name));
+    if (spec?.family !== 'type') continue;
+    const found =
+      spec.prop === 'family'
+        ? all.filter(([, t]) => t.kind === 'family' && kebab(t.name) === (spec.key || 'font'))
+        : all.filter(([, t]) => t.kind === 'style' && kebab(t.name) === (spec.key || 'base'));
+    if (found.length) return found.map(([key]) => key);
+  }
+  return [];
+}
+
+// Whether the code read less of a token than the file holds: none of it, a theme or a property.
+function lacks(codeTokens, key, was, firstTheme) {
+  const now = codeTokens.get(key);
+  if (!now) return true;
+  if (was.kind === 'style') return STYLE_PROPS.some((p) => p in was.token && !(p in now.token));
+  if (was.kind !== 'color' || !isObject(was.token.value)) return false;
+  const themes = isObject(now.token.value) ? Object.keys(now.token.value) : [firstTheme];
+  return Object.keys(was.token.value).some((theme) => !themes.includes(theme));
+}
+
+// The skipped values that leave an old value in the file.
+function unreadableOf(skipped, code, current) {
+  const codeTokens = listed(code);
+  const currentTokens = listed(current);
+  const firstTheme = code.color?.themes?.[0]?.id;
+  const out = [];
+  for (const entry of skipped) {
+    // A duplicate has a value that was read, and so has the earlier of two declarations.
+    if (/^(duplicate |overridden by )/.test(entry.reason)) continue;
+    // These leave out a value beside the one that is read, so they matter only when it is not.
+    const aside = /component selector|only colours have themes/.test(entry.reason);
+    for (const key of namedBy(entry, currentTokens)) {
+      if (aside && !lacks(codeTokens, key, currentTokens.get(key), firstTheme)) continue;
+      out.push({ name: key, value: entry.value, reason: entry.reason, location: entry.location });
+    }
+  }
+  return out;
+}
+
+// A token of `removed` and one of `added` of the same family with the same value, when that
+// value is held by exactly one of each.
+function renamedOf(removed, added, current, code) {
+  const before = listed(current);
+  const after = listed(code);
+  const fold = (v) =>
+    typeof v === 'string' ? v.toLowerCase() : isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fold(x)])) : v;
+  const valueOf = ({ kind, token }) => {
+    if (kind === 'family') return token;
+    if (kind === 'style') return Object.fromEntries(STYLE_PROPS.filter((p) => p in token).map((p) => [p, token[p]]));
+    return token.value;
+  };
+  const same = (a, b) => a.kind === b.kind && sameJson(fold(valueOf(a)), fold(valueOf(b)));
+  const gone = removed.filter((n) => before.has(n));
+  const come = added.filter((n) => after.has(n));
+  const out = [];
+  for (const from of gone) {
+    const was = before.get(from);
+    const matches = come.filter((n) => same(was, after.get(n)));
+    if (matches.length !== 1 || gone.filter((n) => same(before.get(n), was)).length !== 1) continue;
+    out.push({ from, to: matches[0], value: clone(valueOf(was)) });
+  }
+  return out;
+}
+
+// Takes the named tokens out, and a type group they leave empty that the code does not have.
+function drop(tokens, names, code) {
+  for (const kind of READER_FAMILIES) {
+    if (isFamily(tokens[kind])) tokens[kind] = { ...tokens[kind], tokens: tokens[kind].tokens.filter((t) => !names.has(t.name)) };
+  }
+  if (!tokens.type) return;
+  const families = Object.fromEntries(Object.entries(tokens.type.families ?? {}).filter(([k]) => !names.has(`type:family/${k}`)));
+  const inCode = new Set((code.type?.groups ?? []).map((g) => g.name));
+  const groups = [];
+  for (const g of tokens.type.groups ?? []) {
+    const styles = (g.styles ?? []).filter((s) => !names.has(`type:${g.name}/${s.name}`));
+    if (names.has(`type:${g.name}`) || (styles.length === 0 && (g.styles ?? []).length > 0 && !inCode.has(g.name))) continue;
+    groups.push({ ...g, styles });
+  }
+  tokens.type = { ...tokens.type, families, groups };
+}
+
+// Whether the code gave no value at all.
+export function emptyRead(codeInput) {
+  const code = codeOf(codeInput);
+  return listed(code).size === 0;
+}
+
+function codeOf(codeInput) {
   const code = isObject(codeInput) && isObject(codeInput.tokens) && !('version' in codeInput) ? codeInput.tokens : codeInput;
   if (!isObject(code)) throw new Error('--code is not a tokens object');
+  return code;
+}
+
+export function planSync(codeInput, currentInput, { synced, remove = [], keep = [], keepAll = false } = {}) {
+  const code = codeOf(codeInput);
+  const skipped = Array.isArray(codeInput.skipped) ? codeInput.skipped : [];
   const day = synced ?? new Date().toISOString().slice(0, 10);
+  const conflicts = skipped.filter((e) => /^duplicate /.test(e.reason) && !e.reason.includes('(same value)'));
+  const previousSource = currentInput?.meta?.source ?? null;
 
   if (!currentInput) {
+    const [unknown] = [...remove, ...keep];
+    if (unknown !== undefined) throw new Error(`\`${unknown}\` is not a token the code dropped`);
     const tokens = clone(code);
     tokens.meta = { ...(tokens.meta ?? {}), synced: day };
     const added = [];
     for (const v of Object.values(tokens)) if (isFamily(v)) for (const t of v.tokens) added.push(t.name);
     for (const k of Object.keys(tokens.type?.families ?? {})) added.push(`type:family/${k}`);
     for (const g of tokens.type?.groups ?? []) for (const s of g.styles ?? []) added.push(`type:${g.name}/${s.name}`);
-    return { tokens: order(tokens), changed: true, added, updated: [], removed: [] };
+    return {
+      tokens: order(tokens), changed: true, added, updated: [], removed: [],
+      kept: [], unreadable: [], conflicts, renamed: [], previousSource,
+    };
   }
 
   const current = currentInput;
@@ -183,6 +324,30 @@ export function planSync(codeInput, currentInput, { synced } = {}) {
   else if (current.version !== undefined) merged.version = current.version;
 
   const meta = { ...clone(current.meta ?? {}), ...clone(code.meta ?? {}) };
+
+  const unreadable = unreadableOf(skipped, code, current);
+  const unread = new Set(unreadable.map((e) => e.name));
+  const before = Array.isArray(current.meta?.kept) ? current.meta.kept : [];
+  const dropped = report.removed.filter((n) => !unread.has(n));
+  const kept = dropped.filter((n) => before.includes(n));
+  report.removed = dropped.filter((n) => !before.includes(n));
+  for (const name of [...remove, ...keep]) {
+    if (!dropped.includes(name)) throw new Error(`\`${name}\` is not a token the code dropped (see removed and kept)`);
+    if (remove.includes(name) && keep.includes(name)) throw new Error(`\`${name}\` is both kept and removed`);
+  }
+  const renamed = renamedOf(report.removed, report.added, current, code);
+  const inCode = listed(code);
+  const record = [...new Set([...before, ...keep, ...(keepAll ? report.removed : [])])].filter(
+    (n) => !inCode.has(n) && !remove.includes(n),
+  );
+  if (record.length) meta.kept = record;
+  else delete meta.kept;
+  if (remove.length) {
+    drop(merged, new Set(remove), code);
+    report.removed = report.removed.filter((n) => !remove.includes(n));
+  }
+  const extra = { kept: kept.filter((n) => !remove.includes(n)), unreadable, conflicts, renamed, previousSource };
+
   const strip = (t) => {
     const copy = clone(t);
     if (copy.meta) delete copy.meta.synced;
@@ -190,9 +355,9 @@ export function planSync(codeInput, currentInput, { synced } = {}) {
   };
   const candidate = order({ ...merged, meta: { ...meta, synced: day } });
   if (sameJson(strip(candidate), strip(current))) {
-    return { tokens: clone(current), changed: false, added: report.added, updated: report.updated, removed: report.removed };
+    return { tokens: clone(current), changed: false, ...report, ...extra };
   }
-  return { tokens: candidate, changed: true, ...report };
+  return { tokens: candidate, changed: true, ...report, ...extra };
 }
 
 // Top-level keys in a fixed order: the known ones, then the rest in their own order, then meta.

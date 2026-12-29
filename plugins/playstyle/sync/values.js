@@ -256,7 +256,13 @@ function readTable(model, lines, table, report, documented) {
       named.push(...matching(model, name, ['color', 'type', 'spacing', 'radius', 'shadow']).entries);
       if (named.length === 0) familyKey = familyKeyOf(model, name);
       if (named.length === 0 && familyKey === undefined) {
-        report.unknown.push(at);
+        const filled = columns.flatMap((column, i) => {
+          const { text } = readCell(body, cells[i]);
+          return column && !isEmpty(text) ? [{ ...at, column: column.header, design: text, code: null }] : [];
+        });
+        // Decided and with nothing in the code yet: it is pending, not a name that is wrong.
+        if (PENDING.test(body) && filled.length) report.pending.push(...filled);
+        else report.unknown.push(at);
         continue;
       }
     }
