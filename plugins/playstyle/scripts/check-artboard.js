@@ -11,7 +11,8 @@
 //
 // A file named *.dc.html is an artboard. Any other .html or .htm file is a plain page. A sheet
 // given is checked itself, and its variables resolve in the files that link or import it. A sheet
-// that pages bring in also sees the variables of the other sheets those pages bring in.
+// that pages bring in is judged once for each of them, with that page's own declarations and its
+// sheets, and what is raised at one place is listed once.
 //
 // An artboard reads only the sheets given with it. Read: style and style-* attributes, <style>,
 // the literal values of the data-dc-script, the colours offered by data-props and the paint
@@ -20,7 +21,8 @@
 // A plain page reads from the disk the local sheets it links or imports, without their being
 // given, and each is checked once, as a file of its own. Read: style attributes, <style>, those
 // sheets and the paint attributes of SVG. Not read, and said in notChecked: a sheet that is
-// missing, cannot be read, is remote (Google Fonts too) or is not .css; scripts; <iframe>,
+// missing, cannot be read, is remote (Google Fonts too) or is not .css; scripts, on* attributes
+// included; <iframe>,
 // <object> and <embed>; and a page with <base href> has none of its sheets read.
 //
 // Output (stdout): { findings: [{ file, line, column, kind, property, value, nearest, message }],
@@ -29,6 +31,9 @@
 // errors } }. summary.files counts every file checked, the sheets found included. kind is color, font-size, font-family, spacing, radius or shadow. nearest is
 // the closest token, { name, value }, or null. notChecked is what could not be read or compared:
 // it is not clean, look at it. notes names the kinds the system has no tokens for.
+//
+// For a plain page, a file with no published version, or whose name two files have, takes no part
+// in the published reading: what may have been there cannot be known, so it is listed as added.
 //
 // With --before, findings and notChecked hold only what was added: the same kind, property and
 // value, on any line, was there before, and more of it than before is added. existing is what was

@@ -56,7 +56,7 @@ for (const [page, where] of [
 test('SVG paint is notChecked, never a finding, in a page too', (t) => {
   const { result } = written(t, { 'a.html': '<svg><path fill="#abcabc"/></svg>' }, ['a.html']);
   assert.deepEqual(found(result), []);
-  says(result, /fill #abcabc: SVG paint outside the tokens/);
+  assert.deepEqual(unread(result), ['a.html fill #abcabc: SVG paint outside the tokens: an icon should use a token, an illustration need not']);
 });
 
 test('the runtime means nothing in a page: .htm too, holes, style-*, data-props and its elements', (t) => {
@@ -142,7 +142,7 @@ test('scripts and embedded pages are said; JSON data blocks are not', (t) => {
   const body = `<script>let a = 1;</script><script src="x.js"></script><script type="application/json">{}</script><script></script>
 <iframe src="b.html"></iframe><object data="c.svg"></object><embed src="d.pdf">`;
   const { result } = written(t, { 'a.html': body }, ['a.html']);
-  assert.deepEqual(result.notChecked.map((n) => `${n.property} ${n.value}`), ['<script> ', '<script> x.js', '<iframe> b.html', '<object> c.svg', '<embed> d.pdf']);
+  assert.deepEqual(result.notChecked.map((n) => `${n.property} ${n.value.replace(/ \[\w+\]$/, '')}`), ['<script> let a = 1;', '<script> x.js', '<iframe> b.html', '<object> c.svg', '<embed> d.pdf']);
 });
 
 test('<base href> is said, and no sheet of the page is read', (t) => {
@@ -229,8 +229,8 @@ test('a variable off the scale in tokens.css is caught where components.css uses
   assert.deepEqual(unread(result), []);
 });
 
-test('two pages with their own definitions: both are readings; a page <style> does not count', (t) => {
-  const page = (theme) => `<link rel="stylesheet" href="${theme}.css"><link rel="stylesheet" href="c.css"><style>:root { --own: 12px }</style>`;
+test('two pages with their own definitions: both are readings, and a page <style> counts', (t) => {
+  const page = (theme) => `<link rel="stylesheet" href="${theme}.css"><link rel="stylesheet" href="c.css"><style>:root { --own: 17px }</style>`;
   const files = {
     'x.css': ':root { --g: 13px }',
     'y.css': ':root { --g: 15px }',
@@ -239,9 +239,8 @@ test('two pages with their own definitions: both are readings; a page <style> do
     'y.html': page('y'),
   };
   const { result } = written(t, files, ['x.html', 'y.html']);
-  assert.deepEqual(found(result), ['c.css 13px', 'c.css 15px']);
-  assert.equal(result.notChecked.length, 1);
-  says(result, /c\.css margin .*var\(--own\) is not defined in the sheet, nor in those its pages bring in/);
+  assert.deepEqual(found(result), ['c.css 13px', 'c.css 15px', 'c.css 17px']);
+  assert.deepEqual(unread(result), []);
 });
 
 test('a sheet given with no page resolves only its own variables', (t) => {
@@ -266,4 +265,123 @@ test('--before: a published sheet is read beside the published ones', (t) => {
   assert.deepEqual(kept.existing.map((e) => e.value), ['17px']);
   writeFileSync(join(dir, 'before/tokens.css'), generated);
   assert.deepEqual(found(run()), ['components.css 17px']);
+});
+
+const button = { 'tokens.css': ':root { --space-3: 12px }', 'components.css': '.button { padding: var(--space-3) }' };
+const links = '<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css">';
+
+for (const [how, override] of [
+  ['<style>', '<style>:root { --space-3: 14px }</style>'],
+  ['a style attribute', '<button class="button" style="--space-3: 14px">x</button>'],
+]) {
+  test(`a page overrides in ${how} a variable a linked sheet uses`, (t) => {
+    const { result } = written(t, { ...button, 'a.html': links + override }, ['a.html']);
+    assert.deepEqual(found(result), ['components.css 14px']);
+  });
+}
+
+test('a sheet is judged for each page: what one defines does not stand in for another', (t) => {
+  const c = '<link rel="stylesheet" href="c.css">';
+  const files = {
+    'x.css': ':root { --g: 12px; --h: 4px }',
+    'c.css': '.a { gap: var(--g, 14px) }\n.b { margin: var(--h) }',
+    'a.html': `<link rel="stylesheet" href="x.css">${c}`,
+    'b.html': c,
+  };
+  const { result } = written(t, files, ['a.html', 'b.html']);
+  assert.deepEqual(found(result), ['c.css 14px']);
+  assert.equal(result.notChecked.length, 1);
+  says(result, /c\.css margin .*var\(--h\) is not defined/);
+});
+
+test('a sheet of many pages is listed and counted once', (t) => {
+  const files = { 'c.css': '.a { gap: 14px; margin: var(--nope) }' };
+  for (let i = 0; i < 3; i += 1) files[`${i}.html`] = `<link rel="stylesheet" href="c.css"><p style="--own-${i}: 1px">x</p>`;
+  const { result } = written(t, files, ['0.html', '1.html', '2.html']);
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.notChecked.length, 1);
+  assert.equal(result.summary.checked.spacing, 1);
+});
+
+// `now` and `before` of one project; `given` are the files of now/.
+function changed(t, now, before, given) {
+  const files = {};
+  for (const [name, body] of Object.entries(now)) files[`now/${name}`] = body;
+  for (const [name, body] of Object.entries(before)) files[`before/${name}`] = body;
+  const dir = project(t, files);
+  return checkArtboards({ tokens, files: given.map((f) => join(dir, 'now', f)), before: join(dir, 'before') });
+}
+const noVersion = (result, name) => result.notes.filter((n) => n.includes(name) && /published version/.test(n));
+
+test('--before: a new page and its new sheet take no part in the published reading', (t) => {
+  const c = '<link rel="stylesheet" href="c.css">';
+  const published = { 'a.html': c, 'c.css': '.a { gap: var(--g) }' };
+  const now = { ...published, 'x.css': ':root { --g: 13px }', 'b.html': `<link rel="stylesheet" href="x.css">${c}` };
+  const result = changed(t, now, published, ['a.html', 'b.html']);
+  assert.deepEqual(found(result), ['c.css 13px']);
+  assert.equal(noVersion(result, 'x.css').length, 1);
+});
+
+test('--before: a sheet with no published version is not stood in for by the current one', (t) => {
+  const page = '<link rel="stylesheet" href="theme.css"><p style="gap: var(--gap); margin: var(--m, 14px)">x</p>';
+  const theme = ':root { --gap: 14px; --m: 14px }';
+  const result = changed(t, { 'a/a.html': page, 'a/theme.css': theme }, { 'a.html': page }, ['a/a.html']);
+  assert.deepEqual(found(result), ['a.html 14px', 'a.html 14px']);
+  assert.deepEqual(result.existing, []);
+  assert.equal(noVersion(result, 'theme.css').length, 1);
+});
+
+test('--before: nor is one of a repeated name', (t) => {
+  const page = '<link rel="stylesheet" href="theme.css"><p style="gap: var(--gap)">x</p>';
+  const now = { 'a/a.html': page, 'a/theme.css': ':root { --gap: 14px }', 'b/b.html': page, 'b/theme.css': ':root { --gap: 12px }' };
+  const result = changed(t, now, { 'a.html': page, 'b.html': page, 'theme.css': ':root { --gap: 12px }' }, ['a/a.html', 'b/b.html']);
+  assert.deepEqual(found(result), ['a.html 14px']);
+  assert.equal(noVersion(result, 'theme.css').length, 2);
+});
+
+test('more combinations than can be compared are said', (t) => {
+  const values = [0, '4px', '12px', '16px', ...Array.from({ length: 13 }, (_, i) => `${i + 1}%`), '14px'];
+  const css = values.map((v, i) => `.v${i} { --g: ${v} }`).join('') + '.a { gap: var(--g) }';
+  const { result } = written(t, { 'a.html': `<style>${css}</style>` }, ['a.html']);
+  says(result, /gap var\(--g\): too many combinations of its variables to compare them all/);
+});
+
+test('at-rule names have no case', (t) => {
+  const files = { 'a.html': '<style>@IMPORT "x.css";</style>', 'x.css': '.a { gap: 14px }\n@Font-Face { font-family: Inter }\n@KEYFRAMES k { to { gap: 4px } }' };
+  const { result } = written(t, files, ['a.html']);
+  assert.deepEqual(found(result), ['x.css 14px']);
+  assert.deepEqual(unread(result), []);
+});
+
+test('on* attributes are scripts, and a script is told by its text', (t) => {
+  const long = `go(${'1,'.repeat(60)}`;
+  const { result } = written(t, { 'a.html': `<body onload="${long}1)"><p onclick="${long}2)" onfocus="">x</p><script>\n  let a = 1;\n</script></body>` }, ['a.html']);
+  assert.deepEqual(result.notChecked.map((n) => n.property), ['onload', 'onclick', '<script>']);
+  const [load, click, inline] = result.notChecked.map((n) => n.value);
+  assert.notEqual(load, click);
+  assert.ok(load.length < 100 && load.startsWith('go(1,1,'), load);
+  assert.match(inline, /^let a = 1; /);
+});
+
+test('--before: a changed script is an added one', (t) => {
+  const page = (a, b) => `<p onclick="${a}">x</p><script>${b}</script>`;
+  const result = changed(t, { 'a.html': page('one()', 'two(2)') }, { 'a.html': page('one()', 'two(1)') }, ['a.html']);
+  assert.deepEqual(result.notChecked.map((n) => n.property), ['<script>']);
+  assert.equal(result.summary.existing.notChecked, 1);
+});
+
+test('--before: a published sheet that does not parse does not leave its fallbacks as old', (t) => {
+  const page = '<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="c.css">';
+  const c = '.a { gap: var(--g, 14px) }';
+  const now = { 'a.html': page, 'theme.css': ':root { --g: 14px }', 'c.css': c };
+  const result = changed(t, now, { 'a.html': page, 'theme.css': ':root { --g: 12px', 'c.css': c }, ['a.html']);
+  assert.deepEqual(found(result), ['c.css 14px']);
+  assert.equal(noVersion(result, 'theme.css').length, 1);
+});
+
+test('--before: what has too many combinations is listed again, since it was not all compared', (t) => {
+  const css = Array.from({ length: 17 }, (_, i) => `.v${i} { --g: ${i + 1}% }`).join('') + '.a { gap: var(--g) }';
+  const page = { 'a.html': `<style>${css}</style>` };
+  const result = changed(t, page, page, ['a.html']);
+  says(result, /too many combinations/);
 });
