@@ -41,7 +41,7 @@ function colors(items) {
   );
 }
 
-function type({ families, groups }) {
+function type({ families, uncovered, groups }) {
   const listed = rows(
     families.map(
       (f) => `<div><span class="ps-name">${esc(f.name)}</span>${value(f.text)}</div>` +
@@ -61,7 +61,9 @@ function type({ families, groups }) {
     return `<h3>${esc(group.name || 'Styles')}</h3>${rows(list)}`;
   });
   // The page cannot tell which font the browser took, so it says that it may be another one.
-  const installed = '<p class="ps-follows">A family that is not installed on this computer is shown in another font.</p>';
+  const installed = uncovered.length
+    ? `<p class="ps-follows">A family that is not installed on this computer is shown in another font. With no font file in this folder: ${esc(uncovered.join(', '))}.</p>`
+    : '';
   return (listed ? `${installed}<h3>Families</h3>${listed}` : '') + styles.join('\n');
 }
 

@@ -23,7 +23,7 @@ export function buildPage(path) {
   let values = null;
   try {
     const json = folder.text('tokens.json');
-    if (json !== null) values = readValues(JSON.parse(json.replace(/^\uFEFF/, '')));
+    if (json !== null) values = readValues(JSON.parse(json.replace(/^\uFEFF/, '')), { fontProblem: folder.fileProblem });
   } catch (error) {
     throw new Error(`tokens.json: ${error.message}`);
   }

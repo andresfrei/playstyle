@@ -80,7 +80,15 @@ export function openFolder(folder) {
 
   const isFolder = (rel) => look(rel)?.isDir === true;
 
-  return { root, list, text, textOrWarn, isFolder, warn, warnings };
+  // Why `rel` is not a file of the folder that the CSS can declare, or null when it is.
+  function fileProblem(rel) {
+    const found = look(rel);
+    if (!found) return 'the file is not there';
+    if (found.error) return found.error;
+    return found.isFile ? null : 'the path is not a file';
+  }
+
+  return { root, list, text, textOrWarn, isFolder, fileProblem, warn, warnings };
 }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };

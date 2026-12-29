@@ -13,9 +13,19 @@ const PROPS = {
 const usageOf = (token) => (typeof token?.usage === 'string' ? token.usage.trim() : '');
 const listed = (value) => (Array.isArray(value) ? value : []);
 
-// Throws when `tokens` is not a tokens.json.
-export function readValues(tokens) {
-  const { css, themes: ids, written, skipped } = describeTokens(tokens);
+// Family names that ask for no file.
+const GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|math|emoji|fangsong|-apple-system|blinkmacsystemfont)$/i;
+
+// The first family of a stack when it needs a font file, else null. A quoted name is never generic.
+function askedFamily(stack) {
+  const [, double, single, bare] = /^\s*(?:"([^"]*)"|'([^']*)'|([^,]*))/.exec(stack);
+  const name = (double ?? single ?? bare).trim();
+  return name && !(bare !== undefined && GENERIC.test(name)) ? name : null;
+}
+
+// Throws when `tokens` is not a tokens.json. `options` is what describeTokens takes.
+export function readValues(tokens, options) {
+  const { css, themes: ids, written, fonts, skipped } = describeTokens(tokens, options);
   const themes = ids.map((id) => {
     const named = listed(tokens.color?.themes).find((t) => t?.id === id)?.name;
     const label = typeof named === 'string' && named.trim() ? named : (id ?? 'Default');
@@ -43,6 +53,14 @@ export function readValues(tokens) {
     .filter((d) => d.prop === 'family')
     .map((d) => ({ name: d.source, variable: d.variable, text: d.byTheme.get(ids[0]) }));
   const familyOf = (name) => families.find((f) => f.name === name)?.variable ?? null;
+
+  // The families with no font file, each once.
+  const covered = new Set(fonts.map((family) => family.toLowerCase()));
+  const uncovered = new Map();
+  for (const { text } of families) {
+    const name = askedFamily(text);
+    if (name && !covered.has(name.toLowerCase())) uncovered.set(name.toLowerCase(), name);
+  }
 
   const styles = of('type').filter((d) => d.prop !== 'family');
   const groups = listed(tokens.type?.groups).map((group) => ({
@@ -90,7 +108,7 @@ export function readValues(tokens) {
     css,
     name: typeof tokens.name === 'string' && tokens.name.trim() ? tokens.name.trim() : null,
     color: { items: colors, skipped: missing('color') },
-    type: { families, groups: groups.filter((g) => g.styles.length > 0), skipped: missing('type') },
+    type: { families, uncovered: [...uncovered.values()], groups: groups.filter((g) => g.styles.length > 0), skipped: missing('type') },
     spacing: { items: lengths('spacing'), skipped: missing('spacing') },
     radius: { items: lengths('radius'), skipped: missing('radius') },
     shadow: { items: shadows, skipped: missing('shadow') },

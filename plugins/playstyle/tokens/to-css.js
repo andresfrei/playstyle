@@ -187,6 +187,88 @@ function readColors(tokens, themes, declared, skip) {
   return colors;
 }
 
+const FONT_FORMATS = { woff2: 'woff2', woff: 'woff', ttf: 'truetype', otf: 'opentype' };
+const FONT_STYLES = new Set(['normal', 'italic', 'oblique']);
+// What would end the quoted family name, or make another reader of the sheet lose its place.
+const BAD_FAMILY = /["\\<;{}\u0000-\u001f\u007f\u2028\u2029]|\/\*|\*\//;
+// What no path holds here: a way out of the folder, a scheme, or a sign with a meaning in a URL
+// or in url(). Every other character is percent-encoded.
+const BAD_PATH = /\.\.|[\\:"'()?#%\u0000-\u001f\u007f\u2028\u2029]/;
+
+// The url of a font file inside `fonts/`, or why it is refused.
+function fontUrl(file) {
+  if (typeof file !== 'string' || file === '') return { reason: 'the font has no file' };
+  if (BAD_PATH.test(file)) return { reason: 'the file holds `..`, a backslash, a colon, a quote, a parenthesis, `?`, `#`, `%` or a control character' };
+  const parts = file.split('/');
+  if (parts[0] !== 'fonts' || parts.length < 2 || parts.some((part) => part === '' || part === '.')) {
+    return { reason: 'the file is not a path inside fonts/' };
+  }
+  const extension = /\.([a-z0-9]+)$/i.exec(file)?.[1].toLowerCase();
+  if (!Object.hasOwn(FONT_FORMATS, extension ?? '')) return { reason: 'the file is not a .woff2, .woff, .ttf or .otf' };
+  try {
+    return { url: parts.map(encodeURIComponent).join('/'), format: FONT_FORMATS[extension] };
+  } catch {
+    return { reason: 'the file name cannot be written in a URL' };
+  }
+}
+
+// One weight, or the two ends of a range, each from 1 to 1000.
+function isWeight(weight) {
+  const inRange = (n) => n >= 1 && n <= 1000;
+  if (typeof weight === 'number') return inRange(weight);
+  return typeof weight === 'string' && /^\d+(\.\d+)?( \d+(\.\d+)?)?$/.test(weight) && weight.split(' ').map(Number).every(inRange);
+}
+
+// A list of `U+41`, `U+0000-00FF` or `U+4??`: the browser drops in silence a range it cannot read.
+function isUnicodeRange(text) {
+  if (typeof text !== 'string') return false;
+  return text.split(',').every((item) => {
+    const found = /^U\+(?:([0-9A-F]{1,6})(?:-([0-9A-F]{1,6}))?|([0-9A-F]{0,5}\?{1,6}))$/i.exec(item.trim());
+    if (!found) return false;
+    const [, start, end = start, wild] = found;
+    if (wild) return wild.length <= 6 && parseInt(wild.replace(/\?/g, 'F'), 16) <= 0x10ffff;
+    return parseInt(start, 16) <= parseInt(end, 16) && parseInt(end, 16) <= 0x10ffff;
+  });
+}
+
+// The `@font-face` of each entry of `type.fonts`, and the family of each one written.
+// `fontProblem(file)` says why the file, as the JSON names it, cannot be declared, or null.
+function fontFaces(tokens, skip, fontProblem) {
+  const faces = new Map(); // block -> family
+  for (const font of listOf(tokens.type?.fonts, 'type.fonts', skip)) {
+    const family = typeof font?.family === 'string' ? font.family.trim() : '';
+    const refuse = (reason) => skip(family || (font?.file ?? ''), font, reason);
+    if (family === '' || BAD_FAMILY.test(family)) {
+      refuse('the family is missing, or holds a quote, a backslash, `;`, `{`, `}`, `<`, a comment mark or a control character');
+      continue;
+    }
+    const { file, weight, style, unicodeRange } = font;
+    const { url, format, reason } = fontUrl(file);
+    const problem =
+      reason ??
+      (weight !== undefined && !isWeight(weight) ? 'the weight is not a number from 1 to 1000, nor a range as "100 900"' : null) ??
+      (style !== undefined && !FONT_STYLES.has(style) ? 'the style is not normal, italic or oblique' : null) ??
+      (unicodeRange !== undefined && !isUnicodeRange(unicodeRange) ? 'the unicodeRange is not a list such as "U+0000-00FF, U+0131"' : null) ??
+      fontProblem(file);
+    if (problem) {
+      refuse(problem);
+      continue;
+    }
+    const lines = [
+      `font-family: "${family}"`,
+      `src: url("${url}") format("${format}")`,
+      ...(weight === undefined ? [] : [`font-weight: ${weight}`]),
+      ...(style === undefined ? [] : [`font-style: ${style}`]),
+      ...(unicodeRange === undefined ? [] : [`unicode-range: ${unicodeRange.split(',').map((r) => r.trim()).join(', ')}`]),
+      'font-display: block',
+    ];
+    const block = rule(['@font-face'], lines);
+    if (faces.has(block)) refuse('the same font is listed twice; it is written once');
+    else faces.set(block, family);
+  }
+  return faces;
+}
+
 // Every declaration, in file order: { variable, themed, byTheme, section, source, prop }.
 // `source` is the object of the JSON it comes from (for a font family, its key).
 function declarations(tokens, themes, declared, skip, section) {
@@ -281,7 +363,7 @@ function blocks(all, themes) {
   return out;
 }
 
-function convert(tokens) {
+function convert(tokens, { fontProblem = () => null } = {}) {
   if (!tokens || typeof tokens !== 'object' || Array.isArray(tokens) || !(tokens.color || tokens.type || tokens.spacing || tokens.radius)) {
     throw new Error('not a tokens.json of a Design System (no color, type, spacing or radius)');
   }
@@ -290,18 +372,23 @@ function convert(tokens) {
   // Theme ids the file names, also the ones refused: their values are not listed again.
   const declared = new Set(Array.isArray(tokens.color?.themes) ? tokens.color.themes.map((t) => String(t?.id)) : []);
   const all = declarations(tokens, themes, declared, skip, section);
-  return { css: `${[HEADER, ...blocks(all, themes)].join('\n\n')}\n`, skipped, sections, themes, written: all };
+  section('type');
+  const faces = fontFaces(tokens, skip, fontProblem);
+  const css = `${[HEADER, ...faces.keys(), ...blocks(all, themes)].join('\n\n')}\n`;
+  return { css, skipped, sections, themes, written: all, fonts: [...faces.values()] };
 }
 
-export function tokensToCss(tokens) {
-  const { css, skipped } = convert(tokens);
+// `options.fontProblem(file)` says why a font file cannot be declared, or null. This module reads
+// no disk: without it every well-named file is declared.
+export function tokensToCss(tokens, options) {
+  const { css, skipped } = convert(tokens, options);
   return { css, skipped };
 }
 
 // The same conversion, with what a page of the values needs: the theme ids written (null for a
-// block with no id), each declaration with the JSON object it comes from, and each skipped
-// value with its section (color, type, spacing, radius or shadow).
-export function describeTokens(tokens) {
-  const { css, skipped, sections, themes, written } = convert(tokens);
-  return { css, themes, written, skipped: skipped.map((entry) => ({ ...entry, section: sections.get(entry) })) };
+// block with no id), each declaration with the JSON object it comes from, each skipped value
+// with its section (color, type, spacing, radius or shadow), and the family of each font written.
+export function describeTokens(tokens, options) {
+  const { css, skipped, sections, themes, written, fonts } = convert(tokens, options);
+  return { css, themes, written, fonts, skipped: skipped.map((entry) => ({ ...entry, section: sections.get(entry) })) };
 }
