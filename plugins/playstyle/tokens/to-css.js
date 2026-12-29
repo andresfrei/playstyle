@@ -50,7 +50,12 @@ function unsafe(value) {
 
 function collector() {
   const skipped = [];
+  const sections = new Map(); // skipped entry -> the part of the JSON it was met in
   const seen = new Set();
+  let current = 'color';
+  const section = (name) => {
+    current = name;
+  };
   // The same problem met in several themes is listed once.
   const skip = (name, value, reason) => {
     const entry = { name: String(name), value: value ?? null, reason };
@@ -58,8 +63,9 @@ function collector() {
     if (seen.has(key)) return;
     seen.add(key);
     skipped.push(entry);
+    sections.set(entry, current);
   };
-  return { skipped, skip };
+  return { skipped, skip, section, sections };
 }
 
 // The text to write for a value, or null when it is listed instead. `unit` is what a number
@@ -175,17 +181,18 @@ function readColors(tokens, themes, declared, skip) {
       continue;
     }
     taken.add(variable);
-    colors.set(token.name, { variable, ...color });
+    colors.set(token.name, { variable, source: token, ...color });
   }
   dropBrokenAliases(colors, themes, skip);
   return colors;
 }
 
-// Every declaration, in file order: { variable, themed, byTheme }.
-function declarations(tokens, themes, declared, skip) {
+// Every declaration, in file order: { variable, themed, byTheme, section, source, prop }.
+// `source` is the object of the JSON it comes from (for a font family, its key).
+function declarations(tokens, themes, declared, skip, section) {
   const out = [];
   const used = new Set();
-  const add = (name, value, variable, themed, byTheme) => {
+  const add = (name, value, variable, themed, byTheme, from) => {
     if (byTheme.size === 0) return;
     if (used.has(variable)) {
       skip(name, value, `the variable --${variable} is already used; the first one is kept`);
@@ -194,45 +201,53 @@ function declarations(tokens, themes, declared, skip) {
     used.add(variable);
     // A var() is resolved where it is declared, so it is declared again in each theme.
     const repeated = themed || [...byTheme.values()].some((text) => ALIAS.test(text) || text.includes('var('));
-    out.push({ variable, themed: repeated, byTheme });
+    out.push({ variable, themed: repeated, byTheme, ...from });
   };
   // A value with no theme: one text, in the first theme.
-  const plain = (name, value, prefix, unit) => {
+  const plain = (name, value, prefix, unit, from) => {
     const variable = varName(name, value, skip);
     if (variable === null) return;
     const text = textOf(value, unit, name, skip);
-    if (text !== null) add(name, value, `${prefix}${variable}`, false, new Map([[themes[0], text]]));
+    if (text !== null) add(name, value, `${prefix}${variable}`, false, new Map([[themes[0], text]]), from);
   };
 
+  section('color');
   const colors = readColors(tokens, themes, declared, skip);
-  for (const [name, { variable, themed, byTheme }] of colors) {
+  for (const [name, { variable, source, themed, byTheme }] of colors) {
     const written = new Map(
       [...byTheme].map(([theme, text]) => {
         const alias = ALIAS.exec(text);
         return [theme, alias ? `var(--${colors.get(alias[1]).variable})` : text];
       }),
     );
-    add(name, null, variable, themed, written);
+    add(name, null, variable, themed, written, { section: 'color', source });
   }
 
-  for (const [key, stack] of Object.entries(tokens.type?.families ?? {})) plain(key, stack, 'font-', null);
+  section('type');
+  for (const [key, stack] of Object.entries(tokens.type?.families ?? {})) {
+    plain(key, stack, 'font-', null, { section: 'type', source: key, prop: 'family' });
+  }
   for (const group of listOf(tokens.type?.groups, 'type.groups', skip)) {
     for (const style of listOf(group?.styles, 'type styles', skip)) {
       for (const { key, prefix, unit } of STYLE_PROPS) {
-        if (style?.[key] !== undefined) plain(style.name, style[key], `${prefix}-`, unit);
+        if (style?.[key] !== undefined) {
+          plain(style.name, style[key], `${prefix}-`, unit, { section: 'type', source: style, prop: key });
+        }
       }
     }
   }
   for (const family of ['spacing', 'radius']) {
+    section(family);
     for (const token of listOf(tokens[family]?.tokens, `${family}.tokens`, skip)) {
-      plain(token?.name, token?.value, '', 'px');
+      plain(token?.name, token?.value, '', 'px', { section: family, source: token });
     }
   }
+  section('shadow');
   for (const token of listOf(tokens.shadow?.tokens, 'shadow.tokens', skip)) {
     const variable = varName(token?.name, token?.value, skip);
     if (variable === null) continue;
     const { themed, byTheme } = perTheme(token, themes, declared, skip);
-    add(token.name, token.value, variable, themed, byTheme);
+    add(token.name, token.value, variable, themed, byTheme, { section: 'shadow', source: token });
   }
   return out;
 }
@@ -266,14 +281,27 @@ function blocks(all, themes) {
   return out;
 }
 
-export function tokensToCss(tokens) {
+function convert(tokens) {
   if (!tokens || typeof tokens !== 'object' || Array.isArray(tokens) || !(tokens.color || tokens.type || tokens.spacing || tokens.radius)) {
     throw new Error('not a tokens.json of a Design System (no color, type, spacing or radius)');
   }
-  const { skipped, skip } = collector();
+  const { skipped, skip, section, sections } = collector();
   const themes = themesOf(tokens, skip);
   // Theme ids the file names, also the ones refused: their values are not listed again.
   const declared = new Set(Array.isArray(tokens.color?.themes) ? tokens.color.themes.map((t) => String(t?.id)) : []);
-  const all = declarations(tokens, themes, declared, skip);
-  return { css: `${[HEADER, ...blocks(all, themes)].join('\n\n')}\n`, skipped };
+  const all = declarations(tokens, themes, declared, skip, section);
+  return { css: `${[HEADER, ...blocks(all, themes)].join('\n\n')}\n`, skipped, sections, themes, written: all };
+}
+
+export function tokensToCss(tokens) {
+  const { css, skipped } = convert(tokens);
+  return { css, skipped };
+}
+
+// The same conversion, with what a page of the values needs: the theme ids written (null for a
+// block with no id), each declaration with the JSON object it comes from, and each skipped
+// value with its section (color, type, spacing, radius or shadow).
+export function describeTokens(tokens) {
+  const { css, skipped, sections, themes, written } = convert(tokens);
+  return { css, themes, written, skipped: skipped.map((entry) => ({ ...entry, section: sections.get(entry) })) };
 }

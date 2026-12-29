@@ -1,0 +1,57 @@
+/* Generated from tokens.json by playstyle. Do not edit by hand. */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --surface: #ffffff;
+  --ink: #1c2419;
+  --brand: #1f6b3a;
+  --on-brand: #ffffff;
+  --action: var(--brand);
+  --warning: #9a5b00;
+  --font-text: Georgia, serif;
+  --font-mono: ui-monospace, monospace;
+  --font-size-title: 32px;
+  --line-height-title: 40px;
+  --font-weight-title: 700;
+  --letter-spacing-title: -0.5px;
+  --font-size-base: 16px;
+  --line-height-base: 24px;
+  --font-weight-base: 400;
+  --font-size-price: 18px;
+  --line-height-price: 24px;
+  --font-weight-price: 600;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-8: 32px;
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-full: 999px;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 6px 12px rgba(28, 36, 25, 0.18);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #10140f;
+  --ink: #e9efe6;
+  --brand: #6fcf8f;
+  --on-brand: #0b1f12;
+  --action: var(--brand);
+  --warning: #f0b454;
+  --shadow-lg: 0 6px 12px rgba(0, 0, 0, 0.7);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --surface: #10140f;
+    --ink: #e9efe6;
+    --brand: #6fcf8f;
+    --on-brand: #0b1f12;
+    --action: var(--brand);
+    --warning: #f0b454;
+    --shadow-lg: 0 6px 12px rgba(0, 0, 0, 0.7);
+  }
+}
