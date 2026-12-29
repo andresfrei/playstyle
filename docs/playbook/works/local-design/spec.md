@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Next: units 1, 2, 3 and 4, built at the same time (local-design-7).
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 4 are done. Next: units 5 and 6, which use only 1.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -76,10 +76,10 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 
 | # | Unit | Check | Status |
 |---|------|-------|--------|
-| 1 | The values: `tokens.json` to `tokens.css` | Fixtures for themes and each kind of value | Pending |
-| 2 | The check of drawn values reads plain HTML and the sheets it links | Fixtures: a value outside the tokens in each place, a linked sheet, a missing sheet | Pending |
-| 3 | The render of a local file to PNG and PDF at an exact size, from what `capture.js` already does | Fixtures for a size, a theme, a file that fails to load, and content larger than its frame | Pending |
-| 4 | The static checker and the gate leave out `docs/playbook/design/` | Fixtures with `package.json` at the root: a token only in `design/tokens.css` is not the app's, and a change in `design/components.css` does not block | Pending |
+| 1 | The values: `tokens.json` to `tokens.css` | Fixtures for themes and each kind of value | Done |
+| 2 | The check of drawn values reads plain HTML and the sheets it links | Fixtures: a value outside the tokens in each place, a linked sheet, a missing sheet | Done |
+| 3 | The render of a local file to PNG and PDF at an exact size, from what `capture.js` already does | Fixtures for a size, a theme, a file that fails to load, and content larger than its frame | Done |
+| 4 | The static checker and the gate leave out `docs/playbook/design/` | Fixtures with `package.json` at the root: a token only in `design/tokens.css` is not the app's, and a change in `design/components.css` does not block | Done |
 | 5 | `init`: the eight sections of `design.md`, and `tokens.json` when there is no code | A trial on a copy of a project with a `design.md`, no line lost, and on an empty one, which ends with its values | Pending |
 | 6 | The generator of the visual page | Fixtures; by hand, the page of puntoverde looked at in the browser | Pending |
 | 7 | `sync` updates `design/` and the values of `design.md` from the code, and publishes nothing | A second run changes nothing; a value changed in the code reaches the three places and no reason is touched | Pending |
