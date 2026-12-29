@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 4, 5a, 5b and 6 are done. Next: unit 5c, then 7.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 6 are done. Next: unit 7.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -88,7 +88,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 4 | The static checker and the gate leave out `docs/playbook/design/` | Fixtures with `package.json` at the root: a token only in `design/tokens.css` is not the app's, and a change in `design/components.css` does not block | Done |
 | 5a | The contrast of a pair of colours, measured by a script and never by the agent | Fixtures for a pair that passes, one that fails, alpha and a colour that cannot be read | Done |
 | 5b | `init`: the eight sections of `design.md` | A trial on a copy of a project with a `design.md`, no line lost | Done |
-| 5c | `init`: `tokens.json` and `tokens.css` when no code holds the values | A trial on an empty project, which ends with its values, none left out of the CSS | Pending |
+| 5c | `init`: `tokens.json` and `tokens.css` when no code holds the values | A trial on an empty project, which ends with its values, none left out of the CSS | Done |
 | 6 | The generator of the visual page | Fixtures; by hand, the page of puntoverde looked at in the browser | Done |
 | 7 | `sync` updates `design/` and the values of `design.md` from the code, and publishes nothing | A second run changes nothing; a value changed in the code reaches the three places and no reason is touched | Pending |
 | 8 | `mock`: components with their states, from the code or new | A trial with a button, a field and a dialog, in an app and in an empty project | Pending |
