@@ -1,40 +1,59 @@
 ---
 name: compare
-description: Compare a finished screen with its approved mock saved in the repository, and list what differs - missing or extra parts, copy, order, sizes and spacing, colour, states not built. Use this when a screen that has a mock in `docs/playbook/works/*/mocks/` is finished, before it counts as done, or when the user asks whether a screen matches, looks like or follows the mock, even if they do not say "compare". A separate agent with no context from this session compares the code and, when it can, screenshots. Not for judging a design (critique) or rules (audit). It changes no code.
+description: Compare a finished screen with its approved drawing in the repository, in `docs/playbook/design/screens/` or in a saved mock of `docs/playbook/works/*/mocks/`, and list what differs - missing or extra parts, copy, order, sizes and spacing, colour, states not built. Use this when a screen that has an approved drawing or mock in either place is finished, before it counts as done, or when the user asks whether a screen matches, looks like or follows the drawing or the mock, even if they do not say "compare". A separate agent with no context from this session compares the code and, when it can, screenshots. Not for judging a design (critique) or rules (audit). It changes no code.
 ---
 
 # compare
 
-Find what differs between a built screen and the mock the owner approved, and have the owner say, for each difference, whether it is fixed or accepted (mocks-1, mocks-2). An agent with fresh context does the comparing, because the session that built the screen believes it matches.
+Find what differs between a built screen and the drawing the owner approved, and have the owner say, for each difference, whether it is fixed or accepted (mocks-1, mocks-2). An agent with fresh context does the comparing, because the session that built the screen believes it matches.
+
+An approved drawing is saved as a **screen folder**, `docs/playbook/design/screens/<screen>/`, with an HTML file per state, or as a **saved mock**, `docs/playbook/works/<work>/mocks/<screen>/`, with an artboard file per state. "The drawing" is either of them. Nothing here opens claude.ai: a canvas link in a saved mock is not followed.
 
 ## Steps
 
-1. **Find the mock.** The owner gives a screen name, a route or a mock's folder. Look in `docs/playbook/works/*/mocks/*/README.md` by folder name, title and `Route:`. With none, stop and say that `mock` saves one when the owner approves it. With several for the same screen, take the one whose approval decision is not replaced, and ask when it is still unclear. Read the README whole.
+1. **Find the drawing.** The owner gives a screen name, a route or a folder. Look in both `docs/playbook/design/screens/*/README.md` and `docs/playbook/works/*/mocks/*/README.md`, by folder name, title and `Route:`. With none in either, stop and say that `mock` saves a drawing's approval. Read the README whole, and the approval's row in its work's `decisions.md`. Which one holds:
+   - A screen folder is approved with `Status: Approved (<id>)`.
+   - With `Status: Draft` it is not: stop and say that `mock` saves the approval first. With a line `Approved before: <id>` too, say that the screen is being changed and that its new approval comes first. But when a saved mock of the same screen is still in force, the mock is what was approved: compare with it and say that a draft exists.
+   - An approval whose row says "Replaced by" no longer counts.
+   - A screen folder that draws a piece of a page and a saved mock of the whole page can both be in force. The owner's words decide which is compared. For the whole page, compare the mock, and the later drawing corrects it in the piece it draws. Ask only when it is still unclear, also between two of one kind.
+
+   In a screen folder, what was approved is each state whose row under `## States` names a file in the Picture column. A state marked "not approved" is neither to be built nor a difference, also when it is built: that is reported apart, as built before its approval.
 
 2. **Gather what is already settled**, each with its id when it has one, in two lists:
-   - **What corrects the drawing**, and what is built in its place: what the README says is drawn and not to be built, both in its lists and in the Note column of its source table (headings vary a little, so read by meaning), and the rows of any work's `decisions.md` later than the approval that change what this screen shows. The build is compared with the correction and not with the drawing, so a part that was to be left out and got built is a difference.
-   - **What is not reported again**: the rows that accept a difference of this mock (they name its folder), and what the README says is still to define, unless it got built.
+   - **What corrects the drawing**, and what is built in its place: what the README says under "Drawn, but not to be built:" and in each Note of "Where each value and action comes from" that changes or leaves out what is drawn (headings of a saved mock vary a little, so read by meaning), and the rows of any work's `decisions.md` later than the approval that change what this screen shows. The build is compared with the correction and not with the drawing, so a part that was to be left out and got built is a difference. When a later decision changed a shared component or a token, the HTML may already show it: say so.
+   - **What is not reported again**: the rows that accept a difference of this screen (they name `design/screens/<screen>` or `mocks/<screen>`); what the README says under "Drawn, but still to define" and, in a screen folder, under "Asked for and not drawn", unless it got built; and what is under "States not drawn", built or not. A difference accepted before the present approval still counts while the drawing draws there what the row says that it drew.
 
    A row replaced by a later one does not count.
 
-3. **Find the code**, as step 3 of `critique`: the page or screen file, and the components, styles and copy it imports. Add the theme or token files, which are needed to turn a token into a value.
+3. **Find the code**, as step 3 of `critique`: the page or screen file, and the components, styles and copy it imports or its HTML links. Add the theme or token files, which are needed to turn a token into a value.
 
-4. **Take the screenshots** into a scratch folder outside the repository. Each artboard's Frame in the README gives the width and height. The README's `Scheme:` gives the colour scheme; when it has none, look at the saved PNGs with `Read`. A dark drawing needs `--scheme dark` when the app follows the system.
-   - **Web:** the URL is the app's `Dev server:` line plus the route. Probe it with a GET. Never change data to reach a state, and never start a server, except with the yes of "Behind a login" below. Run once per different frame and scheme:
+4. **Take the screenshots** into a scratch folder outside the repository.
+   - **A screen folder today.** Its HTML links `tokens.css` and `components.css`, which may have changed since the approval. Sizes and colours are read from the HTML through those sheets, the arrangement from the picture. So first render each approved state again, at its Size column and in the theme that ends its picture's name (`<state>-<theme>.png`), and `cmp` it with that picture:
+
+     ```text
+     node "${CLAUDE_PLUGIN_ROOT}/scripts/render-file.js" --size <W>x<H> --theme <theme> --out <scratch>/now/<state>-<theme>.png docs/playbook/design/screens/<screen>/<state>.html
+     ```
+
+     Equal bytes: use the picture. Different: look at both, since another machine's fonts also change bytes. When the look changed, give the agent both, saying which is which, and tell the owner that the picture is older and what moved, as "When a shared sheet changes an approved screen" in `${CLAUDE_PLUGIN_ROOT}/skills/mock/references/approve.md` says. A render that fails leaves the picture alone, whose sizes and colours may be old: tell the agent and the owner. Write nothing in the screen's folder.
+   - **Other widths.** A web screen drawn at a desk's width has one picture, and its file also holds the layout at 820 and 390: render it at those widths too, into `<state>-<width>-<theme>.png`, at a height that holds the content (844 and 1180 for an overlay), and take the build at the same widths.
+   - **Size and scheme.** In a screen folder, the Size column (the file's `playstyle:size`) and the end of each picture's name. In a saved mock, each artboard's Frame and the README's `Scheme:`; when it has none, look at the saved PNGs with `Read`. A dark drawing needs `--scheme dark` when the app follows the system.
+   - **Web:** the URL is the app's `Dev server:` line plus the route. Probe it with a GET. Never change data to reach a state, and never start a server, except with the yes of "Behind a login" below. Run once per different size and scheme:
 
      ```text
      node "${CLAUDE_PLUGIN_ROOT}/scripts/capture.js" --out <scratch>/shots --widths <w> --height <h> --scheme <s> <url>
      ```
 
-     A route with a parameter needs a real value: ask the owner.
+     A second run with the same URL and width writes over the shot: give it another folder. It takes each side from 200 to 5000. For a height outside that, give the nearest it takes (the shot holds the whole page); for a width outside it, compare that state by code alone and say why. A route with a parameter needs a real value: ask the owner.
    - **Look at each shot with `Read` before using it.** A login, an error page, a loading state or another theme is not the screen: do not give it as the screen; ask the owner for a picture of it, or go on by code.
-   - **States:** one URL shows one state, the one the data gives; match it to an artboard. When the project has a documented way to show another (a query parameter, a mode of its dev harness), tell the owner which state is missing and how it is reached, and offer to capture it once they put it on. The other states are compared by code alone, and the report says so.
-   - **Behind a login, or a state the data does not give:** offer it with `AskUserQuestion` before falling back to code alone. With a yes, a throwaway Playwright script in the scratch folder opens the page with a made-up session and answers the app's requests in the browser (`page.route`) with the mock's sample data, one run per state. It needs an app served with a made-up server address, which the owner starts or lets you start on a free port, and which is stopped at the end. Never use a real session, key or environment file for it, and never let a request reach a real server. Tell the agent that the data was made up.
+   - **States:** a URL shows the state its data gives; match it to a state of the drawing. Take each state that the project gives a URL of its own (a parameter, a sample code). When another way shows it, such as a mode of its dev harness, tell the owner which state is missing and how it is reached, and offer to capture it once they put it on.
+   - **Behind a tap,** such as an open menu or dialog: when the code shows that the tap sends and saves nothing, a throwaway script in the scratch folder opens the page, taps and takes the shot, with no question. Its browser comes from `loadChromium` of `${CLAUDE_PLUGIN_ROOT}/lib/deps.js`. When the tap sends something (saving, a save that fails), it is a state the data does not give.
+   - **Behind a login, or a state the data does not give:** offer it with `AskUserQuestion` before falling back to code alone. With a yes, a throwaway Playwright script in the scratch folder opens the page with a made-up session and answers the app's requests in the browser (`page.route`) with the drawing's sample data, one run per state. It needs an app served with a made-up server address, which the owner starts or lets you start on a free port, and which is stopped at the end. Never use a real session, key or environment file for it, and never let a request reach a real server. Tell the agent that the data was made up. A state with no shot after all this is compared by code alone, and the report says so.
    - **What draws late**, such as a map's markers, can be missing from a shot: when the code draws it and the shot lacks it, wait longer and take the shot again before calling it a difference.
-   - **Expo:** use its web build when one is served (a `Dev server:` line for that app), with `capture.js` at the frame's width. Otherwise ask with `AskUserQuestion` for permission to look at the phone, saying that another app may be in use on it, and use the tool the project or the owner has for the phone. Without a yes, never touch the phone; without permission or tool, compare by code alone.
+   - **Expo:** use its web build when one is served (a `Dev server:` line for that app), with `capture.js` at the drawing's width. Otherwise ask with `AskUserQuestion` for permission to look at the phone, saying that another app may be in use on it, and use the tool the project or the owner has for the phone. Without a yes, never touch the phone; without permission or tool, compare by code alone.
 
 5. **Run the `comparer` agent** (playstyle's `comparer`). Its prompt holds only paths and facts:
-   - the mock's folder, with each state's artboard file, picture and frame, and the imported and uploaded files;
+   - for a screen folder, its `README.md`, the HTML of each approved state, its `screen.css`, `docs/playbook/design/components.css`, `tokens.css` and `tokens.json`, the pictures and the new renders, and which states are not approved;
+   - for a saved mock, its folder, with each state's artboard file, picture and frame, and the imported and uploaded files; when a later screen folder corrects it in a piece, that folder too, as above, and which piece it is;
    - the code files and token files;
    - the shots, each with the state it shows, width, height, scheme and `warnings`, and the states that have none, with why;
    - the two lists of step 2, with ids;
@@ -44,15 +63,17 @@ Find what differs between a built screen and the mock the owner approved, and ha
 
 6. **Check each difference before showing it:** open the two pieces of evidence it cites. Drop one that is wrong, or that a decision settles, and say in the report how many were dropped and why. Add none of your own.
 
-7. **Ask the owner.** Tell them the differences in their language, numbered, the ones most seen first: what the mock draws, what is built, where. The question must stand on its own, since they may see only the dialog.
-   - First one `AskUserQuestion`: fix all (recommended), or choose which stay as built. Name up to three differences in it; more are asked about by part of the screen.
+   In a saved mock a literal value stands for a token of its day. For a difference of value where the build uses a token, look at the token's history (`git log -S'<drawn value>' -- <token file>`): when that same token had the drawn value and the code changed it after the approval, the code decides. It is not asked about, only named in the report.
+
+7. **Ask the owner.** Tell them the differences in their language, numbered, the ones most seen first: what the drawing shows, what is built, where. The question must stand on its own, since they may see only the dialog.
+   - First one `AskUserQuestion`: fix all (recommended), or choose which stay as built. Name in it the three most seen, and how many there are. A request that already said to fix what differs is the answer, except for a difference that you recommend to leave.
    - When they choose: questions with `multiSelect`, each with at most three differences plus the option "None of these stay", asking which stay as built.
-   - When a decision, a Floor rule or the data supports what was built, say so beside that difference and recommend that it stays.
+   - When a decision, a Floor rule or the data supports what was built, say so beside that difference and recommend that it stays; the first question then recommends to choose.
 
    Silence is not acceptance.
 
-8. **Record each accepted one** as a row in the `decisions.md` of the work that holds the mock: next id, date, "Owner", their words verbatim, and a decision that names the mock's folder (`mocks/<screen>`), the state, what the mock draws and what is built instead, precisely enough that a later run recognises that difference and no other. That row is what keeps it from being reported again. Do not edit the mock's folder: it is what was approved. When the owner says the drawing itself should change, that is a new approval, through `mock`.
+8. **Record each accepted one** as a row in the `decisions.md` of the work that holds the row of the approval: next id, date, "Owner", their words verbatim, and a decision that names the folder (`design/screens/<screen>` or `mocks/<screen>`), the state, what it draws and what is built instead, precisely enough that a later run recognises that difference and no other. That row is what keeps it from being reported again. When it goes against an earlier decision, it says "Replaces <id>", or that it is an exception for this screen, as the owner answers. Do not edit the folder: it is what was approved. When the owner says the drawing itself should change, that is a new approval, through `mock`.
 
-9. **Report** briefly, in the owner's language: the differences to fix, each with the file to change; the accepted ones with ids; which states were compared with a picture and which by code alone, and why; what could not be compared. Never say that a state matches without saying so when it was compared by code alone. The screen is done when a run leaves nothing to fix.
+9. **Report** briefly, in the owner's language: the differences to fix, each with the file to change; the accepted ones with ids; what was built before its approval; the pictures that are older than a shared sheet, with what moved, and that "I approve <screen>" brings them up to date; the tokens whose value the code changed, recommending `/playstyle:sync` when `tokens.json` lacks the new one (a token to fix in the app is fixed before `sync` runs, which would take the app's value); which states were compared with a picture and which by code alone, and why; what could not be compared. Never say that a state matches without saying so when it was compared by code alone. The screen is done when a run leaves nothing to fix.
 
 This skill changes no code by itself. When the owner asks for the fixes, make them after it, then run it again. Two runs group the differences in different ways, and the second can name a small one that the first did not: match them by what they say, never by number.
