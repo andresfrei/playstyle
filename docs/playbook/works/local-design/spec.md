@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14e and 15 are done. Next: 14f and 14g. 16 comes last.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14e, 14f2 and 15 are done. Next: 14f1, then 14f3 and 14g. 16 comes last.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -116,10 +116,12 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 14c | Its text: `reflex/clear-margins`, `reflex/title-from-afar`, `reflex/few-words`, `finish/few-sizes` | A passing and a failing fixture for each, and a run on the poster of Huellitas ID, looked at by hand | Done |
 | 14d | Its pictures and codes: `floor/text-on-picture`, `floor/scannable-code`, `finish/sharp-pictures` | As 14c, with real photos behind the text | Done |
 | 14e | `render-file.js` exports a PDF with bleed | Fixtures: the page of an A3 is 303x426 mm, the ground reaches its edge, and nothing inside the cut moves | Done |
-| 14f | `mock` draws a piece in `design/pieces/<piece>/`, up to its approval and its export | A trial with a post and a poster, in an app and in an empty project, with a fact that has no source | Pending |
-| 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f | Pending |
+| 14f1 | `render-piece.js` gives the pictures of a piece in one command: at its own size, at the size it is seen, at a quarter of that, and the PDF with bleed for paper | Fixtures for a post, a poster, a size out of the table, and a file that fails beside a good one | Pending |
+| 14f2 | `--scale` in `render-file.js` and `capture.js`: a picture of a screen with more pixels for each px, to show it in a piece larger than it is drawn | Fixtures: three times the pixels and the same layout, and a scale with a PDF is refused | Done |
+| 14f3 | `mock` draws a piece in `design/pieces/<piece>/`, up to its approval and its export | A trial with a post and a poster, in an app and in an empty project, with a fact that has no source | Pending |
+| 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f3 | Pending |
 | 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Done |
 | 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
 
-1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 14a and 14e are built at the same time, then 14b1, 14b2, 14c and 14d, which use 14a, then 14f and 14g, which use them all (local-design-21, -22); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
+1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 14a and 14e are built at the same time, then 14b1, 14b2, 14c and 14d, which use 14a, then 14f and 14g, which use them all (local-design-21, -22): 14f1 and 14f2 at the same time, then 14f3 and 14g at the same time (local-design-23); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last. After unit 11 the screens of an app are designed without claude.ai.

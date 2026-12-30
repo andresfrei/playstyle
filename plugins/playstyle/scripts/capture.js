@@ -2,13 +2,14 @@
 // Takes full-page screenshots of a screen, in headless Chromium (never a phone).
 //
 //   capture.js --out <dir> [--widths 390,820,1440] [--height 800] [--scheme light|dark]
-//              [--timeout ms] <url-or-html-file>...
+//              [--scale 1..4] [--timeout ms] <url-or-html-file>...
 //
 // Each http(s) URL, file:// URL or local .html path is rendered at each width (phone 390,
 // tablet 820, desktop 1440 unless --widths says otherwise) and saved as a PNG in <dir>.
 // --height is the window's: the picture is taller when the page scrolls. --scheme is the
-// theme the page sees the system ask for. --timeout (30000 ms) is the budget of each shot,
-// load included.
+// theme the page sees the system ask for. --scale gives that many pixels for each px (a whole
+// number, 1 when none is given), with the same layout: `width` stays the window's, and the file's
+// name ends in `-<width>-<scale>x`. --timeout (30000 ms) is the budget of each shot, load included.
 //
 // A page is taken once its requests end, so that it shows its data and not its loading state.
 // When they do not end in 5 s, the shot is taken anyway and says so in `warnings`. `url` is
@@ -28,7 +29,7 @@ import { DEFAULT_WIDTHS } from '../checker/rendered/widths.js';
 
 const USAGE =
   'usage: capture.js --out <dir> [--widths 390,820,1440] [--height 800] [--scheme light|dark] ' +
-  '[--timeout ms] <url-or-html-file>...';
+  '[--scale 1..4] [--timeout ms] <url-or-html-file>...';
 
 const SETTLE_MS = 5000;
 
@@ -60,6 +61,7 @@ export function parseArgs(argv) {
     widths: DEFAULT_WIDTHS,
     height: 800,
     scheme: 'light',
+    scale: 1,
     timeout: 30000,
     sources: [],
   };
@@ -89,6 +91,10 @@ export function parseArgs(argv) {
       const scheme = value(i++, arg);
       if (scheme !== 'light' && scheme !== 'dark') throw new UsageError('--scheme takes light or dark');
       options.scheme = scheme;
+    } else if (arg === '--scale') {
+      const scale = value(i++, arg);
+      if (!/^[1-4]$/.test(scale)) throw new UsageError('--scale takes a whole number from 1 to 4');
+      options.scale = Number(scale);
     } else if (arg === '--timeout') {
       const ms = Number(value(i++, arg));
       if (!Number.isInteger(ms) || ms <= 0) throw new UsageError('--timeout takes milliseconds');
@@ -105,8 +111,8 @@ export function parseArgs(argv) {
 }
 
 // The file name of one shot: a readable slug of the source, a short hash of the whole source
-// (two sources with the same slug stay apart) and the width.
-export function shotName(source, width) {
+// (two sources with the same slug stay apart), the width, and the scale when it is not 1.
+export function shotName(source, width, scale = 1) {
   const slug =
     String(source)
       .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')
@@ -116,23 +122,27 @@ export function shotName(source, width) {
       .slice(-60)
       .replace(/^-+/, '') || 'page';
   const hash = createHash('sha256').update(String(source)).digest('hex').slice(0, 8);
-  return `${slug}-${hash}-${width}.png`;
+  return `${slug}-${hash}-${width}${scale === 1 ? '' : `-${scale}x`}.png`;
 }
 
 const oneLine = (error) => String(error?.message ?? error).split('\n')[0];
 
-export async function capture({ out, widths, height, scheme, timeout, sources }, browser) {
+export async function capture({ out, widths, height, scheme, scale = 1, timeout, sources }, browser) {
   mkdirSync(out, { recursive: true });
   const shots = [];
   const errors = [];
   for (const { source, url } of sources) {
     for (const width of widths) {
-      const path = join(resolve(out), shotName(source, width));
+      const path = join(resolve(out), shotName(source, width, scale));
       let context;
       try {
         const deadline = Date.now() + timeout;
         const left = () => Math.max(1, deadline - Date.now());
-        context = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
+        context = await browser.newContext({
+          viewport: { width, height },
+          deviceScaleFactor: scale,
+          colorScheme: scheme,
+        });
         const page = await context.newPage();
         page.setDefaultTimeout(timeout);
         const response = await page.goto(url, { waitUntil: 'load', timeout });

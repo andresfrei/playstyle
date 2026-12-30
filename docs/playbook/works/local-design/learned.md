@@ -1,5 +1,6 @@
 # Learned: local-design
 
+- A `deviceScaleFactor` under 1 bunches the letters of the picture (seen at 0.18 on the poster of Huellitas ID): a smaller picture is made by reducing the finished one. Over 1 it is right.
 - For unit 14f, what the rules ask of the drawing of a piece: `data-code="0.3m"` on a QR code and `data-logo` on a logo; decoration marked `aria-hidden` only when it says nothing new; a screen of an app shown inside a piece as a picture, never as HTML, whose small text would be judged; no style for the screen only (a table around the sheet, a `zoom`), which changes every size measured: the poster of Huellitas ID came out 3% smaller.
 - For unit 14f: the text of `::before` and `::after`, letters filled with a gradient, blended text and the text inside a picture or an `.svg` file are judged by no rule, and a mode set only with `--mode piece` is not read by `check-artboard.js`: a piece declares it in its `<meta>`.
 - For unit 14f: a small title is 80 px by itself when the body of the piece is 40 px, since an `h1` with no size is twice its parent: the size of a title is always written.
