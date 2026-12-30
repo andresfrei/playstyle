@@ -165,7 +165,8 @@ test('cli: --code alone prints the plan and exits 0; feeding it back says nothin
   assert.equal(r.status, 0);
   const plan = JSON.parse(r.stdout);
   assert.deepEqual(Object.keys(plan), [
-    'tokens', 'changed', 'added', 'updated', 'removed', 'kept', 'unbuilt', 'unreadable', 'conflicts', 'renamed', 'previousSource',
+    'tokens', 'changed', 'added', 'updated', 'removed', 'kept', 'unbuilt', 'partial', 'unreadable',
+    'conflicts', 'renamed', 'previousSource',
   ]);
   assert.equal(plan.changed, true);
   const current = file('current.json', plan.tokens);
@@ -226,6 +227,56 @@ test('a type style key the code does not set is kept', () => {
   const r = planSync(c, current, { synced: SYNCED });
   assert.equal(r.tokens.type.groups[0].styles[0].lineHeight, '24px');
   assert.equal(r.changed, false);
+});
+
+test('partial: what a token keeps because the code lacks it, a property or a theme', () => {
+  const current = first().tokens;
+  const c = code();
+  assert.deepEqual(planSync(c, current, { synced: SYNCED }).partial, []);
+  current.type.groups[0].styles[0].letterSpacing = '1px';
+  current.color.themes.push({ id: 'sepia', name: 'Sepia' });
+  current.color.tokens[0].value = { light: '#ffffff', sepia: '#f4ecd8' };
+  // A token the code lacks whole is in `removed`, not here.
+  current.color.tokens.push({ name: 'old', value: { light: '#123456', sepia: '#654321' }, usage: '' });
+  delete c.type.groups[0].styles[0].lineHeight;
+  delete c.type.groups[0].styles[0].fontWeight;
+  const r = planSync(c, current, { synced: SYNCED });
+  assert.deepEqual(r.partial, [
+    { name: 'ground', lacks: 'sepia', value: '#f4ecd8' },
+    { name: 'type:Text/base', lacks: 'lineHeight', value: '24px' },
+    { name: 'type:Text/base', lacks: 'fontWeight', value: 400 },
+  ]);
+  // One the code has and the reader could not read is in `unreadable`, with its place.
+  const skipped = [{ name: 'line-height-base', value: 'calc(1em)', reason: 'not a value', location: 'a.css:3' }];
+  const unread = planSync({ tokens: c, skipped }, current, { synced: SYNCED });
+  assert.deepEqual(unread.unreadable.map((e) => e.name), ['type:Text/base']);
+  assert.deepEqual(unread.partial, [
+    { name: 'ground', lacks: 'sepia', value: '#f4ecd8' },
+    { name: 'type:Text/base', lacks: 'lineHeight', value: '24px', unread: true },
+    { name: 'type:Text/base', lacks: 'fontWeight', value: 400, unread: true },
+  ]);
+});
+
+test('partial: a theme that inherits the colour of the first one is not named', () => {
+  const current = first().tokens;
+  current.color.themes.push({ id: 'dark', name: 'Dark' });
+  current.color.tokens[0].value = { light: '#ffffff', dark: '#FFFFFF' };
+  assert.deepEqual(planSync(code(), current, { synced: SYNCED }).partial, []);
+  const c = code();
+  c.color.tokens[0].value = { light: '#fafafa' };
+  assert.deepEqual(planSync(c, current, { synced: SYNCED }).partial, [{ name: 'ground', lacks: 'dark', value: '#FFFFFF' }]);
+});
+
+test('renamed: an unbuilt token built under another name; a kept one is not asked about again', () => {
+  const c = code();
+  c.color.tokens.push({ name: 'primary', value: '#1f6b3a', usage: '' });
+  for (const [list, expected] of [['unbuilt', [{ from: 'brand', to: 'primary', value: '#1F6B3A' }]], ['kept', []]]) {
+    const current = first().tokens;
+    current.color.tokens.push({ name: 'brand', value: '#1F6B3A', usage: '' });
+    current.meta[list] = ['brand'];
+    const r = planSync(c, current, { synced: SYNCED });
+    assert.deepEqual([r.renamed, r[list]], [expected, ['brand']], list);
+  }
 });
 
 test('a theme renamed on the page keeps its name', () => {
