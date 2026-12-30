@@ -61,8 +61,23 @@ test('the skill and the agent look in every place of an approved drawing', () =>
   for (const text of [skill, comparer]) {
     assert.match(text, /docs\/playbook\/design\/screens\//);
     assert.match(text, /docs\/playbook\/design\/pages\//);
+    assert.match(text, /docs\/playbook\/design\/pieces\//);
     assert.match(text, /docs\/playbook\/works\/(\*|<work>)\/mocks\//);
   }
+});
+
+test('the skill and the agent name what they read of a piece, and its description names it', () => {
+  for (const text of [skill, comparer]) {
+    assert.ok(text.includes('`## Published beside it`'));
+    for (const label of ['Description', 'Text', '`piece.css`', '`og:image:alt`']) {
+      assert.ok(text.includes(label), `${label} is not named`);
+    }
+  }
+  assert.ok(skill.includes('`## Formats`'));
+  assert.ok(skill.includes('Picture column'));
+  assert.match(front('skills/compare/SKILL.md'), /^description: .*docs\/playbook\/design\/pieces\//m);
+  assert.match(skill, /`docs\/playbook\/design\/pieces\/\*\/README\.md`/);
+  assert.match(skill, /scripts\/render-piece\.js" --out <scratch>\/now <folder>\/<format>\.html/);
 });
 
 test('neither names a claude-artifacts tool', () => {

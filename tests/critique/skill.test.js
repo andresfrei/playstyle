@@ -85,6 +85,22 @@ test('the skill looks for a drawing of a landing too, and renders it at three wi
   assert.ok(skill.includes('`## Pictures to provide`'));
 });
 
+test('the skill finds a drawn piece, and gives the critic its seen and quarter pictures', () => {
+  assert.match(/^description: (.*)$/m.exec(skill)[1], /graphic piece \(a post, a poster\)/);
+  assert.match(skill, /`docs\/playbook\/design\/pieces\/\*\/README\.md`/);
+  assert.match(skill, /scripts\/render-piece\.js" --out <scratch>\/shots docs\/playbook\/design\/pieces\/<piece>\/<format>\.html/);
+  for (const text of [skill, agent]) {
+    for (const name of ['<format>-seen.png', '<format>-quarter.png', '<format>.png']) {
+      assert.ok(text.includes(`\`${name}\``), `${name} is not named`);
+    }
+  }
+  // The headings of the README of a piece, as `mock` writes them.
+  for (const heading of ['## Formats', '## Where each fact comes from', '## Pictures to provide']) {
+    assert.ok(skill.includes(`\`${heading}\``), `the skill does not name ${heading}`);
+  }
+  assert.ok(agent.includes('`## Where each fact comes from`'));
+});
+
 test('step 3, which compare and audit point to, is the one that finds the code', () => {
   assert.match(skill, /^3\. \*\*Find the code\.\*\*/m);
   assert.match(skill, /^4\. \*\*Take the screenshots\*\*/m);

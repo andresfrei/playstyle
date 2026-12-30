@@ -1,6 +1,6 @@
 ---
 name: critique
-description: Get a fresh-eyes critique of a screen's design - hierarchy, usability, the empty, loading and error states, and playstyle's judged rules. Use this whenever the user asks for a critique, review, opinion, feedback or "what do you think" about a screen, a route, a component file, a landing page, or a drawn screen or a mock kept in the repository (also before it is built), or wants a second look at how a screen reads, even if they do not say "critique". Use it too when they ask this about a claude.ai artifact link, to tell them how to bring that design into the repository. A separate agent with no context from this session judges the code and pictures of the running screen or of the drawing, at phone, tablet and desktop widths. It changes no file and records nothing.
+description: Get a fresh-eyes critique of a screen's design - hierarchy, usability, the empty, loading and error states, and playstyle's judged rules. Use this whenever the user asks for a critique, review, opinion, feedback or "what do you think" about a screen, a route, a component file, a landing page, a graphic piece (a post, a poster), or a drawn screen or a mock kept in the repository (also before it is built), or wants a second look at how a screen reads, even if they do not say "critique". Use it too when they ask this about a claude.ai artifact link, to tell them how to bring that design into the repository. A separate agent with no context from this session judges the code and pictures of the running screen or of the drawing, at phone, tablet and desktop widths, or a piece at the size it is seen. It changes no file and records nothing.
 ---
 
 # critique
@@ -17,6 +17,7 @@ Run from the repository root. What is read from a drawing or from the app's code
    - a **route** as in `## Screen modes`: `apps/panel /lugares`, or `/lugares` when `design.md` has a single `Dev server:` line (playstyle-27);
    - a **code file**;
    - a **drawn screen** or a **drawn landing page**, draft or approved: its name, its folder or one of its files. Read the title and the `Route:` of every `docs/playbook/design/screens/*/README.md` and `docs/playbook/design/pages/*/README.md` too, since the folder's name alone can miss it;
+   - a **drawn graphic piece** (a post, a story, a poster, an invitation, the picture of a shared link), draft or approved: its name, its folder or one of its files. Its README has no `Route:`, so read the title of every `docs/playbook/design/pieces/*/README.md`. The mode is Piece;
    - a **saved mock**, a folder `docs/playbook/works/*/mocks/<screen>/`.
 
    The mode, Operate, Read or Landing, is the `Mode:` in the drawing's README, else the screen's row in `## Screen modes`, when it has one.
@@ -25,9 +26,12 @@ Run from the repository root. What is read from a drawing or from the app's code
 
    **A claude.ai link:** open nothing. Search the READMEs of the saved mocks for the link's artifact id: when one names it, with the artboard that the link ends in, judge that saved mock and say that the canvas may have moved on since. Otherwise stop: say that playstyle's `import` brings the design into the repository first, run from the account that owns it, and that it can be judged then. To an owner who cannot run it from that account, offer to judge a PNG that they export: then skip to step 5, and tell the critic that the picture is all there is, so other states, widths and the code go under what it could not see.
 
+   Judge in the same way a PNG that the owner gives with no drawing in the repository, such as of a post made elsewhere; for a piece, say that the mode is Piece.
+
 3. **Find the code.**
    - **Route or code file:** the route's page or screen file, and the components, styles and copy files it imports that give the screen its look and its states. In a monorepo, stay in the app the route names. Keep it to the files that matter.
    - **Drawn screen or landing:** its `README.md`, the HTML of every state, `screen.css`, and `components.css`, when it exists, and `tokens.css` of `docs/playbook/design/`. All the states, also when the owner asked about one, or the critic reports as missing what is drawn beside it.
+   - **Drawn piece:** its `README.md`, the HTML of every format, `piece.css`, and `tokens.css` of `docs/playbook/design/`; a piece uses no `components.css`. All the formats, also when the owner asked about one.
    - **Saved mock:** its `README.md` and its `.dc.html` files.
 
 4. **Take the screenshots** into a scratch folder outside the repository (the session's temp dir; never inside the project), as playstyle-32 says.
@@ -56,6 +60,14 @@ Run from the repository root. What is read from a drawing or from the app's code
      node "${CLAUDE_PLUGIN_ROOT}/scripts/render-file.js" --size <W>x<H> --theme <theme> --out <scratch>/shots/<state>-<W>-<theme>.png docs/playbook/design/pages/<page>/<state>.html
      ```
 
+   - **Drawn piece:** one command for all its formats, with no size and no theme, since each file says both:
+
+     ```text
+     node "${CLAUDE_PLUGIN_ROOT}/scripts/render-piece.js" --out <scratch>/shots docs/playbook/design/pieces/<piece>/<format>.html ...
+     ```
+
+     The critic judges `<format>-seen.png`, the size it is seen at, and `<format>-quarter.png`, a quarter of that, and gets `<format>.png` only to look at a detail; a PDF is not needed. Do not use the PNGs saved in the folder, for the reason above. An error or a warning goes to the critic as a fact: the size of a piece is not changed to make it fit.
+
    - **Saved mock:** nothing to render. Its PNGs are its pictures, at the frame sizes of its README.
 
 5. **Run the `critic` agent** (playstyle's `critic`). Its prompt holds only paths and facts: the screen's name; the code file paths; the path of `docs/playbook/design.md`; the mode, when known; the picture paths with their widths and themes, or "none" and why (server did not answer, code file only, a width or a state that failed); the path of `${CLAUDE_PLUGIN_ROOT}/rules/rules.json`. Add no opinion, no summary of the screen and no hint of what to find.
@@ -65,6 +77,7 @@ Run from the repository root. What is read from a drawing or from the app's code
    - that its README says which states are not drawn and why, and where each value comes from;
    - that sample data is only sample (on a landing, only what its pictures of the product and its filled fields hold: its figures are claims), and that the height of a raised frame is the drawing's and not a screen's;
    - for a landing, that `## Pictures to provide` of its README lists the marked spaces that wait for a photo, which are no defect, and which file is only a part of the page;
+   - for a piece, which has no states: that it is a piece; each format with its size and where it is seen, as `## Formats` of its README says (on paper, the distance of reading and that of the title); which picture is the seen one, the quarter and the 1:1; that `## Pictures to provide` lists the spaces that wait for a photo, which are no defect; that `## Where each fact comes from` holds the sources; and what each code opens, which a picture cannot show;
    - for a saved mock, that a `{{hole}}` is filled by the canvas's runtime and is no defect.
 
 6. **Relay the report** to the owner, in the owner's language: findings in priority order (Floor, Reflex, Finish), each with its rule id, evidence and what to change; what works well; and what the critic could not see, with a note of anything this skill left out (no screenshots, a failed width). Do not soften or add findings of your own. Offer no edit unless the owner asks for one.

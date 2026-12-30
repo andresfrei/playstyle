@@ -38,7 +38,7 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
    ```
 
    It writes the file and prints what differs. **Keep this first output for the report:** a later call compares with the file already written. Act on each key:
-   - `renamed` (first, so a renamed token is not also asked about as removed): ask with `AskUserQuestion`, in the owner's language, whether it is the same token under the code's name. On a yes, `--remove` the old name, change the Token cell of `design.md` to the new one, and change `var(--old)` to `var(--new)` in the drawings of `docs/playbook/design/`, leaving out `tokens.css` and `index.html`. A type style's variables carry a prefix, such as `var(--font-size-old)`.
+   - `renamed` (first, so a renamed token is not also asked about as removed): ask with `AskUserQuestion`, in the owner's language, whether it is the same token under the code's name. On a yes, `--remove` the old name, change the Token cell of `design.md` to the new one, and change `var(--old)` to `var(--new)` in the drawings of `docs/playbook/design/` (the `piece.css` of a piece too), leaving out `tokens.css` and `index.html`. A type style's variables carry a prefix, such as `var(--font-size-old)`.
    - `removed`, without the names you just removed: ask once, one question for the whole list, with keeping them first and recommended. Then run the command again with `--keep <name>` or `--remove <name>` for each. **Never remove without a yes:** the code may only have stopped being read. Say in the question that removing one also takes its row out of `design.md`, with its reason, and name the drawings that use its variable. On a yes, take that row out; a drawing that uses it stays as it is until the owner says which token takes its place. In the call with `--keep-all` this list is what is not built yet: name it and ask nothing.
    - `kept`: not in the code, and kept by the owner or because it is not built yet. Name it; do not ask again.
    - `unreadable`: read that line of the code yourself. `tokens.json`, `tokens.css` and `design.md` may hold an old value: name each in the report with what the code says. Do not write a value the script could not read.
@@ -103,4 +103,13 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
 
    Then, when step 3 copied the folder and `tokens.css` differs from the one in the copy (`cmp`), follow "When a shared sheet changes an approved screen" in `${CLAUDE_PLUGIN_ROOT}/skills/mock/references/approve.md` (`<plugin>` there is `${CLAUDE_PLUGIN_ROOT}`), for the approved drawings of all three folders of step 3. Ask nothing: the code decides the values.
 
-9. **Report** briefly, in the owner's language: what changed, with the old and the new value and where; what needs the owner; the approved screens and pages that now look different, as step 8 found; what was not written and why; and `docs/playbook/design/index.html`, the page to open in the browser. When nothing changed in any step, say so in one line.
+   A piece is rendered with another script. Render each approved format from the copy and as it is now, and `cmp` the two `<format>.png`:
+
+   ```text
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/render-piece.js" --out <scratch>/then/<piece> <scratch>/before/pieces/<piece>/<format>.html
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/render-piece.js" --out <scratch>/now/<piece> docs/playbook/design/pieces/<piece>/<format>.html
+   ```
+
+   A piece that looks different is only named: what was already published or printed does not change.
+
+9. **Report** briefly, in the owner's language: what changed, with the old and the new value and where; what needs the owner; the approved screens, pages and pieces that now look different, as step 8 found; what was not written and why; and `docs/playbook/design/index.html`, the page to open in the browser. When nothing changed in any step, say so in one line.

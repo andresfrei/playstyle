@@ -29,6 +29,15 @@ test('the copy is kept for an approved drawing of any of the three folders', () 
   }
 });
 
+test('what names the drawings includes the pieces', () => {
+  const step = (from, to) => skill.slice(skill.indexOf(from), skill.indexOf(to));
+  assert.ok(step('4. **Plan and write', '5. **Bring the files').includes('`piece.css`'));
+  const page = step('8. **Write the page.**', '9. **Report**');
+  assert.match(page, /scripts\/render-piece\.js" --out \S+ <scratch>\/before\/pieces\/<piece>\/<format>\.html/);
+  assert.match(page, /published or printed does not change/);
+  assert.ok(skill.includes('the approved screens, pages and pieces that now look different'));
+});
+
 const usageOf = (name) => /usage: [^'`\n]+/.exec(readFileSync(join(scripts, name), 'utf8'))[0];
 const flagsIn = (text) => text.match(/(?<![\w(-])--[a-z][a-z-]*/g) ?? [];
 
@@ -36,7 +45,8 @@ test('every script the skill runs exists, and takes the flags it is given', () =
   const commands = skill.split('\n').filter((line) => line.includes('/scripts/'));
   const used = new Set(commands.map((line) => /\/scripts\/([\w-]+\.js)/.exec(line)[1]));
   assert.deepEqual([...used].sort(), [
-    'contrast.js', 'design-page.js', 'design-values.js', 'read-tokens.js', 'sync-plan.js', 'tokens-css.js',
+    'contrast.js', 'design-page.js', 'design-values.js', 'read-tokens.js', 'render-piece.js', 'sync-plan.js',
+    'tokens-css.js',
   ]);
   for (const line of commands) {
     const name = /\/scripts\/([\w-]+\.js)/.exec(line)[1];
