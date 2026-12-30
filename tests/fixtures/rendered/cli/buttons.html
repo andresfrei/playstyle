@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What counts as a button, and a page that changes with its window</title>
+<style>
+body{margin:16px;font:16px/1.5 sans-serif;color:#222;background:#fff}
+.pad{display:inline-block;padding:8px 16px}
+.wide{display:none}
+#fold{height:100vh;transition:height 10s}
+@media (min-width: 1000px){.wide{display:block}}
+</style>
+</head>
+<body>
+<p class="wide" id="only-wide">Seen on a desk only.</p>
+<button id="button">Send</button>
+<div role="button" id="role">Send</div>
+<input type="submit" id="submit" value="Send">
+<a class="pad" id="filled" href="/a" style="background:#114488;color:#fff">Start</a>
+<a class="pad" id="outlined" href="/a" style="border:1px solid #114488">Start</a>
+<a class="pad" id="underlined" href="/a" style="border-bottom:1px solid #114488">Read more</a>
+<a class="pad" id="clear" href="/a" style="border:1px solid transparent">Read more</a>
+<a id="text" href="/a">Read more</a>
+<a class="pad" id="card" href="/a" style="background:#eee"><h2>Plan</h2><p>What it holds.</p></a>
+<a class="pad" id="no-address" style="background:#114488;color:#fff">Start</a>
+<div id="fold"></div>
+<div style="height:2000px"></div>
+</body>
+</html>
