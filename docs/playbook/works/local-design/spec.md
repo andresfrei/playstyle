@@ -132,14 +132,14 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 16d1 | `sync` names the colours of the code that are outside `meta.paths.tokens` | Fixtures: a colour outside, a copy of a token's, and nothing to say | Done |
 | 16d2 | `sync` tells a token that is not built yet from one the owner chose to keep | Fixtures for each, and one with nothing to say | Done |
 | 16d3 | `sync` names what a token keeps from the design because the code lacks it: a line height, a weight, the value of a theme | Fixtures for each, and one with nothing to say | Done |
-| 16e1 | The pilot in puntoverde: `init` | Step 2 of the Check: `design.md`, no line lost | In progress |
-| 16e2 | The pilot in puntoverde: `sync` | Step 2 of the Check: the values and the page; a second run changes nothing | Pending |
+| 16e1 | The pilot in puntoverde: `init` | Step 2 of the Check: `design.md`, no line lost | Done |
+| 16e2 | The pilot in puntoverde: `sync` | Step 2 of the Check: the values and the page; a second run changes nothing | In progress |
 | 16e3 | The pilot in puntoverde: `mock` draws the main components from the code | Step 2 of the Check | Pending |
 | 16e4 | The pilot in puntoverde: a screen drawn and approved | Step 2 of the Check | Pending |
 | 16e5 | The pilot in puntoverde: that screen built and compared | Step 2 of the Check | Pending |
 | 16e6 | The pilot in puntoverde: a colour changed in the code | Step 2 of the Check: it reaches `design.md`, the values and the page | Pending |
-| 16f1 | The pilot in an empty project: the design defined | Step 3 of the Check | Pending |
-| 16f2 | The pilot in an empty project: the logo | Step 3 of the Check | Pending |
+| 16f1 | The pilot in an empty project: the design defined | Step 3 of the Check | Done |
+| 16f2 | The pilot in an empty project: the logo | Step 3 of the Check | In progress |
 | 16f3 | The pilot in an empty project: a screen, and a second one left as a draft for 16g | Step 3 of the Check | Pending |
 | 16f4 | The pilot in an empty project: a landing page | Step 3 of the Check | Pending |
 | 16f5 | The pilot in an empty project: a post and a piece for paper | Step 3 of the Check | Pending |
@@ -148,4 +148,4 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 
 1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 14a and 14e are built at the same time, then 14b1, 14b2, 14c and 14d, which use 14a, then 14f and 14g, which use them all (local-design-21, -22): 14f1 and 14f2 at the same time, then 14f3 and 14g at the same time (local-design-23); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last: 16a to 16d at the same time, then 16e and 16f, which try them, then 16g, which goes on with the project of 16f, and 16h (local-design-24). The parts of 16e go one after the other, and so do those of 16f; the two lines go at the same time (local-design-26).
 
-The pilot of 16e is on the branch `playstyle-local-design` of puntoverde, in the worktree `../puntoverde-local-design`, made from `docs/w4-panel-prototypes` (7ca6b4a): its `main` holds documents only, no app. The owner answers what the skills ask; nobody plays that part. After unit 11 the screens of an app are designed without claude.ai.
+The pilot of 16e is on the branch `playstyle-local-design` of puntoverde, in the worktree `../puntoverde-local-design`, made from `docs/w4-panel-prototypes` (7ca6b4a): its `main` holds documents only, no app. The pilot of 16f is `../manija-piloto`, a repository of its own for Manija, an invented tool library (local-design-27). In both, the owner answers what the skills ask; nobody plays that part. Each part is run by an agent that did not see the skills written, and what it finds is corrected in the skill before the next part uses it. After unit 11 the screens of an app are designed without claude.ai.
