@@ -255,6 +255,47 @@ describe('render of a local file', { concurrency: true }, () => {
     assert.deepEqual(await sides('short'), ['right']);
   });
 
+  // The sides warned of for a fixture under a theme.
+  async function warned(html, theme, bleed = '12px') {
+    const { errors, warnings } = await render(html, { names: ['o.pdf'], args: ['--bleed', bleed, '--theme', theme] });
+    assert.deepEqual(errors, []);
+    // Without the other warnings, such as content larger than the bleed.
+    return sidesWarned(warnings).filter(Boolean);
+  }
+
+  for (const angle of ['45', '20', '8']) {
+    it(`does not warn of an edge slanted ${angle} degrees of a shape that goes on past the cut`, async () => {
+      assert.deepEqual(await warned('bleed-slant.html', `a${angle}`), []);
+    });
+  }
+
+  for (const [theme, name] of [['crossing', 'a circle that crosses the cut'], ['just', 'a circle that goes just past the bleed']]) {
+    it(`does not warn of ${name}`, async () => {
+      assert.deepEqual(await warned('bleed-circle.html', theme), []);
+    });
+  }
+
+  it('warns of a slanted band and of a circle that are clipped at the cut', async () => {
+    for (const angle of ['45', '20', '8']) {
+      assert.deepEqual(await warned('bleed-slant.html', `a${angle}-flush`), ['top'], angle);
+    }
+    assert.deepEqual(await warned('bleed-circle.html', 'crossing-flush'), ['top', 'bottom']);
+    assert.deepEqual(await warned('bleed-circle.html', 'just-flush'), ['left', 'top', 'right', 'bottom']);
+  });
+
+  it('warns of a ground that stops 1 mm outside or inside the cut, or on a tenth of a side at it', async () => {
+    const all = ['left', 'top', 'right', 'bottom'];
+    assert.deepEqual(await warned('bleed-short.html', 'outside', '3mm'), all);
+    assert.deepEqual(await warned('bleed-short.html', 'inside', '3mm'), all);
+    assert.deepEqual(await warned('bleed-short.html', 'tenth'), ['top']);
+  });
+
+  it('warns of a ground that does not reach, under a slanted band that goes on', async () => {
+    for (const angle of ['45', '20', '8']) {
+      assert.deepEqual(await warned('bleed-slant.html', `a${angle}-over`), ['left', 'top', 'right', 'bottom'], angle);
+    }
+  });
+
   it('refuses a drawing that the bleed would change, however little of it, and leaves no file', async () => {
     for (const [html, size] of [['bleed-child.html', '300x200'], ['bleed-moved.html', '297x420mm']]) {
       const dir = temp();

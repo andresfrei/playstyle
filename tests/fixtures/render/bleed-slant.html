@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+/* A band whose edge crosses the top cut at its middle, slanted by the theme's angle. */
+body { margin: 0; width: 100vw; height: 100vh; position: relative; background: #fff; }
+div { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+i { position: absolute; left: 50px; top: 0; width: 200px; height: 80px; background: #224466; transform-origin: 50% 0; }
+[data-theme^='a45'] i { transform: rotate(45deg); }
+[data-theme^='a20'] i { transform: rotate(20deg); }
+[data-theme^='a8'] i { transform: rotate(8deg); }
+[data-theme$='flush'] div { overflow: hidden; }
+/* The band goes on, over a ground that stops at the cut. */
+[data-theme$='over'] div { background: #e8c070; }
+</style>
+<div><i></i></div>

@@ -29,9 +29,12 @@
 // The bleed shows what the drawing places beyond its own edge (a photo with `inset: -3mm`), and
 // the page's background, the root's or the body's: a colour as it is, a gradient or an image
 // mirrored at each edge, so nothing inside is stretched. Where the ground does not reach, a
-// warning names the side: along more than 3% of it (and more than 16 px), the mean colour just
-// outside the cut differs by more than 32 of 255 in a channel from the one just inside, each mean
-// taken over 16 px along the cut and up to 12 px across it, no more than the bleed.
+// warning names the side. The side is read in runs of 16 px along the cut; a run differs when the
+// mean colour just outside the cut is more than 32 of 255 in a channel from the one just inside,
+// each mean taken up to 12 px across it, no more than the bleed. It counts when the edge between
+// the two, the depth where the colour changes most, is at the same px as in a differing run next
+// to it: a ground that stops leaves an edge parallel to the cut, and the slanted or rounded edge of
+// a shape that goes on does not. The counted runs must be more than 3% of the side (and 16 px).
 // With --bleed, content is "larger than the frame" only when it goes past the bleed too.
 //
 // The body is moved into boxes of our own to print, so a selector that asks for it as a child of
@@ -43,8 +46,13 @@
 // Not carried into the bleed: what an element's own overflow cuts (a wrapper of the frame's
 // size with overflow hidden). A repeated pattern is mirrored at the edge, not repeated.
 // Not detected by the warning: a ground close in colour to what shows beyond it, and a stretch
-// of less than 3% of a side; the warning is judged on screen, not on the PDF. A regular pattern
-// of hard shapes several px wide, lined up along a side, may be warned of although it goes on.
+// of less than 3% of a side; an edge that stops short of the bleed but is 3.6 degrees or more off
+// parallel to the cut (a ground tilted or ragged, the edge of a large curve); small shapes that
+// stop at the cut, each in one run of 16 px and spaced apart (8 or 14 px wide, 48 px from one to
+// the next). The warning is judged on screen, not on the PDF. It may be given although a shape
+// goes on: an edge under 3.6 degrees off parallel (none was given from 3.6 to 45), the flat top of
+// a large curve that ends less than about 10 px past the cut (a circle of 1000 px radius), and a
+// regular pattern of hard shapes several px wide, lined up along a side.
 //
 // A page that did not come out whole (no such file, a sheet, script, image or font that did not
 // load, a remote address, a page error, one single colour, the timeout) is an error that names
