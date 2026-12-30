@@ -3,6 +3,7 @@
 //
 //   stray-colors.js --tokens <tokens.json> <app folder>...
 //
+// The tokens are a `tokens.json`, or what `read-tokens.js` prints (`{ tokens, skipped }`).
 // Run from the repository root: `meta.paths.tokens` and the places printed are relative to it.
 // Prints `{ outside, copies, unread, files }` as JSON. `outside` lists the colours no colour
 // token has in any theme; `copies` the ones equal to a token's (`token` names it), written by
@@ -48,7 +49,9 @@ function readTokensJson(path) {
   } catch (error) {
     throw new Error(`${path}: ${error.message}`);
   }
-  if (tokens === null || typeof tokens !== 'object' || Array.isArray(tokens)) throw new Error(`${path}: not a tokens object`);
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  if (isObject(tokens) && isObject(tokens.tokens) && !('version' in tokens)) tokens = tokens.tokens;
+  if (!isObject(tokens)) throw new Error(`${path}: not a tokens object`);
   return tokens;
 }
 

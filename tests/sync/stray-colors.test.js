@@ -182,6 +182,22 @@ test('exits 2 with a message on a usage error, or with a file or folder that is 
   }
 });
 
+test('takes what read-tokens.js prints as it takes a tokens.json', (t) => {
+  const files = {
+    'src/theme.css': ':root { --color-primary: #17803a; }\n',
+    'src/brand.ts': "export const brand = { sign: '#ffcc00', primary: '#17803a' };\n",
+  };
+  const root = app(t, files, {});
+  const reader = fileURLToPath(new URL('../../plugins/playstyle/scripts/read-tokens.js', import.meta.url));
+  const read = spawnSync(process.execPath, [reader, '--name', 'Shop', 'src/theme.css'], { cwd: root, encoding: 'utf8' });
+  assert.equal(read.status, 0, read.stderr);
+  writeFileSync(join(root, 'code.json'), read.stdout);
+  const result = run(root, ['--tokens', 'code.json', 'src']);
+  assert.equal(result.status, 0, result.stderr);
+  const out = JSON.parse(result.stdout);
+  assert.deepEqual([values(out.outside), values(out.copies), out.files], [['#ffcc00'], ['#17803a'], 1]);
+});
+
 test('gives the same bytes twice', (t) => {
   const root = app(t, { 'b.css': '.a { color: #222222 }\n', 'a.css': '.a { color: #111111 }\n' }, tokensOf({}));
   const first = run(root).stdout;
