@@ -56,6 +56,17 @@ test('the parts of a README that the skill and the agent read are in the templat
   }
 });
 
+test('the critic names the critic rules of rules.json, those of a landing apart', () => {
+  const rules = JSON.parse(read('rules/rules.json')).filter((r) => r.checks.includes('critic'));
+  const idsIn = (text) => [...text.matchAll(/`((?:floor|reflex|finish)\/[a-z0-9-]+)`/g)].map((m) => m[1]).sort();
+  const step = agent.slice(agent.indexOf('\n2. Read `rules.json`'), agent.indexOf('\n3. Judge beyond'));
+  const [, always, landing] = /Always: (.*?) On a Landing also: (.*?) Judge each/.exec(step) ?? [];
+  assert.ok(always && landing, 'the two lists are not there');
+  const idsWhere = (test) => rules.filter(test).map((r) => r.id).sort();
+  assert.deepEqual(idsIn(always), idsWhere((r) => !r.modes));
+  assert.deepEqual(idsIn(landing), idsWhere((r) => r.modes?.includes('landing')));
+});
+
 test('step 3, which compare and audit point to, is the one that finds the code', () => {
   assert.match(skill, /^3\. \*\*Find the code\.\*\*/m);
   assert.match(skill, /^4\. \*\*Take the screenshots\*\*/m);

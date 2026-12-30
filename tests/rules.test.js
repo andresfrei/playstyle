@@ -23,12 +23,40 @@ test('every rule in rules.json validates', () => {
   assert.deepEqual(validateRules(rules), []);
 });
 
-test('the set has 15 floor, 16 reflex and 9 finish rules', () => {
+test('the set has 15 floor, 21 reflex and 9 finish rules', () => {
   const count = (tier) => rules.filter((r) => r.tier === tier).length;
   assert.equal(count('floor'), 15);
-  assert.equal(count('reflex'), 16);
+  assert.equal(count('reflex'), 21);
   assert.equal(count('finish'), 9);
-  assert.equal(rules.length, 40);
+  assert.equal(rules.length, 45);
+});
+
+test('the rules for a landing alone are the five of its critic', () => {
+  const landing = rules.filter((r) => r.modes?.join() === 'landing').map((r) => r.id);
+  assert.deepEqual(landing, [
+    'reflex/clear-offer',
+    'reflex/one-ask',
+    'reflex/own-shape',
+    'reflex/sourced-proof',
+    'reflex/real-picture',
+  ]);
+});
+
+test('the validator accepts the modes of a rule', () => {
+  assert.deepEqual(validateRule({ ...valid(), modes: ['operate', 'read', 'landing'] }), []);
+});
+
+test('the validator rejects modes that are empty, unknown, duplicated or not an array', () => {
+  for (const [modes, message] of [
+    [[], /modes must be a non-empty array/],
+    [['print'], /modes has unknown value "print"/],
+    [['read', 'read'], /modes has duplicate values/],
+    ['landing', /modes must be a non-empty array/],
+    [undefined, /modes must be a non-empty array/],
+  ]) {
+    const errors = validateRule({ ...valid(), modes });
+    assert.ok(errors.some((e) => message.test(e)), `${JSON.stringify(modes)}: ${errors}`);
+  }
 });
 
 test('rule ids are unique', () => {

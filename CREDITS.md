@@ -1,6 +1,6 @@
 # Credits
 
-Playstyle's rules are its own, written for apps. The ideas come from [Impeccable](https://impeccable.style), [Taste Skill](https://tasteskill.dev), [Hallmark](https://usehallmark.com) and the rules of Claude's artifact types. No code is copied.
+Playstyle's rules are its own, written for apps. The ideas come from [Impeccable](https://impeccable.style), [Taste Skill](https://tasteskill.dev), [Hallmark](https://usehallmark.com), [unslop-ui](https://github.com/una/unslop-ui) (MIT) and the rules of Claude's artifact types. No code is copied.
 
 | Rule | Idea | Source |
 |------|------|--------|
@@ -35,6 +35,11 @@ Playstyle's rules are its own, written for apps. The ideas come from [Impeccable
 | `reflex/screen-states` | Empty, loading and error states | playstyle spec; Claude's artifact design rules |
 | `reflex/honest-feedback` | Honest success and toast feedback | [Hallmark 70, 16](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); [Taste Skill "Copy and links"](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) |
 | `reflex/copy-tells` | Copy that gives itself away | [Hallmark 19](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); Claude's artifact design rules |
+| `reflex/clear-offer` | The first screen says what, for whom and what next | [Taste Skill "Public opening"](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md); [unslop-ui 15, 16](https://github.com/una/unslop-ui) |
+| `reflex/one-ask` | One main ask, in the same words | [unslop-ui 25](https://github.com/una/unslop-ui); [Hallmark 19](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md) |
+| `reflex/own-shape` | Sections that fit this product only | [Hallmark 8](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); Claude's artifact design rules |
+| `reflex/sourced-proof` | Every proof has a source | [Hallmark 46a](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); [unslop-ui 20](https://github.com/una/unslop-ui); [Taste Skill "Finish"](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md); Claude's artifact design rules |
+| `reflex/real-picture` | The product shown as it is | [unslop-ui 8](https://github.com/una/unslop-ui); [Hallmark 80, 84](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md) |
 | `finish/tabular-numbers` | Tabular numerals | [Hallmark F6](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); Claude's artifact design rules |
 | `finish/one-primary` | One primary button | [Hallmark F4](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); [Taste Skill "Copy and links"](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) |
 | `finish/one-system` | One button, card and radius style | [Hallmark F15](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); [Taste Skill "One system"](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) |

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Runs the rendered rules on one or more URLs in headless Chromium (never a phone).
 //
-//   check-rendered.js [--widths 390,820,1440] [--mode read|operate] [--theme <id>]
+//   check-rendered.js [--widths 390,820,1440] [--mode read|operate|landing] [--theme <id>]
 //                     [--timeout ms] <url>...
 //
 // Each URL (http, https or file://) is rendered at phone 390, tablet 820 and desktop
 // 1440 px unless --widths says otherwise. --mode tells the rules which kind of screen
-// it is; reflex/line-length runs only on a Read screen. --theme sets data-theme="<id>" on the
+// it is; reflex/line-length runs only on a Read or Landing screen. --theme sets data-theme="<id>" on the
 // root element after the load and asks for the dark colour scheme when <id> is `dark`, the light
 // one otherwise; without it the page is as it is, in the light scheme. One theme per run.
 // --timeout (30000 ms) is the total budget of each URL at each width, load and rules together:
@@ -25,9 +25,10 @@
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_WIDTHS } from '../checker/rendered/widths.js';
+import { MODES } from '../rules/schema.js';
 
 const USAGE =
-  'usage: check-rendered.js [--widths 390,820,1440] [--mode read|operate] [--theme <id>] ' +
+  'usage: check-rendered.js [--widths 390,820,1440] [--mode read|operate|landing] [--theme <id>] ' +
   '[--timeout ms] <url>...';
 
 class UsageError extends Error {}
@@ -49,7 +50,7 @@ export function parseArgs(argv) {
       options.widths = widths;
     } else if (arg === '--mode') {
       const mode = value(i++, arg);
-      if (mode !== 'read' && mode !== 'operate') throw new UsageError('--mode is read or operate');
+      if (!MODES.includes(mode)) throw new UsageError('--mode is read, operate or landing');
       options.mode = mode;
     } else if (arg === '--theme') {
       const theme = value(i++, arg);

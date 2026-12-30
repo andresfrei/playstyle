@@ -58,7 +58,7 @@ Run from the repository root. `<scratch>` is a new folder outside the repository
    Imported from: <link>, artboards <name with .dc.html> (<first 12 characters of its sha256>, <date>), <the next one>
 
    - Job: <what a person does here>
-   - Route: <route, or none> - Mode: <Operate or Read> - Device: <device and size> - Scheme: <light, dark or both>
+   - Route: <route, or none> - Mode: <Operate, Read or Landing> - Device: <device and size> - Scheme: <light, dark or both>
    - Reached from: <each screen and the link or button in it that opens this one, or "to define">
 
    ## States

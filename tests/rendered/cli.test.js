@@ -77,6 +77,12 @@ test('parseArgs reads widths, mode and timeout, and defaults to the three widths
   assert.deepEqual(options.urls, [clean]);
 });
 
+test('parseArgs takes each of the three modes', () => {
+  for (const mode of ['read', 'operate', 'landing']) {
+    assert.equal(parseArgs(['--mode', mode, clean]).mode, mode);
+  }
+});
+
 test('runs through a symlink to the script', () => {
   const dir = mkdtempSync(join(tmpdir(), 'check-rendered-'));
   try {
