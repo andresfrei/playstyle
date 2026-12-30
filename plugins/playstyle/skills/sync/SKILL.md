@@ -35,7 +35,7 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
    node "${CLAUDE_PLUGIN_ROOT}/scripts/stray-colors.js" --tokens <scratch>/code.json <folder>...
    ```
 
-   - `outside`: colours that no token has. Open the files it names. One that defines colours for the rest of the code is a source you missed: add it and run the reader again, then this. Any other goes in the report by colour, with its places, as what the design does not know.
+   - `outside`: colours that no token has. Open the files it names. One that defines colours for the rest of the code is a source you missed: add it and run the reader again, then this. Each colour it named must now be a token of `<scratch>/code.json`: a file listed as a source is no longer looked at here, so one the reader took nothing from is left out of the sources again, and of one it took only in part the missing colours are named in the report. Any other goes in the report by colour, with its places, as what the design does not know.
    - `copies`: a token's value written by hand, which will not follow when the token changes. Name them in one line.
    - `unread`: name it.
 

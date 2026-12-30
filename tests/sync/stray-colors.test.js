@@ -123,6 +123,12 @@ test('lists a token value that is not a colour, and an alias to nothing', (t) =>
   assert.match(out.unread[0].reason, /token `a` \(theme `light`\)/);
 });
 
+test('a token defined only in the dark theme is known, and nothing is said of the light one', (t) => {
+  const tokens = tokensOf({ glow: { dark: '#1f6b3a' }, halo: '{glow}' }, { themes: ['light', 'dark'] });
+  const out = report(t, { 'a.css': '.a { color: #1f6b3a }\n' }, tokens);
+  assert.deepEqual([out.unread, out.outside, out.copies.map((c) => c.token)], [[], [], ['glow, halo']]);
+});
+
 test('does not read comments, longer strings, class names or templates with parts', (t) => {
   const out = report(t, {
     'a.css': '/* #111111 */\n#add { content: "#222222"; background: url(x.svg#bad) /* #333333 */ }\n',

@@ -220,10 +220,14 @@ function tokenColours(tokens, unread) {
       let value = valueIn(token, theme);
       const seen = new Set([token?.name]);
       let alias;
+      let from = token;
       while (typeof value === 'string' && (alias = ALIAS.exec(value.trim())) && !seen.has(alias[1])) {
         seen.add(alias[1]);
-        value = valueIn(byName.get(alias[1]), theme);
+        from = byName.get(alias[1]);
+        value = valueIn(from, theme);
       }
+      // Defined only in another theme, which is read in its own turn.
+      if (value === undefined && themed(from?.value)) continue;
       const text = typeof value === 'string' ? value.trim() : '';
       if (NOT_A_COLOUR.has(text.toLowerCase())) continue;
       const [first] = literalsOf(text, true);
