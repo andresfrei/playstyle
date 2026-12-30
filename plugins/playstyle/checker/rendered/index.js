@@ -23,6 +23,9 @@ import * as visibleAtRest from './floor/visible-at-rest.js';
 import * as noLoadErrors from './floor/no-load-errors.js';
 import * as minTextSize from './floor/min-text-size.js';
 import * as lineLength from './reflex/line-length.js';
+import * as firstScreen from './reflex/first-screen.js';
+import * as shortOpening from './reflex/short-opening.js';
+import * as noPatternGround from './reflex/no-pattern-ground.js';
 import * as headingRhythm from './finish/heading-rhythm.js';
 import * as straggler from './finish/straggler.js';
 import * as reservedHelper from './finish/reserved-helper.js';
@@ -45,6 +48,9 @@ const modules = [
   noLoadErrors,
   minTextSize,
   lineLength,
+  firstScreen,
+  shortOpening,
+  noPatternGround,
   headingRhythm,
   straggler,
   reservedHelper,

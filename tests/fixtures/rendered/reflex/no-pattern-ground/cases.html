@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="playstyle-mode" content="landing">
+<title>One pattern for each query</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #111; }
+  section { position: relative; min-height: 600px; padding: 16px; }
+  h1 { font-size: 32px; }
+  .layer { position: absolute; top: 0; left: 0; pointer-events: none; }
+</style>
+<style id="case"></style>
+</head>
+<body>
+<section id="opening">
+  <h1>Rent a bike today</h1>
+  <p>City bikes by the hour.</p>
+</section>
+<section id="how"><h2>How it works</h2><p>Pick it up and ride.</p></section>
+<script>
+  // ?case=name with tile, line, w and h where the case uses them.
+  const q = new URLSearchParams(location.search);
+  const n = (key, fallback) => Number(q.get(key) ?? fallback);
+  const tile = n('tile', 40);
+  const line = n('line', 1);
+  const grid = `background-image: linear-gradient(#ddd ${line}px, transparent ${line}px), linear-gradient(90deg, #ddd ${line}px, transparent ${line}px); background-size: ${tile}px ${tile}px;`;
+  const dots = `background-image: radial-gradient(#ccc ${line}px, transparent ${line}px); background-size: ${tile}px ${tile}px;`;
+  const svg = (body) =>
+    `background-image: url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'>${body}</svg>`)}");`;
+  const css = {
+    grid: `#opening { ${grid} }`,
+    dots: `body { ${dots} }`,
+    html: `html { ${grid} }`,
+    repeating: `#opening::after { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(0deg, transparent 0 39px, rgba(0,0,0,0.1) 39px 40px), repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,0,0,0.1) 39px, rgba(0,0,0,0.1) 40px); }`,
+    split: `#opening::before, #opening::after { content: ""; position: absolute; inset: 0; } #opening::before { background: repeating-linear-gradient(#ddd 0 1px, transparent 1px 30px); }`,
+    wrapper: `#wrap { ${grid} }`,
+    layer: `#layer { width: ${n('w', 100)}%; height: ${n('h', 100)}%; ${grid} }`,
+    tileSvg: svg("<path d='M0 .5H31.5V32' fill='none' stroke='#ddd'/>").replace(/^/, '#opening { ') + ' }',
+    dotSvg: `#opening { ${svg("<circle cx='2' cy='2' r='1' fill='#ccc'/>")} }`,
+    oneWaySvg: `#opening { ${svg("<path d='M0 .5H32' fill='none' stroke='#ddd'/>")} }`,
+    inline: `svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }`,
+  };
+  const name = q.get('case') ?? 'grid';
+  document.getElementById('case').textContent = css[name];
+  const opening = document.getElementById('opening');
+  if (name === 'layer') opening.insertAdjacentHTML('afterbegin', '<div id="layer" class="layer"></div>');
+  if (name === 'wrapper') {
+    const wrap = document.createElement('div');
+    wrap.id = 'wrap';
+    wrap.append(...document.querySelectorAll('section'));
+    document.body.prepend(wrap);
+  }
+  if (name === 'inline') {
+    opening.insertAdjacentHTML(
+      'afterbegin',
+      `<div class="layer" style="right: 0; bottom: 0"><svg id="art" aria-hidden="true"><defs><pattern id="p" width="${tile}" height="${tile}" patternUnits="userSpaceOnUse"><path d="M ${tile} 0 H 0 V ${tile}" fill="none" stroke="#ddd"/></pattern></defs><rect width="100%" height="100%" fill="url(#p)"/></svg></div>`,
+    );
+  }
+</script>
+</body>
+</html>
