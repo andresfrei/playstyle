@@ -3,7 +3,7 @@
 // headless Chromium that reaches no network.
 //
 //   render-file.js --size <W>x<H>[px|mm|in] --out <file.png|file.pdf> [--out ...]
-//                  [--theme <id>] [--timeout ms] <file.html>
+//                  [--bleed <n>[px|mm|in]] [--theme <id>] [--timeout ms] <file.html>
 //
 // --size applies its unit to both sides, px when none is given; only mm and in take decimals.
 // Each side is at most 20000 px. --out is repeated for a PNG and a PDF of the same page; the
@@ -17,6 +17,30 @@
 // end, and an endless one is stopped, which leaves what it moved at its own style. Nothing is
 // scaled down to fit: content larger than the frame is cut, and `warnings` says both sizes.
 //
+// --bleed is for a piece printed on paper: the PDF's page is larger than the cut (--size) by
+// that much on each side, up to 25 mm, so a cut slightly off leaves no white line. It needs a
+// .pdf among the --out; a PNG of the same run is the cut, as without it. Units and decimals as
+// in --size. Inside the cut the PDF is the same as without it: the layout is that of the cut.
+// The bleed shows what the drawing places beyond its own edge (a photo with `inset: -3mm`), and
+// the page's background, the root's or the body's: a colour as it is, a gradient or an image
+// mirrored at each edge, so nothing inside is stretched. Where the ground does not reach, a
+// warning names the side: along more than 3% of it (and more than 16 px), the mean colour just
+// outside the cut differs by more than 32 of 255 in a channel from the one just inside, each mean
+// taken over 16 px along the cut and up to 12 px across it, no more than the bleed.
+// With --bleed, content is "larger than the frame" only when it goes past the bleed too.
+//
+// The body is moved into boxes of our own to print, so a selector that asks for it as a child of
+// the root (`html > body`: write `body`) no longer matches. Whatever changes the drawing inside
+// the cut, that or any other cause, is an error: the window with the boxes is compared with the
+// PNG, and more than 64 px that differ by over 64 of 255 in a channel fail the run. Not detected
+// by it: a fainter or smaller change, and one that only the print makes.
+//
+// Not carried into the bleed: what an element's own overflow cuts (a wrapper of the frame's
+// size with overflow hidden). A repeated pattern is mirrored at the edge, not repeated.
+// Not detected by the warning: a ground close in colour to what shows beyond it, and a stretch
+// of less than 3% of a side; the warning is judged on screen, not on the PDF. A regular pattern
+// of hard shapes several px wide, lined up along a side, may be warned of although it goes on.
+//
 // A page that did not come out whole (no such file, a sheet, script, image or font that did not
 // load, a remote address, a page error, one single colour, the timeout) is an error that names
 // every cause, and no --out is left, also none of an earlier run. A usage error touches no file.
@@ -25,8 +49,10 @@
 // fixed height) or placed above or left of the frame; a font or image that the page declares and
 // never uses; an empty or wrong file that answers as a style sheet.
 //
-// Output, on stdout, as JSON (the PNG's size in the px used, the PDF's as asked):
-//   { outputs: [{ path, format, width, height, unit }], warnings: [], errors: [{ message }] }
+// Output, on stdout, as JSON (the PNG's size in the px used, the PDF's as asked; with --bleed
+// the size of the PDF's page, and the bleed as written):
+//   { outputs: [{ path, format, width, height, unit, bleed? }], warnings: [],
+//     errors: [{ message }] }
 //
 // Exit codes: 0 rendered; 2 a usage error or any failure.
 import { realpathSync } from 'node:fs';
@@ -37,9 +63,11 @@ import { clearOutputs, LAUNCH, renderFile } from '../render/file.js';
 
 const USAGE =
   'usage: render-file.js --size <W>x<H>[px|mm|in] --out <file.png|file.pdf> [--out ...] ' +
-  '[--theme <id>] [--timeout ms] <file.html>';
+  '[--bleed <n>[px|mm|in]] [--theme <id>] [--timeout ms] <file.html>';
 
 const PX = { px: 1, mm: 96 / 25.4, in: 96 };
+// Printers ask for 2 to 5 mm, large formats for a little more.
+const MAX_BLEED = 25 * PX.mm;
 
 export class UsageError extends Error {}
 
@@ -57,6 +85,16 @@ export function parseSize(text) {
   return { unit, value, exact, px };
 }
 
+function parseBleed(text) {
+  const found = /^(\d+(?:\.\d+)?)(px|mm|in)?$/.exec(text);
+  if (!found) throw new UsageError(`--bleed takes <n>[px|mm|in], not ${text}`);
+  const [, n, unit = 'px'] = found;
+  if (unit === 'px' && n.includes('.')) throw new UsageError('--bleed in px takes whole numbers');
+  const px = Number(n) * PX[unit];
+  if (!(px > 0 && px <= MAX_BLEED)) throw new UsageError(`--bleed takes more than 0 and up to 25 mm, not ${text}`);
+  return { px, text: `${n}${unit}` };
+}
+
 export function parseArgs(argv) {
   const options = { html: undefined, outs: [], size: undefined, theme: undefined, timeout: 30000 };
   const value = (i, flag) => {
@@ -67,6 +105,8 @@ export function parseArgs(argv) {
     const arg = argv[i];
     if (arg === '--size') {
       options.size = parseSize(value(i++, arg));
+    } else if (arg === '--bleed') {
+      options.bleed = parseBleed(value(i++, arg));
     } else if (arg === '--out') {
       // Only these two extensions, so that clearing an output never removes a source.
       const path = resolve(value(i++, arg));
@@ -92,6 +132,9 @@ export function parseArgs(argv) {
   if (!options.size) throw new UsageError('--size is required');
   if (options.outs.length === 0) throw new UsageError('--out <file.png|file.pdf> is required');
   if (options.html === undefined) throw new UsageError('give the .html file');
+  if (options.bleed && !options.outs.some((out) => out.format === 'pdf')) {
+    throw new UsageError('--bleed is for a PDF: give an --out <file.pdf>');
+  }
   return options;
 }
 

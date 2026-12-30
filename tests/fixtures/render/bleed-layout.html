@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0; display: flow-root; height: 100dvh; overflow: hidden; position: relative;
+  background: linear-gradient(160deg, #123456, #e8c070);
+  font: 2.2vw/1.4 sans-serif; color: #fff;
+}
+.band { position: absolute; left: 0; top: 0; width: 50vw; height: 12vh; background: #00aa55; }
+.share { width: 40%; height: 10%; margin: 25vh 0 0 10%; background: #aa2255; }
+p { margin: 3vh 8vw; width: 60%; }
+.pin { position: fixed; right: 4vmin; bottom: 4vmin; width: 8vmin; height: 8vmin; background: #000; }
+.wide { position: absolute; left: 20%; bottom: 20%; width: 30px; height: 30px; background: #fff; }
+/* Between the width of an A3 (1123 px) and that of the page with bleed (1145 px). */
+@media (min-width: 1130px) { .wide { background: #f00; width: 300px; } }
+@media (max-width: 1123px) { .share { border: 6px solid #ffee00; } }
+</style>
+<div class="band"></div>
+<div class="share"></div>
+<p>A3 poster text that wraps over several lines, so that a change of the width of the page would
+move the breaks: one two three four five six seven eight nine ten eleven twelve.</p>
+<div class="pin"></div>
+<div class="wide"></div>
