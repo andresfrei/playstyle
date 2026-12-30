@@ -6,6 +6,10 @@
 // Prose is a paragraph, list item or quote that wraps onto at least two lines.
 // The characters per line are the width of the text box divided by the average width
 // of a character of that text, measured in its own font.
+//
+// A graphic piece counts only the maximum, on any block of its body that wraps, decoration
+// apart. There the lines are read as drawn: the average of all but the last one.
+// Known limits: rotated text and the text of an SVG are not counted.
 export const id = 'reflex/line-length';
 export const elements = true; // it looks for the elements marked with data-mode itself
 
@@ -13,7 +17,8 @@ const MIN = 45;
 const MAX = 75;
 const MODES = ['read', 'landing'];
 
-export async function check(page, { mode, width }) {
+export async function check(page, { mode, width, piece }) {
+  if (piece) return checkPiece(page);
   return page.evaluate(
     ({ mode: forced, min, max, modes }) => {
       const ps = window.__playstyle;
@@ -51,4 +56,50 @@ export async function check(page, { mode, width }) {
     },
     { mode: mode ?? null, min: width <= 480 ? 0 : MIN, max: MAX, modes: MODES },
   );
+}
+
+function checkPiece(page) {
+  return page.evaluate((max) => {
+    const ps = window.__playstyle;
+    const blockOf = (el) => {
+      for (let e = el; e && e !== document.body; e = e.parentElement) {
+        const display = getComputedStyle(e).display;
+        if (display !== 'inline' && display !== 'contents') return e;
+      }
+      return document.body;
+    };
+    const blocks = new Map();
+    for (const { node, el } of ps.spokenText()) {
+      if (el instanceof SVGElement) continue;
+      const block = blockOf(el);
+      if (!blocks.has(block)) blocks.set(block, []);
+      blocks.get(block).push(node);
+    }
+    const range = document.createRange();
+    const found = [];
+    for (const [block, nodes] of blocks) {
+      const lines = []; // { top, left, chars }
+      for (const node of nodes) {
+        for (const word of node.nodeValue.matchAll(/\S+/g)) {
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const r = range.getClientRects()[0];
+          if (!r) continue;
+          const line = lines.at(-1);
+          if (line && Math.abs(r.top - line.top) <= r.height / 2) line.chars += word[0].length + 1;
+          else lines.push({ top: r.top, chars: word[0].length });
+        }
+      }
+      if (lines.length < 2) continue; // does not wrap
+      const full = lines.slice(0, -1);
+      const perLine = Math.round(full.reduce((sum, line) => sum + line.chars, 0) / full.length);
+      if (perLine > max) {
+        found.push({
+          selector: ps.selectorOf(block),
+          message: `About ${perLine} characters a line; prose should have at most ${max}`,
+        });
+      }
+    }
+    return found;
+  }, MAX);
 }

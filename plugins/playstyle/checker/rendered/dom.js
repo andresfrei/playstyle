@@ -309,10 +309,12 @@ export function installHelpers() {
   // browser stacks at that point. Returns null (unknown) when an image, video, canvas,
   // gradient or blend mode is behind it, when something else paints in front of it,
   // or when the point is not in the viewport. `includeSelf` counts the element's own
-  // background as part of what is behind.
+  // background as part of what is behind. On a piece (`ps.onPiece`), the text of an SVG is
+  // read through its drawing; on a screen it is unknown.
   ps.backgroundBehind = (el, x, y, includeSelf) => {
     const host = ps.boxHost(el);
     if (!host || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null;
+    if (ps.onPiece && host instanceof SVGElement && host.closest('text')) return behindSvgText(host, x, y);
     const stack = document.elementsFromPoint(x, y);
     const at = stack.indexOf(host);
     if (at === -1) return null;
@@ -339,6 +341,69 @@ export function installHelpers() {
     }
     let result = ps.canvasColor();
     for (let i = layers.length - 1; i >= 0; i--) result = ps.blend(layers[i][0], result, layers[i][1]);
+    return result;
+  };
+
+  // Whether something changes what an element paints beyond a plain colour.
+  const altered = (e) => {
+    const cs = getComputedStyle(e);
+    return (
+      cs.filter !== 'none' ||
+      cs.clipPath !== 'none' ||
+      cs.maskImage !== 'none' ||
+      e.hasAttribute('mask') ||
+      cs.mixBlendMode !== 'normal'
+    );
+  };
+
+  // The colour behind the text of an SVG: the plain boxes behind the <svg>, then its shapes drawn
+  // before the text that hold the point, each of one solid fill or stroke. Null for anything else:
+  // a gradient, a pattern, a picture, a <use>, an effect, or a shape in front.
+  // Known limit: other <text> behind the letters is not counted.
+  const behindSvgText = (el, x, y) => {
+    let svg = el.ownerSVGElement;
+    while (svg.ownerSVGElement) svg = svg.ownerSVGElement;
+    const text = el.closest('text');
+    for (let e = el; e && e !== svg.parentElement; e = e.parentElement) if (altered(e)) return null;
+    const own = getComputedStyle(el);
+    if (own.stroke !== 'none' && parseFloat(own.strokeWidth) > 0) return null; // a halo
+
+    const layers = []; // in the order they are painted
+    const drawn = 'path, rect, circle, ellipse, line, polyline, polygon, image, use, foreignObject';
+    for (const shape of svg.querySelectorAll(drawn)) {
+      if (shape.closest('defs, clipPath, mask, pattern, symbol, marker') || !ps.isRendered(shape)) continue;
+      if (!(shape instanceof SVGGeometryElement)) {
+        const r = shape.getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return null;
+        continue;
+      }
+      const matrix = shape.getScreenCTM();
+      if (!matrix) continue;
+      const local = new DOMPoint(x, y).matrixTransform(matrix.inverse());
+      const cs = getComputedStyle(shape);
+      const paints = [];
+      if (cs.fill !== 'none' && shape.isPointInFill(local)) paints.push([cs.fill, Number(cs.fillOpacity)]);
+      if (cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 && shape.isPointInStroke(local)) {
+        paints.push([cs.stroke, Number(cs.strokeOpacity)]);
+      }
+      if (paints.length === 0) continue;
+      // The opacity of a group that holds the text too does not change what is between them.
+      let opacity = 1;
+      for (let e = shape; e && e !== svg && !e.contains(text); e = e.parentElement) {
+        opacity *= Number(getComputedStyle(e).opacity);
+      }
+      if (opacity === 0) continue;
+      if (text.compareDocumentPosition(shape) & Node.DOCUMENT_POSITION_FOLLOWING) return null;
+      for (let e = shape; e && e !== svg; e = e.parentElement) if (altered(e)) return null;
+      for (const [paint, alpha] of paints) {
+        if (paint.includes('url(')) return null;
+        const c = ps.parseColor(paint);
+        layers.push([c, c[3] * alpha * opacity]);
+      }
+    }
+    let result = ps.backgroundBehind(svg, x, y, true);
+    if (!result) return null;
+    for (const [color, alpha] of layers) result = ps.blend(color, result, alpha);
     return result;
   };
 
