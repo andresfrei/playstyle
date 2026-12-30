@@ -1,12 +1,20 @@
 #!/usr/bin/env node
 // Runs the rendered rules on one or more URLs in headless Chromium (never a phone).
 //
-//   check-rendered.js [--widths 390,820,1440] [--mode read|operate|landing] [--theme <id>]
+//   check-rendered.js [--widths 390,820,1440] [--mode read|operate|landing|piece] [--theme <id>]
 //                     [--timeout ms] <url>...
 //
 // Each URL (http, https or file://) is rendered at phone 390, tablet 820 and desktop
 // 1440 px unless --widths says otherwise. --mode tells the rules which kind of screen
-// it is; reflex/line-length runs only on a Read or Landing screen. --theme sets data-theme="<id>" on the
+// it is; reflex/line-length runs only on a Read or Landing screen.
+//
+// A graphic piece (--mode piece, or <meta name="playstyle-mode" content="piece">) is rendered
+// once, in a window of its own size, whatever --widths says: <meta name="playstyle:size"
+// content="1080x1350"> (on paper, such as "297x420mm"). A size out of the formats of
+// pieces/formats.js also needs <meta name="playstyle:seen" content="...">: "phone", "hand" or
+// "1m title 3m". A piece that lacks what it needs is an entry of `errors`.
+//
+// --theme sets data-theme="<id>" on the
 // root element after the load and asks for the dark colour scheme when <id> is `dark`, the light
 // one otherwise; without it the page is as it is, in the light scheme. One theme per run.
 // --timeout (30000 ms) is the total budget of each URL at each width, load and rules together:
@@ -15,7 +23,10 @@
 // Output, on stdout, as JSON:
 //   { findings: [{ rule, tier, url, width, selector, message }],
 //     errors:   [{ url, width, rule?, message }],
-//     summary:  { urls, widths, total, byTier, byRule, errors, theme? } }  (theme: only if given)
+//     summary:  { urls, widths, total, byTier, byRule, errors, theme?, pieces? } }
+// (theme: only if given; pieces: [{ url, format, width, height }], only when the run has some,
+// with format null for a size out of the table. `widths` holds the widths of the screens, so it
+// is empty when every URL is a piece; a finding of a piece has the piece's width.)
 //
 // Exit codes:
 //   0  no Floor finding (Reflex and Finish findings do not change the code)
@@ -28,7 +39,7 @@ import { DEFAULT_WIDTHS } from '../checker/rendered/widths.js';
 import { MODES } from '../rules/schema.js';
 
 const USAGE =
-  'usage: check-rendered.js [--widths 390,820,1440] [--mode read|operate|landing] [--theme <id>] ' +
+  'usage: check-rendered.js [--widths 390,820,1440] [--mode read|operate|landing|piece] [--theme <id>] ' +
   '[--timeout ms] <url>...';
 
 class UsageError extends Error {}
@@ -50,7 +61,7 @@ export function parseArgs(argv) {
       options.widths = widths;
     } else if (arg === '--mode') {
       const mode = value(i++, arg);
-      if (!MODES.includes(mode)) throw new UsageError('--mode is read, operate or landing');
+      if (!MODES.includes(mode)) throw new UsageError('--mode is read, operate, landing or piece');
       options.mode = mode;
     } else if (arg === '--theme') {
       const theme = value(i++, arg);

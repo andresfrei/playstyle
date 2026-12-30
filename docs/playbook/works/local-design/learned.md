@@ -2,6 +2,8 @@
 
 - For unit 14: `floor/contrast` skips text with a picture behind it, and takes as large any text of 24 px as drawn; `floor/min-text-size` skips the text of an SVG. On a piece all three let faults pass in silence.
 - The poster of Huellitas ID (`marcas/huellitas/afiche-revendedores/` in `neuralmind-social-huellitas`) is a real piece to try the rules of unit 14 on. Its HTML asks Google Fonts for Inter, so a render with no network shows another typeface.
+- `ps.opening()` and `ps.mainHeading()` usually give null on a piece, so a rule built on them says nothing there: it looks at `document.body`, and has a test on a piece with no `h1`.
+- Only the rendered checker and the critic read `modes` and `except` of `rules.json`; the static checker runs every rule, and leaves `design/` out as a whole.
 
 - `critique` also depends on claude.ai (canvas render and `read_artifact`), not only `sync` and `mock`.
 - The theme of a drawing is `data-theme="<id>"` on the root element: `tokens-css.js` writes one block per theme for it, and `render-file.js --theme` sets it. Without the attribute, light and dark follow the system.

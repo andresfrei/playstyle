@@ -7,13 +7,17 @@
 // A rule with `modes` in rules.json runs only on a page of one of those modes: the `mode`
 // option, `<meta name="playstyle-mode">`, or data-mode on <html> or <body>, in that order.
 // A module that exports `elements = true` runs on every page and looks for the elements
-// marked with data-mode itself.
+// marked with data-mode itself. A rule with `except` is left out of the pages of those modes.
+//
+// A page of mode `piece` is loaded once more, in a window of its own size (pieces/formats.js),
+// and checked there only. Its rules get `ctx.piece`, which a screen does not have.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadChromium } from '../../lib/deps.js';
 import { installHelpers } from './dom.js';
 import { DEFAULT_WIDTHS } from './widths.js';
+import { PieceError, resolvePiece } from '../../pieces/formats.js';
 
 import * as contrast from './floor/contrast.js';
 import * as tapTarget from './floor/tap-target.js';
@@ -80,7 +84,7 @@ const modules = [
 export const rules = modules.map((module) => {
   const entry = entryOf.get(module.id);
   if (!entry) throw new Error(`rendered rule ${module.id} is not in rules.json`);
-  return { ...module, tier: entry.tier, modes: entry.modes };
+  return { ...module, tier: entry.tier, modes: entry.modes, except: entry.except };
 });
 
 // Lets the animations that end finish, so that what is still hidden is waiting for
@@ -113,15 +117,17 @@ async function applyTheme(page, theme) {
   }, theme);
 }
 
-// One page at one width. `timeout` is a budget for everything the page takes (the load
-// and every rule), so a page that goes busy cannot hang the run: when it runs out, the
-// context is closed and the page is reported in `errors`.
-async function checkPage(browser, url, width, options) {
+// One page in one window: a screen at one width, or a piece at its size. `timeout` is a budget
+// for everything the page takes (the load and every rule), so a page that goes busy cannot hang
+// the run: when it runs out, the context is closed and the page is reported in `errors`. Gives
+// `declared`, with no rule run, when the page says it is a piece and `piece` was not given.
+async function checkPage(browser, url, viewport, options, piece) {
   const { timeout } = options;
+  const { width } = viewport;
   const findings = [];
   const errors = [];
   const context = await browser.newContext({
-    viewport: { width, height: HEIGHT },
+    viewport,
     colorScheme: options.theme === 'dark' ? 'dark' : 'light', // light is Playwright's default
   });
   let timer;
@@ -129,9 +135,12 @@ async function checkPage(browser, url, width, options) {
   const limit = new Promise((resolve) => {
     timer = setTimeout(() => resolve('timeout'), timeout);
   });
-  const work = runPage(context, url, width, options, findings, errors, () => over);
+  const work = runPage(context, url, width, options, piece, findings, errors, () => over);
+  let declared;
   try {
-    if ((await Promise.race([work.then(() => 'done'), limit])) === 'timeout') {
+    const first = await Promise.race([work.then((value) => ({ value })), limit]);
+    declared = first.value;
+    if (first === 'timeout') {
       over = true;
       errors.length = 0;
       findings.length = 0;
@@ -149,14 +158,14 @@ async function checkPage(browser, url, width, options) {
     ]);
     clearTimeout(guard);
   }
-  return { findings, errors };
+  return { findings, errors, declared };
 }
 
-async function runPage(context, url, width, options, findings, errors, isOver) {
+async function runPage(context, url, width, options, piece, findings, errors, isOver) {
   const { rules: chosen, mode, widths, timeout, settleMs, theme } = options;
   const page = await context.newPage();
   await page.addInitScript(installHelpers);
-  const ctx = { width, widths, mode };
+  const ctx = piece ? { width, widths: [width], mode, piece } : { width, widths, mode };
   const active = chosen.filter((rule) => !rule.appliesAt || rule.appliesAt(ctx));
   const collectors = new Map();
   for (const rule of active) if (rule.setup) collectors.set(rule, rule.setup(page));
@@ -185,9 +194,17 @@ async function runPage(context, url, width, options, findings, errors, isOver) {
   }
   await settle(page, settleMs);
 
-  let pageMode;
+  let pageMode = 'piece';
   try {
-    pageMode = await page.evaluate((forced) => window.__playstyle.pageMode(forced), mode ?? null);
+    if (!piece) {
+      pageMode = await page.evaluate((forced) => window.__playstyle.pageMode(forced), mode ?? null);
+      if (pageMode === 'piece') {
+        return await page.evaluate(() => ({
+          size: document.querySelector('meta[name="playstyle:size"]')?.content,
+          seen: document.querySelector('meta[name="playstyle:seen"]')?.content,
+        }));
+      }
+    }
   } catch (error) {
     if (!isOver()) errors.push({ url, width, message: `The mode of the page could not be read: ${error.message.split('\n')[0]}` });
     return;
@@ -196,6 +213,7 @@ async function runPage(context, url, width, options, findings, errors, isOver) {
   for (const rule of active) {
     if (isOver()) return;
     if (rule.modes && !rule.elements && !rule.modes.includes(pageMode)) continue;
+    if (rule.except?.includes(pageMode)) continue;
     try {
       const result = collectors.has(rule) ? await collectors.get(rule)() : await rule.check(page, ctx);
       if (isOver()) return;
@@ -226,9 +244,11 @@ export function summarize(findings, errors, urls, widths) {
   return { urls: urls.length, widths, total: findings.length, byTier, byRule, errors: errors.length };
 }
 
-// options: widths, mode ('read', 'operate' or 'landing'), rules, browser, settleMs, and timeout
-// (ms): the total budget of each page at each width, load included. theme: an id set as data-theme on
-// the root after the load, with the dark colour scheme when it is `dark`; then in `summary` too.
+// options: widths, mode ('read', 'operate', 'landing' or 'piece'), rules, browser, settleMs, and
+// timeout (ms): the total budget of each load of a page, rules included. theme: an id set as
+// data-theme on the root after the load, with the dark colour scheme when it is `dark`; then in
+// `summary` too. `summary.pieces` is there when a URL is a piece, and `summary.widths` then holds
+// the widths only if another URL is a screen.
 export async function checkUrls(urls, options = {}) {
   const widths = options.widths ?? DEFAULT_WIDTHS;
   const settings = {
@@ -242,18 +262,43 @@ export async function checkUrls(urls, options = {}) {
   const browser = options.browser ?? (await (await loadChromium()).launch());
   const findings = [];
   const errors = [];
+  const pieces = [];
+  let screens = 0;
+  const add = (result) => {
+    findings.push(...result.findings);
+    errors.push(...result.errors);
+  };
+  const checkPiece = async (url, width, { size, seen }) => {
+    let piece;
+    try {
+      piece = resolvePiece(size, seen);
+    } catch (error) {
+      if (!(error instanceof PieceError)) throw error;
+      errors.push({ url, width, message: error.message });
+      return;
+    }
+    pieces.push({ url, format: piece.format, width: piece.width, height: piece.height });
+    add(await checkPage(browser, url, { width: piece.width, height: piece.height }, settings, piece));
+  };
   try {
     for (const url of urls) {
+      let declared;
       for (const width of widths) {
-        const result = await checkPage(browser, url, width, settings);
-        findings.push(...result.findings);
-        errors.push(...result.errors);
+        const result = await checkPage(browser, url, { width, height: HEIGHT }, settings);
+        add(result);
+        declared = result.declared;
+        if (declared) {
+          await checkPiece(url, width, declared);
+          break;
+        }
       }
+      if (!declared) screens++;
     }
   } finally {
     if (!options.browser) await browser.close();
   }
-  const summary = summarize(findings, errors, urls, widths);
+  const summary = summarize(findings, errors, urls, screens > 0 ? widths : []);
   if (settings.theme) summary.theme = settings.theme;
+  if (pieces.length > 0) summary.pieces = pieces;
   return { findings, errors, summary };
 }

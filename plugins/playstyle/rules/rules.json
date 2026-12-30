@@ -66,6 +66,9 @@
     "platforms": [
       "web"
     ],
+    "except": [
+      "piece"
+    ],
     "sources": [
       "Hallmark 26a, 15",
       "Taste Skill \"Keyboard and head\""
@@ -82,6 +85,9 @@
     "platforms": [
       "web",
       "native"
+    ],
+    "except": [
+      "piece"
     ],
     "sources": [
       "Taste Skill \"Keyboard and head\"",
@@ -101,6 +107,9 @@
       "web",
       "native"
     ],
+    "except": [
+      "piece"
+    ],
     "sources": [
       "Taste Skill \"820, 768, 390 and 320\"",
       "Artifacts"
@@ -116,6 +125,9 @@
     ],
     "platforms": [
       "web"
+    ],
+    "except": [
+      "piece"
     ],
     "sources": [
       "Hallmark 34",
@@ -152,6 +164,9 @@
     "platforms": [
       "web"
     ],
+    "except": [
+      "piece"
+    ],
     "sources": [
       "Hallmark 6a",
       "Artifacts"
@@ -168,6 +183,9 @@
     "platforms": [
       "web",
       "native"
+    ],
+    "except": [
+      "piece"
     ],
     "sources": [
       "Hallmark 27",
@@ -205,6 +223,9 @@
     "platforms": [
       "web"
     ],
+    "except": [
+      "piece"
+    ],
     "sources": [
       "Impeccable content-hidden-at-rest",
       "Hallmark 62",
@@ -222,6 +243,9 @@
     "platforms": [
       "web",
       "native"
+    ],
+    "except": [
+      "piece"
     ],
     "sources": [
       "Hallmark 10a"
@@ -293,6 +317,9 @@
     "platforms": [
       "web",
       "native"
+    ],
+    "except": [
+      "piece"
     ],
     "sources": [
       "Hallmark 24a"
@@ -434,6 +461,9 @@
       "web",
       "native"
     ],
+    "except": [
+      "piece"
+    ],
     "sources": [
       "Impeccable bounce-easing",
       "Hallmark 12"
@@ -486,6 +516,9 @@
       "web",
       "native"
     ],
+    "except": [
+      "piece"
+    ],
     "sources": [
       "Hallmark 24b",
       "Impeccable design-system-radius"
@@ -501,6 +534,9 @@
     ],
     "platforms": [
       "web"
+    ],
+    "except": [
+      "piece"
     ],
     "sources": [
       "Impeccable skipped-heading",
@@ -519,7 +555,8 @@
       "web"
     ],
     "modes": [
-      "landing"
+      "landing",
+      "piece"
     ],
     "sources": [
       "Hallmark 3",
@@ -540,7 +577,8 @@
       "web"
     ],
     "modes": [
-      "landing"
+      "landing",
+      "piece"
     ],
     "sources": [
       "unslop-ui 11",
@@ -561,7 +599,8 @@
     ],
     "modes": [
       "read",
-      "landing"
+      "landing",
+      "piece"
     ],
     "sources": [
       "Hallmark 25",
@@ -618,7 +657,8 @@
       "web"
     ],
     "modes": [
-      "landing"
+      "landing",
+      "piece"
     ],
     "sources": [
       "unslop-ui 10"
@@ -636,6 +676,9 @@
       "web",
       "native"
     ],
+    "except": [
+      "piece"
+    ],
     "sources": [
       "playstyle spec",
       "Artifacts"
@@ -652,6 +695,9 @@
     "platforms": [
       "web",
       "native"
+    ],
+    "except": [
+      "piece"
     ],
     "sources": [
       "Hallmark 70, 16",
@@ -744,7 +790,8 @@
       "web"
     ],
     "modes": [
-      "landing"
+      "landing",
+      "piece"
     ],
     "sources": [
       "Hallmark 46a",
@@ -765,11 +812,88 @@
       "web"
     ],
     "modes": [
-      "landing"
+      "landing",
+      "piece"
     ],
     "sources": [
       "unslop-ui 8",
       "Hallmark 80, 84"
+    ]
+  },
+  {
+    "id": "reflex/one-focus",
+    "tier": "reflex",
+    "requires": "With the piece seen at a quarter of its size, one thing is seen first, and the rest is read as two or three groups, with no part left empty by accident",
+    "why": "A piece is looked at for a moment, and when nothing stands first nothing is read.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "Taste Skill \"Public opening\"",
+      "Taste Skill \"Finish\"",
+      "Hallmark H",
+      "unslop-ui 31"
+    ]
+  },
+  {
+    "id": "reflex/own-idea",
+    "tier": "reflex",
+    "requires": "It starts from one idea that belongs to this subject, and would not serve another by changing its texts",
+    "why": "A piece that could be about anything is scrolled past and does not stay in memory.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "Hallmark 8, S",
+      "unslop-ui 12, 13"
+    ]
+  },
+  {
+    "id": "reflex/doable-ask",
+    "tier": "reflex",
+    "requires": "It asks for one thing, which can be done from where it is seen: an address short enough to type, a code to scan, a place to go. No drawn button, since a picture cannot be pressed",
+    "why": "An ask that cannot be done from where the piece is seen is lost, however good the piece.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "Playstyle's own"
+    ]
+  },
+  {
+    "id": "reflex/complete-facts",
+    "tier": "reflex",
+    "requires": "Who it comes from is clear, and what has a date says the day, the time and the place, with the weekday that belongs to that date",
+    "why": "A missing or wrong fact sends people to the wrong place or day, and a printed piece cannot be corrected.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "Playstyle's own"
     ]
   },
   {
@@ -800,6 +924,9 @@
     "platforms": [
       "web",
       "native"
+    ],
+    "except": [
+      "piece"
     ],
     "sources": [
       "Hallmark F4",
@@ -919,6 +1046,9 @@
     "platforms": [
       "web"
     ],
+    "except": [
+      "piece"
+    ],
     "sources": [
       "Hallmark F14",
       "Taste Skill \"each form error sits under its own field\""
@@ -973,6 +1103,9 @@
       "web",
       "native"
     ],
+    "except": [
+      "piece"
+    ],
     "sources": [
       "Taste Skill \"Copy and links\""
     ]
@@ -992,6 +1125,24 @@
     "sources": [
       "Impeccable flat-type-hierarchy",
       "Artifacts"
+    ]
+  },
+  {
+    "id": "finish/same-family",
+    "tier": "finish",
+    "requires": "The formats of one piece say the same thing with the same idea, each composed for its shape and not a cut or a stretch of another",
+    "why": "Formats that differ look like different campaigns, and a cut or stretched one looks careless.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "Playstyle's own"
     ]
   }
 ]
