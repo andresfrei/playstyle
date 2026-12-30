@@ -133,6 +133,18 @@ test('a README with no Status line is a warning', () => {
   assert.deepEqual(buildPage(folder).warnings, ['pages/home/README.md: no `Status:` line']);
 });
 
+test('the PDF of an approved piece is linked beside its PNG', () => {
+  const files = (status) => ({
+    'pieces/p/README.md': `# P\nStatus: ${status}\n`,
+    'pieces/p/poster-a3.html': drawing('p'),
+    'pieces/p/poster-a3.png': 'png',
+    'pieces/p/poster-a3.pdf': 'pdf',
+  });
+  const approved = buildPage(folderWith(files('Approved (x-1)'))).html;
+  assert.ok(approved.includes('href="pieces/p/poster-a3.png"') && approved.includes('href="pieces/p/poster-a3.pdf"'));
+  assert.ok(!buildPage(folderWith(files('Draft'))).html.includes('poster-a3.pdf'));
+});
+
 test('PNGs are linked only when the folder is approved', () => {
   const files = (status) => ({
     'screens/s/README.md': `# S\nStatus: ${status}\n`,

@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14e, 14f1, 14f2 and 15 are done. Next: 14f3 and 14g. 16 comes last.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14f3 and 15 are done. Next: 14g. 16 comes last.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -118,7 +118,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 14e | `render-file.js` exports a PDF with bleed | Fixtures: the page of an A3 is 303x426 mm, the ground reaches its edge, and nothing inside the cut moves | Done |
 | 14f1 | `render-piece.js` gives the pictures of a piece in one command: at its own size, at the size it is seen, at a quarter of that, and the PDF with bleed for paper | Fixtures for a post, a poster, a size out of the table, and a file that fails beside a good one | Done |
 | 14f2 | `--scale` in `render-file.js` and `capture.js`: a picture of a screen with more pixels for each px, to show it in a piece larger than it is drawn | Fixtures: three times the pixels and the same layout, and a scale with a PDF is refused | Done |
-| 14f3 | `mock` draws a piece in `design/pieces/<piece>/`, up to its approval and its export | A trial with a post and a poster, in an app and in an empty project, with a fact that has no source | Pending |
+| 14f3 | `mock` draws a piece in `design/pieces/<piece>/`, up to its approval and its export | A trial with a post and a poster, in an app and in an empty project, with a fact that has no source | Done |
 | 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f3 | Pending |
 | 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Done |
