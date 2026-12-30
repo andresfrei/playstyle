@@ -51,12 +51,11 @@ test('the full fixture: every section, no warning, no script and no remote addre
   for (const [, style] of html.matchAll(/ style="([^"]*)"/g)) assert.doesNotMatch(style, /#[0-9a-f]{3}|rgba/i, style);
 });
 
-test('a state comes before its variants', () => {
-  const { html } = buildPage(folderWith({
-    'screens/s/default-dark.html': drawing('Dark'),
-    'screens/s/default.html': drawing('Light'),
-  }));
-  assert.ok(html.indexOf('s/default.html') < html.indexOf('s/default-dark.html'));
+test('a state comes before its variants, and the default one before the others, which go by name', () => {
+  const names = ['defaulted', 'error', 'default-dark', 'changed-meanwhile', 'default'];
+  const { html } = buildPage(folderWith(Object.fromEntries(names.map((name) => [`screens/s/${name}.html`, drawing(name)]))));
+  const shown = [...html.matchAll(/<iframe[^>]* src="screens\/s\/([^"]+)\.html"/g)].map((m) => m[1]);
+  assert.deepEqual(shown, ['default', 'default-dark', 'changed-meanwhile', 'defaulted', 'error']);
 });
 
 test('themes: one swatch for each, inside its data-theme; an alias names its target', () => {
@@ -197,6 +196,18 @@ test('two sizes of one file: the size with no picture is named', () => {
     '| Empty | `b.html` | 390x844 | `a-light.png` |',
   );
   assert.equal(restOf(buildPage(approvedFolder(body)).html), 'Cart (390x844)');
+});
+
+test('two states that share a file and a size: the one with no picture is named by its state', () => {
+  for (const size of ['390x844', '']) {
+    const body = table(
+      `| Default | \`a.html\` | ${size} | \`a-light.png\` |`,
+      `| One long name | \`a.html\` | ${size} | not approved |`,
+      `| Empty | \`b.html\` | ${size} | a-light.png and b.pdf |`,
+    );
+    const { html, warnings } = buildPage(approvedFolder(body, { 'screens/s/b.pdf': 'pdf' }));
+    assert.deepEqual([restOf(html), warnings], ['Cart (One long name)', []]);
+  }
 });
 
 test('an approved README with no table of pictures is a warning, and the page says nothing', () => {
