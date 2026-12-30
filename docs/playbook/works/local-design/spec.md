@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a, 14e and 15 are done. Next: 14b, 14c and 14d, at the same time; then 14f and 14g. 16 comes last.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a, 14e and 15 are done. Next: 14b1, 14b2, 14c and 14d, at the same time; then 14f and 14g. 16 comes last.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -28,6 +28,7 @@ What the generator of the page reads from a drawing, so units 8, 9, 12, 13, 14 a
 
 - The first `# ` heading of the folder's `README.md` is its title, and a line `Status: Draft` or `Status: Approved (<decision>)` its state.
 - `<title>` names the state or the format, and `<meta name="playstyle:size" content="390x844">` says the size it is drawn at, written as the `--size` of `render-file.js`.
+- In a graphic piece, `data-code="0.3m"` marks a QR code and says from how far it is scanned, and `data-logo` marks a logo. The rules also take for one a picture whose file, id, class or description is named so (`ps.codes` and `ps.logos` of `checker/rendered/dom.js`).
 - The page shows drawings in frames that run no script. A frame follows the light or dark theme of the system, since a page opened from the disk cannot change it.
 
 ### What `design.md` defines
@@ -110,7 +111,8 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 13c1 | `mock` draws a landing in `design/pages/<page>/`, up to its approval | A trial in an app and in an empty project, with a proof that has no source | Done |
 | 13c2 | `critique`, `compare` and `sync` find a drawing in `design/pages/` too | A trial of `critique` and of `compare` on a landing drawn in the trials of 13c1 | Done |
 | 14a | Graphic pieces ([rules-pieces.md](rules-pieces.md)): the table of formats as data, the seen size, and the mode of a piece in the catalogue and in `check-rendered.js`, which renders it at its own size and runs only the rules that hold; the five critic rules and the five of a landing | Fixtures: a piece gets no rule of use or movement, a screen gets none of a piece, and a size gives its seen size for a phone and for each distance | Done |
-| 14b | The six rules that change on a piece: contrast, smallest text and tracked capitals at the seen size, text cut by the edge, families without sizes, and the longest line | A passing and a failing fixture for each, a post with text of 24 px among the failing ones; every fixture of a screen gives what it gave | Pending |
+| 14b1 | The five rules that change on a piece and are measured in the browser: contrast, smallest text and tracked capitals at the seen size, text cut by the edge, and the longest line | A passing and a failing fixture for each, a post with text of 24 px among the failing ones; every fixture of a screen gives what it gave | Pending |
+| 14b2 | `check-artboard.js` asks of a piece its colours and families, and not its sizes nor the scale of the app | Fixtures: a piece with a title of 76 pt passes and one with a family of its own fails; a sheet that a screen links too is judged as before | Pending |
 | 14c | Its text: `reflex/clear-margins`, `reflex/title-from-afar`, `reflex/few-words`, `finish/few-sizes` | A passing and a failing fixture for each, and a run on the poster of Huellitas ID, looked at by hand | Pending |
 | 14d | Its pictures and codes: `floor/text-on-picture`, `floor/scannable-code`, `finish/sharp-pictures` | As 14c, with real photos behind the text | Pending |
 | 14e | `render-file.js` exports a PDF with bleed | Fixtures: the page of an A3 is 303x426 mm, the ground reaches its edge, and nothing inside the cut moves | Done |
@@ -120,4 +122,4 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Done |
 | 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
 
-1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 14a and 14e are built at the same time, then 14b, 14c and 14d, which use 14a, then 14f and 14g, which use them all (local-design-21); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
+1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 14a and 14e are built at the same time, then 14b1, 14b2, 14c and 14d, which use 14a, then 14f and 14g, which use them all (local-design-21, -22); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
