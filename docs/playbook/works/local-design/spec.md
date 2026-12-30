@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14e, 14f2 and 15 are done. Next: 14f1, then 14f3 and 14g. 16 comes last.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14e, 14f1, 14f2 and 15 are done. Next: 14f3 and 14g. 16 comes last.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -116,7 +116,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 14c | Its text: `reflex/clear-margins`, `reflex/title-from-afar`, `reflex/few-words`, `finish/few-sizes` | A passing and a failing fixture for each, and a run on the poster of Huellitas ID, looked at by hand | Done |
 | 14d | Its pictures and codes: `floor/text-on-picture`, `floor/scannable-code`, `finish/sharp-pictures` | As 14c, with real photos behind the text | Done |
 | 14e | `render-file.js` exports a PDF with bleed | Fixtures: the page of an A3 is 303x426 mm, the ground reaches its edge, and nothing inside the cut moves | Done |
-| 14f1 | `render-piece.js` gives the pictures of a piece in one command: at its own size, at the size it is seen, at a quarter of that, and the PDF with bleed for paper | Fixtures for a post, a poster, a size out of the table, and a file that fails beside a good one | Pending |
+| 14f1 | `render-piece.js` gives the pictures of a piece in one command: at its own size, at the size it is seen, at a quarter of that, and the PDF with bleed for paper | Fixtures for a post, a poster, a size out of the table, and a file that fails beside a good one | Done |
 | 14f2 | `--scale` in `render-file.js` and `capture.js`: a picture of a screen with more pixels for each px, to show it in a piece larger than it is drawn | Fixtures: three times the pixels and the same layout, and a scale with a PDF is refused | Done |
 | 14f3 | `mock` draws a piece in `design/pieces/<piece>/`, up to its approval and its export | A trial with a post and a poster, in an app and in an empty project, with a fact that has no source | Pending |
 | 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f3 | Pending |
