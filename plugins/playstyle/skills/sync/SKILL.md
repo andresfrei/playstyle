@@ -31,7 +31,7 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
 
 3. **Keep copies.** Copy `docs/playbook/design.md`, and `docs/playbook/design/tokens.json` when it is there, to `<scratch>`. When a `README.md` in `docs/playbook/design/screens/*/`, `docs/playbook/design/pages/*/` or `docs/playbook/design/pieces/*/` says `Status: Approved`, copy the whole folder too: `cp -a docs/playbook/design <scratch>/before`. Later steps compare against them.
 
-4. **Plan and write the values.** Read `meta.source` in the copy of `tokens.json`. Add `--keep-all` when it is `design`: what the code lacks was then decided and is not built yet, so it is kept with no question, and named in the report.
+4. **Plan and write the values.** Read `meta.source` in the copy of `tokens.json`. Add `--keep-all` when it is `design`: what the code lacks was then decided and is not built yet, so it is kept with no question, recorded as not built, and named in the report.
 
    ```text
    node "${CLAUDE_PLUGIN_ROOT}/scripts/sync-plan.js" --code <scratch>/code.json --write docs/playbook/design/tokens.json [--keep-all]
@@ -40,7 +40,7 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
    It writes the file and prints what differs. **Keep this first output for the report:** a later call compares with the file already written. Act on each key:
    - `renamed` (first, so a renamed token is not also asked about as removed): ask with `AskUserQuestion`, in the owner's language, whether it is the same token under the code's name. On a yes, `--remove` the old name, change the Token cell of `design.md` to the new one, and change `var(--old)` to `var(--new)` in the drawings of `docs/playbook/design/` (the `piece.css` of a piece too), leaving out `tokens.css` and `index.html`. A type style's variables carry a prefix, such as `var(--font-size-old)`.
    - `removed`, without the names you just removed: ask once, one question for the whole list, with keeping them first and recommended. Then run the command again with `--keep <name>` or `--remove <name>` for each. **Never remove without a yes:** the code may only have stopped being read. Say in the question that removing one also takes its row out of `design.md`, with its reason, and name the drawings that use its variable. On a yes, take that row out; a drawing that uses it stays as it is until the owner says which token takes its place. In the call with `--keep-all` this list is what is not built yet: name it and ask nothing.
-   - `kept`: not in the code, and kept by the owner or because it is not built yet. Name it; do not ask again.
+   - `kept`: not in the code, and kept by the owner. `unbuilt`: decided in the design, and no code has it yet. Name each list as what it is; do not ask again. In a file from before `unbuilt` existed, `kept` can hold both: a token whose row in `design.md` says `not built yet` is told as not built.
    - `unreadable`: read that line of the code yourself. `tokens.json`, `tokens.css` and `design.md` may hold an old value: name each in the report with what the code says. Do not write a value the script could not read.
    - `conflicts`: two sources disagree and the first was kept. Name both values and both places in the report.
    - `updated`: search the apps for each old colour, logos included. A place outside the token sources that still holds it did not follow the change: name it in the report, and change no app code.
