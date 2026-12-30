@@ -109,7 +109,7 @@ function frame(drawing, size, maxWidth) {
   return (
     `<figure style="width: min(100%, ${shown}px)">` +
     `<div class="ps-box ps-fit" style="aspect-ratio: ${width} / ${height}; --ps-width: ${width}px">` +
-    `${iframe(` style="width: ${width}px; height: ${height}px"`)}</div>${caption(`${width} x ${height}`)}</figure>`
+    `${iframe(` style="width: ${width}px; height: ${height}px"`)}</div>${caption(drawing.measure ?? `${width} x ${height}`)}</figure>`
   );
 }
 

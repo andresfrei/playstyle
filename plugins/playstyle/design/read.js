@@ -142,14 +142,18 @@ function drawing(folder, entry) {
   const html = uncommented(content);
   const asked = sizeOf(html);
   let size = null;
+  // The size as the drawing says it: what is for paper is known by its mm, not by its px.
+  let measure = null;
   if (asked !== null) {
     try {
-      size = parseSize(asked.trim()).px;
+      const { px, value, unit } = parseSize(asked.trim());
+      size = px;
+      if (unit !== 'px') measure = `${value.width} x ${value.height} ${unit}`;
     } catch {
       folder.warn(entry.rel, `the playstyle:size \`${asked}\` is not <W>x<H>[px|mm|in]; the default size is used`);
     }
   }
-  return { rel: entry.rel, file: entry.name, title: titleOf(html) ?? entry.name, size };
+  return { rel: entry.rel, file: entry.name, title: titleOf(html) ?? entry.name, size, measure };
 }
 
 function drawingsIn(folder, rel, entries) {
