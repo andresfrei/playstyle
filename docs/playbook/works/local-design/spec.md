@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a, 14e and 15 are done. Next: 14b1, 14b2, 14c and 14d, at the same time; then 14f and 14g. 16 comes last.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14e and 15 are done. Next: 14f and 14g. 16 comes last.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -111,10 +111,10 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 13c1 | `mock` draws a landing in `design/pages/<page>/`, up to its approval | A trial in an app and in an empty project, with a proof that has no source | Done |
 | 13c2 | `critique`, `compare` and `sync` find a drawing in `design/pages/` too | A trial of `critique` and of `compare` on a landing drawn in the trials of 13c1 | Done |
 | 14a | Graphic pieces ([rules-pieces.md](rules-pieces.md)): the table of formats as data, the seen size, and the mode of a piece in the catalogue and in `check-rendered.js`, which renders it at its own size and runs only the rules that hold; the five critic rules and the five of a landing | Fixtures: a piece gets no rule of use or movement, a screen gets none of a piece, and a size gives its seen size for a phone and for each distance | Done |
-| 14b1 | The five rules that change on a piece and are measured in the browser: contrast, smallest text and tracked capitals at the seen size, text cut by the edge, and the longest line | A passing and a failing fixture for each, a post with text of 24 px among the failing ones; every fixture of a screen gives what it gave | Pending |
-| 14b2 | `check-artboard.js` asks of a piece its colours and families, and not its sizes nor the scale of the app | Fixtures: a piece with a title of 76 pt passes and one with a family of its own fails; a sheet that a screen links too is judged as before | Pending |
-| 14c | Its text: `reflex/clear-margins`, `reflex/title-from-afar`, `reflex/few-words`, `finish/few-sizes` | A passing and a failing fixture for each, and a run on the poster of Huellitas ID, looked at by hand | Pending |
-| 14d | Its pictures and codes: `floor/text-on-picture`, `floor/scannable-code`, `finish/sharp-pictures` | As 14c, with real photos behind the text | Pending |
+| 14b1 | The five rules that change on a piece and are measured in the browser: contrast, smallest text and tracked capitals at the seen size, text cut by the edge, and the longest line | A passing and a failing fixture for each, a post with text of 24 px among the failing ones; every fixture of a screen gives what it gave | Done |
+| 14b2 | `check-artboard.js` asks of a piece its colours and families, and not its sizes nor the scale of the app | Fixtures: a piece with a title of 76 pt passes and one with a family of its own fails; a sheet that a screen links too is judged as before | Done |
+| 14c | Its text: `reflex/clear-margins`, `reflex/title-from-afar`, `reflex/few-words`, `finish/few-sizes` | A passing and a failing fixture for each, and a run on the poster of Huellitas ID, looked at by hand | Done |
+| 14d | Its pictures and codes: `floor/text-on-picture`, `floor/scannable-code`, `finish/sharp-pictures` | As 14c, with real photos behind the text | Done |
 | 14e | `render-file.js` exports a PDF with bleed | Fixtures: the page of an A3 is 303x426 mm, the ground reaches its edge, and nothing inside the cut moves | Done |
 | 14f | `mock` draws a piece in `design/pieces/<piece>/`, up to its approval and its export | A trial with a post and a poster, in an app and in an empty project, with a fact that has no source | Pending |
 | 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f | Pending |
