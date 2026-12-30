@@ -298,7 +298,9 @@ export function readGroups(folder) {
       .map((dir) => {
         const entries = folder.list(dir.rel);
         const { title, status, rows } = readme(folder, entries.find((e) => e.isFile && e.name === 'README.md'));
-        const drawings = drawingsIn(folder, dir.rel, entries);
+        // The default state and its variants go first: the others are read against it.
+        const isDefault = (d) => /^default(-|$)/.test(stem(d.file));
+        const drawings = drawingsIn(folder, dir.rel, entries).sort((a, b) => isDefault(b) - isDefault(a));
         const approved = status?.startsWith('Approved') ?? false;
         const pictures = approved ? entries.filter((e) => e.isFile && /\.(png|pdf)$/i.test(e.name)) : [];
         if (approved && drawings.length) {
