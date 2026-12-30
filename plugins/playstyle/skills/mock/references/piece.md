@@ -150,7 +150,7 @@ node "<plugin>/scripts/check-rendered.js" file://<absolute path>...
 node "<plugin>/scripts/render-piece.js" --out <scratch>/<piece> docs/playbook/design/pieces/<piece>/<format>.html...
 ```
 
-No mode, widths or theme is given: each file says its own. A warning that the ground does not reach the bleed is corrected, unless the PDF shows that it does: a slanted or rounded edge that crosses the cut can raise it, and a rounded one is run straight past the cut. A Reflex or Finish finding that the picture proves false is left, and named under "Assumed" and in the report with the proof: never spoil a drawing to silence it.
+No mode, widths or theme is given: each file says its own. A warning that the ground does not reach the bleed is corrected, unless the PDF shows that it does: an edge almost parallel to the cut, or the flat top of a large curve just past it, can still raise it. With no warning, look all the same at the margin of the PDF when a ground is tilted or ragged, or small shapes sit on the cut: the script does not see those that stop short. A Reflex or Finish finding that the picture proves false is left, and named under "Assumed" and in the report with the proof: never spoil a drawing to silence it.
 
 Then look at the pictures of each format with `Read`, in this order:
 

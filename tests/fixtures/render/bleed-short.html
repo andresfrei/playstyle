@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+/* A ground of one colour on a white page that stops where the theme says. */
+body { margin: 0; width: 100vw; height: 100vh; position: relative; background: #fff; }
+i { position: absolute; inset: 0; background: #224466; }
+[data-theme='outside'] i { inset: -1mm; }
+[data-theme='inside'] i { inset: 1mm; }
+/* A tenth of the top side. */
+[data-theme='tenth'] i { inset: 0 135px 170px 135px; }
+/* One colour all over is a blank page, an error. */
+b { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px; background: #e8c070; }
+</style>
+<i></i>
+<b></b>

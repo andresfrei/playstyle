@@ -197,6 +197,9 @@ const placeSheet = (page, x, y, bleed) =>
 // STEP in a channel. Each colour is the mean of up to DEPTH px across the cut, no more than the
 // bleed, and RUN px along it, so the grain of a photo does not count: on an A3 poster, 2 by 4 px
 // read a continuing photo as cut on 14% of a side, 11 by 16 on 2%.
+// Such a run can also be the slanted or rounded edge of a shape that does go on. A ground that
+// stops leaves an edge parallel to the cut, so a run counts only when one next to it, which differs
+// too, has its edge at the same whole px of depth. One px of tolerance still warned of 7 degrees.
 const STEP = 32;
 const SHARE = 0.03;
 const RUN = 16;
@@ -226,24 +229,49 @@ async function bareSides(page, browser, { width, height }, bleed) {
             return canvas;
           }),
         );
-        const mean = (canvas, x, y, cw, ch) => {
+        const mean = (lines) => [0, 1, 2].map((c) => lines.reduce((sum, line) => sum + line[c], 0) / lines.length);
+        // The colour at each px across the cut, from `d` inside it to `d` outside, each the mean
+        // of the px along it.
+        const profile = (canvas, [x, y, cw, ch], vertical, outward) => {
           const { data } = canvas.getImageData(x, y, cw, ch);
-          return [0, 1, 2].map((c) => data.reduce((sum, v, i) => (i % 4 === c ? sum + v : sum), 0) / (cw * ch));
+          const lines = Array.from({ length: 2 * d }, () => [0, 0, 0]);
+          for (let i = 0; i < data.length; i += 4) {
+            const line = lines[vertical ? (i / 4) % cw : Math.floor(i / 4 / cw)];
+            for (let c = 0; c < 3; c++) line[c] += data[i + c] / (vertical ? ch : cw);
+          }
+          return outward ? lines : lines.reverse();
+        };
+        // Where the colour changes: the split that leaves the two parts furthest from each other.
+        const edge = (lines) => {
+          let best = { score: -1 };
+          for (let k = 1; k < lines.length; k++) {
+            const rest = mean(lines.slice(k));
+            const apart = mean(lines.slice(0, k)).reduce((sum, v, c) => sum + (v - rest[c]) ** 2, 0);
+            const score = k * (lines.length - k) * apart;
+            if (score > best.score) best = { k, score };
+          }
+          return best.k;
         };
         // The part of each side that the shot shows: from the frame's corner it has, `m` in.
         const sides = [
-          ['left', first, h - m, (at, n) => [[m, m + at, d, n], [m - d, m + at, d, n]]],
-          ['top', first, w - m, (at, n) => [[m + at, m, n, d], [m + at, m - d, n, d]]],
-          ['right', second, h - m, (at, n) => [[w - m - d, at, d, n], [w - m, at, d, n]]],
-          ['bottom', second, w - m, (at, n) => [[at, h - m - d, n, d], [at, h - m, n, d]]],
+          ['left', first, h - m, (at, n) => [m - d, m + at, 2 * d, n], true, false],
+          ['top', first, w - m, (at, n) => [m + at, m - d, n, 2 * d], false, false],
+          ['right', second, h - m, (at, n) => [w - m - d, at, 2 * d, n], true, true],
+          ['bottom', second, w - m, (at, n) => [at, h - m - d, n, 2 * d], false, true],
         ];
-        return sides.flatMap(([side, canvas, length, strips]) => {
-          let differing = 0;
+        return sides.flatMap(([side, canvas, length, strip, vertical, outward]) => {
+          const runs = [];
           for (let at = 0; at < length; at += run) {
             const n = Math.min(run, length - at);
-            const [inside, outside] = strips(at, n).map((rect) => mean(canvas, ...rect));
-            if (inside.some((v, c) => Math.abs(v - outside[c]) > step)) differing += n;
+            const lines = profile(canvas, strip(at, n), vertical, outward);
+            const inside = mean(lines.slice(0, d));
+            const outside = mean(lines.slice(d));
+            const differs = inside.some((v, c) => Math.abs(v - outside[c]) > step);
+            runs.push({ n, depth: differs ? edge(lines) : NaN });
           }
+          // NaN, a run that does not differ, is near nothing.
+          const level = ({ depth }, i) => runs[i - 1]?.depth === depth || runs[i + 1]?.depth === depth;
+          const differing = runs.filter(level).reduce((sum, { n }) => sum + n, 0);
           return differing > Math.max(length * share, run) ? [{ side, share: differing / length }] : [];
         });
       },
