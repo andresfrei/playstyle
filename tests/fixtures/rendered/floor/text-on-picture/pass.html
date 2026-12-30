@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="piece">
+<meta name="playstyle:size" content="1080x1350">
+<title>Text that is read over its pictures</title>
+<style>
+  body { margin: 0; width: 1080px; height: 1350px; position: relative; overflow: hidden; font-family: sans-serif; }
+  img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  h1, p { position: absolute; left: 80px; margin: 0; font-weight: 700; }
+  h1 { top: 120px; font-size: 90px; color: #fff; }
+  /* Light text over a light ground, with a scrim under it. */
+  .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 520px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.85) 60%); }
+  .sky { position: absolute; left: 0; right: 0; top: 500px; bottom: 0; background: linear-gradient(#cfe4f5, #f4e9c8); }
+  .address { top: 1200px; font-size: 40px; color: #fff; }
+  .halo { top: 560px; font-size: 56px; color: #fff; text-shadow: 0 0 4px #000, 0 0 10px #000, 0 0 10px #000; }
+</style>
+</head>
+<body>
+  <img src="ground.png" alt="">
+  <h1>Adopt a friend</h1>
+  <div class="sky"></div>
+  <p class="halo">They wait for you</p>
+  <div class="scrim"></div>
+  <p class="address">Saturday at the square, from 10</p>
+</body>
+</html>

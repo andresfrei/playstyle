@@ -52,7 +52,7 @@ Every rule about size therefore measures a piece at its **seen size**:
 - **17 hold as they are**: `floor/token-color`, `floor/no-load-errors`; `reflex/no-eyebrow`, `no-nested-cards`, `no-side-stripe`, `no-gradient-text`, `no-glow`, `no-soft-shadow`, `no-emoji-icons`, `no-dot-meta`, `copy-tells`; `finish/tabular-numbers`, `one-system`, `font-weights`, `heading-rhythm`, `straggler`, `hierarchy`.
 - **6 hold with a change**:
   - `floor/contrast`, `floor/min-text-size` and `reflex/no-tracked-caps` measure at the seen size, text inside an SVG included.
-  - `floor/text-overflow` also reports text cut by the edge of the piece. Lettering cut on purpose is decoration, is marked `aria-hidden`, and says nothing that is not said elsewhere in the piece.
+  - `floor/text-overflow` also reports text cut by the edge of the piece. Lettering cut on purpose is decoration, is marked `aria-hidden`, and says nothing that is not said elsewhere in the piece. This holds for every rule: decoration that says something new is judged as text, and real decoration is left out, of the contrast too, as WCAG does with it and with a logo.
   - `floor/token-type` asks for the project's families only: sizes belong to the piece, since no app has a title of 76 pt.
   - `reflex/line-length` counts only its maximum of 75.
 - **17 do not apply**, since they are about use, movement or the scale of an app: `floor/focus-visible`, `accessible-name`, `tap-target`, `no-sideways-scroll`, `viewport-height`, `reduced-motion`, `visible-at-rest`, `no-layout-transition`, `spacing-token`; `reflex/no-bounce`, `off-scale`, `heading-order`, `screen-states`, `honest-feedback`; `finish/one-primary`, `reserved-helper`, `button-labels`. The text that replaces the picture for who cannot see it goes in the `README.md`.
@@ -66,8 +66,8 @@ Five of the landing rules hold too: `reflex/sourced-proof`, `real-picture`, `no-
 | floor/text-on-picture | Text over a photo, a drawing or a gradient has its contrast against what is really painted behind it: 4.5:1, or 3:1 when it is large at its seen size | rendered | WCAG 1.4.3; Impeccable "Text covered by another element" |
 | floor/scannable-code | A QR code has a clear margin of four modules, is dark on light, and measures at least a tenth of the distance it is scanned from and never under 20 mm | rendered | qrcode.com (the margin); the sizes are a rule of thumb of the trade |
 
-- `floor/contrast` skips today any text with a picture behind it. On a screen that is rare; on a piece it is the usual case.
-- The share of the pixels behind the text that has to pass is set when the rule is built, with real photos, and told to the owner.
+- `floor/contrast` skips any text with a picture behind it. On a screen that is rare; on a piece it is the usual case, and `floor/text-on-picture` takes it.
+- `floor/text-on-picture`, measured: 70% of the pixels close around the letters have to reach the contrast, in the worst stretch of each line. In 21 cases on photos and drawings of Huellitas, text that is read had 74% or more, and text that is lost 53% or less; between them only doubtful cases. A text whose contrast is enough over a busy place, such as a group of faces, passes: that is for the critic.
 - A script measures a code and cannot read it without a new dependency. The code comes from a file made by a generator and never from the agent's hand, and the owner scans it before approving.
 - `floor/scannable-code`, measured: the code of the poster is 30 mm without its margin, which has the four modules: enough for 30 cm. At 1 m it would need 100 mm. The distance of scanning is therefore said for each piece and is not the distance of reading.
 
@@ -84,7 +84,7 @@ Five of the landing rules hold too: `reflex/sourced-proof`, `real-picture`, `no-
 | reflex/complete-facts | Who it comes from is clear, and what has a date says the day, the time and the place, with the weekday that belongs to that date | critic | Playstyle's own |
 
 - `reflex/title-from-afar`, measured: the title of the poster has 67 pt, 9 under the 76 of an A3. It is read from 2.6 m.
-- `reflex/few-words`, measured: the poster has 87, the four links between 12 and 17.
+- `reflex/few-words`, measured: the poster has 84, a loose "·" being no word, the four links between 12 and 17.
 - `reflex/clear-margins`, measured: the nearest text of the poster is 13 mm inside the cut.
 - `reflex/doable-ask`: the official badges of the app stores are not drawn buttons.
 - On a phone nobody can scan the code shown on that same phone: a code in a post, a story or a link breaks `reflex/doable-ask`.

@@ -21,6 +21,8 @@ Playstyle's rules are its own, written for apps. The ideas come from [Impeccable
 | `floor/live-links` | Every link leads somewhere | playstyle spec |
 | `floor/min-text-size` | Minimum text sizes | [Hallmark 75](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); [Impeccable tiny-text](https://impeccable.style/slop/tiny-text/); [Impeccable undersized-ui-text](https://impeccable.style/slop/undersized-ui-text/); Claude's artifact design rules |
 | `floor/spacing-token` | Spacing from tokens | [Hallmark 24a](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md) |
+| `floor/text-on-picture` | Text over a picture keeps its contrast | [WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html); [Impeccable text-occlusion](https://impeccable.style/slop/text-occlusion/) |
+| `floor/scannable-code` | A code a phone can scan | [qrcode.com](https://www.qrcode.com/en/howto/code.html); the sizes are a rule of thumb of the trade |
 | `reflex/no-eyebrow` | No eyebrow labels | [Impeccable kicker-above-heading](https://impeccable.style/slop/kicker-above-heading/); [Hallmark 54](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); Claude's artifact design rules |
 | `reflex/no-tracked-caps` | No small tracked capitals | [Hallmark 67](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); Claude's artifact design rules |
 | `reflex/no-nested-cards` | No cards inside cards | [Impeccable nested-cards](https://impeccable.style/slop/nested-cards/); [Hallmark 4](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); [Taste Skill "One system"](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) |
@@ -69,3 +71,4 @@ Playstyle's rules are its own, written for apps. The ideas come from [Impeccable
 | `finish/steady-pictures` | Pictures keep their place | [unslop-ui 46](https://github.com/una/unslop-ui); [Hallmark 28a](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md) |
 | `finish/button-labels` | Verb plus object on buttons | [Taste Skill "Copy and links"](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) |
 | `finish/hierarchy` | Clear type hierarchy | [Impeccable flat-type-hierarchy](https://impeccable.style/slop/flat-type-hierarchy/); Claude's artifact design rules |
+| `finish/sharp-pictures` | Enough pixels for the size drawn | the A3 poster of Huellitas ID (afiche-revendedores-15) |

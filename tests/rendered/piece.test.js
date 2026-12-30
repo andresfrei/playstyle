@@ -83,10 +83,13 @@ test('a piece runs no rule of use or movement, and a screen none of a piece', as
   assert.deepEqual(await ran(page(PLAIN)), [
     'finish/few-sizes',
     'finish/heading-rhythm',
+    'finish/sharp-pictures',
     'finish/straggler',
     'floor/contrast',
     'floor/min-text-size',
     'floor/no-load-errors',
+    'floor/scannable-code',
+    'floor/text-on-picture',
     'floor/text-overflow',
     'reflex/clear-margins',
     'reflex/few-words',
