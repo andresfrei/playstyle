@@ -101,15 +101,6 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
    node "${CLAUDE_PLUGIN_ROOT}/scripts/design-page.js"
    ```
 
-   Then, when step 3 copied the folder and `tokens.css` differs from the one in the copy (`cmp`), follow "When a shared sheet changes an approved screen" in `${CLAUDE_PLUGIN_ROOT}/skills/mock/references/approve.md` (`<plugin>` there is `${CLAUDE_PLUGIN_ROOT}`), for the approved drawings of all three folders of step 3. Ask nothing: the code decides the values.
-
-   A piece is rendered with another script. Render each approved format from the copy and as it is now, and `cmp` the two `<format>.png`:
-
-   ```text
-   node "${CLAUDE_PLUGIN_ROOT}/scripts/render-piece.js" --out <scratch>/then/<piece> <scratch>/before/pieces/<piece>/<format>.html
-   node "${CLAUDE_PLUGIN_ROOT}/scripts/render-piece.js" --out <scratch>/now/<piece> docs/playbook/design/pieces/<piece>/<format>.html
-   ```
-
-   A piece that looks different is only named: what was already published or printed does not change.
+   Then, when step 3 copied the folder and `tokens.css` differs from the one in the copy (`cmp`), follow "When a shared sheet changes an approved screen" in `${CLAUDE_PLUGIN_ROOT}/skills/mock/references/approve.md` (`<plugin>` there is `${CLAUDE_PLUGIN_ROOT}`), for the approved drawings of all three folders of step 3. Ask nothing: the code decides the values. Say of a graphic piece that looks different that what was already published or printed does not change.
 
 9. **Report** briefly, in the owner's language: what changed, with the old and the new value and where; what needs the owner; the approved screens, pages and pieces that now look different, as step 8 found; what was not written and why; and `docs/playbook/design/index.html`, the page to open in the browser. When nothing changed in any step, say so in one line.
