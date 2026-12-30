@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14g and 15 are done. Next: 16a to 16h, the last ones (local-design-24).
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14g, 15 and 16a1 to 16d3 are done. Next: 16e and 16f, then 16g and 16h, the last ones (local-design-24).
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -122,16 +122,16 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f3 | Done |
 | 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Done |
-| 16a1 | The PDF with bleed says where it is cut: its TrimBox, and its BleedBox | Fixture: the TrimBox of an A3 is 297x420 mm, 3 mm in from each side | Pending |
-| 16a2 | The warning on the bleed is not given when the ground does reach it | Fixtures: a slanted and a rounded edge that cross the cut, with and without the ground behind | Pending |
-| 16b1 | `design-page.js` names the drawings of an approved folder that are not approved | Fixtures: a part approved, all approved, and a README with no table | Pending |
-| 16b2 | `design-page.js` gives the size of a piece for paper in mm | Fixture: an A3 | Pending |
-| 16b3 | `design-page.js` puts the default state of a screen first | Fixture: a state whose name comes before `default` | Pending |
-| 16c1 | `capture.js` warns when a page overflows sideways | Fixtures: a page that overflows at 390 and one that does not | Pending |
-| 16c2 | The `.button` of the example of `components.md` has its `box-sizing` | A test: the example's link is 44 px high | Pending |
-| 16d1 | `sync` names the colours of the code that are outside `meta.paths.tokens` | Fixtures: a colour outside, a copy of a token's, and nothing to say | Pending |
-| 16d2 | `sync` tells a token that is not built yet from one the owner chose to keep | Fixtures for each, and one with nothing to say | Pending |
-| 16d3 | `sync` names what a token keeps from the design because the code lacks it: a line height, a weight, the value of a theme | Fixtures for each, and one with nothing to say | Pending |
+| 16a1 | The PDF with bleed says where it is cut: its TrimBox, and its BleedBox | Fixture: the TrimBox of an A3 is 297x420 mm, 3 mm in from each side | Done |
+| 16a2 | The warning on the bleed is not given when the ground does reach it | Fixtures: a slanted and a rounded edge that cross the cut, with and without the ground behind | Done |
+| 16b1 | `design-page.js` names the drawings of an approved folder that are not approved | Fixtures: a part approved, all approved, and a README with no table | Done |
+| 16b2 | `design-page.js` gives the size of a piece for paper in mm | Fixture: an A3 | Done |
+| 16b3 | `design-page.js` puts the default state of a screen first | Fixture: a state whose name comes before `default` | Done |
+| 16c1 | `capture.js` warns when a page overflows sideways | Fixtures: a page that overflows at 390 and one that does not | Done |
+| 16c2 | The `.button` of the example of `components.md` has its `box-sizing` | A test: the example's link is 44 px high | Done |
+| 16d1 | `sync` names the colours of the code that are outside `meta.paths.tokens` | Fixtures: a colour outside, a copy of a token's, and nothing to say | Done |
+| 16d2 | `sync` tells a token that is not built yet from one the owner chose to keep | Fixtures for each, and one with nothing to say | Done |
+| 16d3 | `sync` names what a token keeps from the design because the code lacks it: a line height, a weight, the value of a theme | Fixtures for each, and one with nothing to say | Done |
 | 16e | The pilot in an app with code | Step 2 of the Check | Pending |
 | 16f | The pilot in an empty project | Step 3 of the Check | Pending |
 | 16g | The pilot from another Claude account, which the owner opens | Step 4 of the Check | Pending |
