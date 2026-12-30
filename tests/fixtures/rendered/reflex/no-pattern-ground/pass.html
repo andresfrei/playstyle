@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="playstyle-mode" content="landing">
+<title>Grounds that are not a grid</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #111; background: linear-gradient(#fff, #eef2ff); }
+  section { position: relative; min-height: 600px; padding: 16px; overflow: hidden; }
+  h1 { font-size: 32px; }
+  h1, p { position: relative; }
+  .full { position: absolute; inset: 0; pointer-events: none; }
+  /* One soft glow. */
+  #opening { background: radial-gradient(60% 70% at 80% 0%, rgba(62, 124, 192, 0.3), transparent 70%); }
+  /* Lines in one direction: a hatch is not a grid. */
+  #opening::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(120deg, #dde 0 1px, transparent 1px 22px); }
+  /* A single line, and lines too far apart. */
+  .rule { background: linear-gradient(#999 1px, transparent 1px) no-repeat, linear-gradient(90deg, #999 1px, transparent 1px) no-repeat; background-size: 40px 40px; }
+  .far { background-image: linear-gradient(#ddd 1px, transparent 1px), linear-gradient(90deg, #ddd 1px, transparent 1px); background-size: 200px 200px; }
+  /* Wide stripes in both directions: a check, not lines. */
+  .check { background-image: linear-gradient(#eee 50%, transparent 50%), linear-gradient(90deg, #eee 50%, transparent 50%); background-size: 40px 40px; }
+  /* A soft dot and a large one. */
+  .soft { background-image: radial-gradient(#ccc 3px, transparent 20px); background-size: 40px 40px; }
+  .big { background-image: radial-gradient(#ccc 16px, transparent 16px); background-size: 40px 40px; }
+  /* An image file, noise, and a filled icon tile. */
+  .file { background-image: url("missing-grid.png"); background-size: 40px 40px; }
+  .noise { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.8'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"); }
+  .icons { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M5 5L20 30L35 5Z' fill='%23eee'/%3E%3C/svg%3E"); }
+  .squares { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M5 5H20V20H5Z' fill='%23eee'/%3E%3C/svg%3E"); }
+  .drawing { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M0 0H40V40' fill='none' stroke='%23ddd'/%3E%3Ctext x='5' y='20'%3Eab%3C/text%3E%3C/svg%3E"); }
+  /* A grid in a small card, in a progress bar, and in a picture. */
+  .card { position: relative; width: 160px; height: 100px; background-image: linear-gradient(#ddd 1px, transparent 1px), linear-gradient(90deg, #ddd 1px, transparent 1px); background-size: 20px 20px; }
+  .bar { position: absolute; left: 16px; bottom: 16px; width: 300px; height: 8px; background: repeating-linear-gradient(45deg, #ccc 0 4px, #fff 4px 8px); }
+  figure { position: absolute; inset: 0; margin: 0; pointer-events: none; }
+  figure .full { background-image: radial-gradient(#ccc 1px, transparent 1px); background-size: 20px 20px; }
+  /* Below the first section a grid is not looked at. */
+  #how { background-image: radial-gradient(#ccc 1px, transparent 1px); background-size: 20px 20px; }
+</style>
+</head>
+<body>
+<section id="opening">
+  <div class="full rule"></div>
+  <div class="full far"></div>
+  <div class="full check"></div>
+  <div class="full soft"></div>
+  <div class="full big"></div>
+  <div class="full file"></div>
+  <div class="full noise"></div>
+  <div class="full icons"></div>
+  <div class="full squares"></div>
+  <div class="full drawing"></div>
+  <h1>Rent a bike today</h1>
+  <p>City bikes by the hour.</p>
+  <div class="card"></div>
+  <div class="bar"></div>
+  <figure><div class="full"></div></figure>
+</section>
+<section id="how"><h2>How it works</h2><p>Pick it up and ride.</p></section>
+</body>
+</html>

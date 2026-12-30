@@ -56,7 +56,8 @@ WCAG makes no exception for movement that is only decoration. This rule covers w
 - `reflex/short-opening`, measured: 46, 49, 51 and 56 words, with two actions each.
 - `reflex/no-false-steps` would report the numbered sections of the two NeuralMind landings, which are a decision of that project. A Reflex rule is waived with a reason, so they stay.
 - `reflex/sourced-proof` cannot be a Floor rule, since only the critic can judge it (playstyle-14). `mock` stops before that: a proof with no source is asked to the owner and is not drawn, as it already does with the data of a screen.
-- `reflex/no-card-trio` and `reflex/no-pattern-ground` were not measured on the four landings. The build tries them there before their thresholds are fixed.
+- `reflex/no-pattern-ground`, measured when it was built: none of the four has one. coopera.ar draws a faint hatch, lines in one direction behind its first section; a grid takes two directions, so it is not reported.
+- `reflex/no-card-trio` was not measured on the four landings. The build tries it there before its thresholds are fixed.
 
 ## Finish (4)
 

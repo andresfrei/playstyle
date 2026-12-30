@@ -491,6 +491,62 @@
     ]
   },
   {
+    "id": "reflex/first-screen",
+    "tier": "reflex",
+    "requires": "The main heading and the main action are seen whole without scrolling, at 390 x 844 and at 1280 x 800",
+    "why": "A visitor who does not see the offer and what to do next may leave without scrolling.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "Hallmark 44b",
+      "Taste Skill \"Public opening\""
+    ]
+  },
+  {
+    "id": "reflex/short-opening",
+    "tier": "reflex",
+    "requires": "The first section holds one heading, at most two actions and at most 60 words, pictures of the product not counted",
+    "why": "A crowded opening makes a stranger work to find what is offered.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "Hallmark 58",
+      "Taste Skill \"Public opening\""
+    ]
+  },
+  {
+    "id": "reflex/no-pattern-ground",
+    "tier": "reflex",
+    "requires": "No grid of lines or dots behind the page or its first section",
+    "why": "A background grid competes with the text and tells the reader the page was filled by habit.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "unslop-ui 10"
+    ]
+  },
+  {
     "id": "reflex/screen-states",
     "tier": "reflex",
     "requires": "Every screen that loads data has empty, loading and error states",

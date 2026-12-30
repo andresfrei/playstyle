@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="playstyle-mode" content="landing">
+<title>One case for each query</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #111; }
+  h1 { margin: 0; font-size: 32px; line-height: 100px; }
+  a.btn, button { display: block; width: 200px; height: 48px; padding: 0 16px; border: 0; box-sizing: border-box; }
+  a.solid, button.solid { background: #1a3d8f; color: #fff; }
+  a.ghost { border: 1px solid #1a3d8f; background: transparent; color: #1a3d8f; }
+  nav a.btn { height: 40px; }
+  .gap { height: var(--gap, 0); }
+</style>
+</head>
+<body>
+<script>
+  // ?case=name&gap=px : the box of the action starts `gap` px under the heading, at y = 100 + gap.
+  const q = new URLSearchParams(location.search);
+  const gap = `<div class="gap" style="--gap: ${Number(q.get('gap') ?? 0)}px"></div>`;
+  const h1 = '<h1 id="title">Rent a bike today</h1>';
+  const solid = '<button id="main" class="solid">Book a bike</button>';
+  const ghost = '<a id="ghost" class="btn ghost" href="#how">See how</a>';
+  const next = '<section id="how"><h2>How it works</h2><p>Pick it up and ride.</p></section>';
+  const cases = {
+    one: `<section>${h1}${gap}${solid}</section>${next}`,
+    // A ghost button comes first, the solid one is the main action.
+    ghostFirst: `<section>${h1}${ghost}${gap}${solid}</section>${next}`,
+    onlyGhost: `<section>${h1}${gap}<a id="main" class="btn ghost" href="#how">See how</a></section>${next}`,
+    after: `<section>${h1}<p>City bikes by the hour.</p></section><section id="how">${gap}<h2>How it works</h2>${solid}</section>`,
+    none: `<section>${h1}<p>City bikes by the hour.</p></section>${next}`,
+    navOnly: `<section>${h1}<p>City bikes.</p></section>${next}<nav style="margin-top: 900px"><a class="btn solid" href="#how">Book</a></nav>`,
+    low: `<section>${gap}${h1}<p>City bikes by the hour.</p></section>${next}`,
+    wide: `<section style="overflow: hidden"><h1 id="title" style="width: ${Number(q.get('w') ?? 100)}px">Rent</h1><p>City bikes.</p></section>${next}`,
+    noH1: `<section><h2>Rent a bike today</h2>${gap}${solid}</section>${next}`,
+    // One box holds the whole page: the opening cannot be told.
+    whole: `<div>${h1}${gap}${solid}</div>`,
+  };
+  document.body.innerHTML = cases[q.get('case') ?? 'one'];
+</script>
+</body>
+</html>

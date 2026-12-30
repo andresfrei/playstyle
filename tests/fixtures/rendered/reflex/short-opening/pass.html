@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="playstyle-mode" content="landing">
+<title>A short opening with everything that is not counted</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #111; }
+  header, section > div { padding: 16px; }
+  h1 { font-size: 32px; }
+  .btn, button { display: inline-block; min-height: 48px; padding: 12px 24px; border: 1px solid #1a3d8f; background: #fff; color: #1a3d8f; box-sizing: border-box; }
+  .mock { width: 480px; max-width: 100%; box-sizing: border-box; min-height: 180px; border: 1px solid #999; padding: 12px; }
+  p { max-width: 55ch; }
+  select { min-height: 48px; max-width: 100%; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+</style>
+</head>
+<body>
+<section id="opening">
+  <div style="position: sticky; top: 0; height: 60px; background: #fff">
+    <span>Free helmet all week</span> <button>See the offer</button>
+  </div>
+  <header>
+    <nav><a href="#how">Prices and plans for every rider</a> <a class="btn" href="#how">Sign in to your account</a></nav>
+  </header>
+  <div>
+    <h1>Rent a bike today</h1>
+    <!-- Exactly 60 counted words: the heading (4), the two actions (6), the two buttons that are
+         not actions (4) and the two paragraphs (46). -->
+    <p>City bikes by the hour or by the day, ready at twelve stations across the centre. Unlock one with your phone, ride where you like and leave it at any station when you are done. No deposit, no card at the desk and no paper.</p>
+    <p><span>Fr</span><span>om</span></p>
+    <a class="btn" href="#how">Book a bike</a> <a class="btn" href="#how">See the stations</a>
+    <p class="sr">These words are only for a screen reader and are never drawn on the page.</p>
+    <select aria-label="City"><option>North side of the river and the old port</option></select>
+    <div aria-roledescription="carousel"><button>Next slide</button></div>
+    <button aria-expanded="false">Read more</button>
+  </div>
+  <figure><figcaption>A bike at the station by the old market square.</figcaption><button>Zoom in</button></figure>
+  <div role="img" aria-label="The app"><h3>Your ride</h3><p>Station four, bike twenty, battery almost full.</p></div>
+  <div aria-hidden="true"><h3>Decoration</h3><p>Ride ride ride ride ride ride.</p></div>
+  <div class="mock"><h3>Today</h3><p>Morning ride along the river, twelve minutes, paid with the card on file.</p></div>
+</section>
+<section id="how"><div><h2>How it works</h2><p>Pick it up and ride.</p></div></section>
+</body>
+</html>

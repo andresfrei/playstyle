@@ -96,6 +96,142 @@ export function installHelpers() {
     );
   };
 
+  // The opening of a landing: its first section, the one with the main heading.
+
+  const BOXLESS = /^(script|style|link|meta|template|noscript)$/;
+  const PICTURE = 'figure, [role="img"], svg, canvas, [aria-hidden="true"]';
+  const CONTROLS = 'a[href], button, input, select, textarea';
+
+  // The first h1 that can be seen. Null when there is none.
+  ps.mainHeading = () =>
+    [...document.querySelectorAll('h1')].find(
+      (h) => ps.isRendered(h) && !ps.isInert(h) && !ps.isSrOnly(h),
+    ) ?? null;
+
+  // Inside the site's own bar: a nav, a banner, a header with a nav, or a short fixed or
+  // sticky box at the top. A box that holds the main heading is never the bar.
+  ps.inSiteBar = (el) => {
+    const h1 = ps.mainHeading();
+    for (let e = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+      if (h1 && e.contains(h1)) return false;
+      if (e.matches('nav, [role="navigation"], [role="banner"]')) return true;
+      if (e.localName === 'header' && e.querySelector('nav')) return true;
+      const cs = getComputedStyle(e);
+      if (cs.position === 'fixed' || cs.position === 'sticky') {
+        const r = e.getBoundingClientRect();
+        if (r.top <= 10 && r.height > 0 && r.height <= 150) return true;
+      }
+    }
+    return false;
+  };
+
+  // Null when it cannot be told where the first section ends.
+  ps.opening = () => {
+    const h1 = ps.mainHeading();
+    if (!h1) return null;
+    const tooTall = (e) => e.getBoundingClientRect().height > 3 * innerHeight;
+    const inFlow = (e) => !['absolute', 'fixed'].includes(getComputedStyle(e).position);
+    const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const below = (e, ref) =>
+      e.getBoundingClientRect().top >= ref.getBoundingClientRect().bottom - 2;
+    const siblings = (e) =>
+      [...(e.parentElement?.children ?? [])].filter(
+        (s) => s !== e && !BOXLESS.test(s.localName) && ps.isRendered(s) && inFlow(s) && !ps.inSiteBar(s),
+      );
+    const holdsMore = (e) =>
+      ps.textNodes(e).some(({ el }) => !h1.contains(el)) ||
+      !!e.querySelector('img, picture, video, canvas, svg, [role="img"], input, button');
+    const nextSection = (s, cur) =>
+      follows(cur, s) &&
+      below(s, cur) &&
+      (s.matches('section, footer, article') ? ps.textNodes(s).length > 0 : !!s.querySelector('h2'));
+
+    // A section or a header that holds the heading says it itself.
+    let named = null;
+    let cut = false;
+    for (let a = h1.parentElement, path = h1; a && a !== document.body; path = a, a = a.parentElement) {
+      // A later block with its own h2 below the heading: the box holds more than the opening.
+      if (siblings(path).some((s) => follows(path, s) && below(s, path) && s.querySelector('h2'))) cut = true;
+      if (!a.matches('section, header, [role="region"], article')) continue;
+      if (cut || tooTall(a) || a.querySelector('footer, main') || ps.inSiteBar(a)) break;
+      const later = [...a.querySelectorAll('section')].some(
+        (s) => !s.contains(h1) && below(s, h1) && s.querySelector('h2, h3, h4, h5, h6'),
+      );
+      if (later) break;
+      if (holdsMore(a)) named = a;
+    }
+    if (named) return named;
+
+    // Boxes only: climb while nothing beside the box is the next section.
+    let cur = h1;
+    for (;;) {
+      const parent = cur.parentElement;
+      if (!parent || parent === document.documentElement) return null;
+      const after = siblings(cur);
+      const next = after.findIndex((s) => nextSection(s, cur));
+      if (next !== -1) {
+        // Loose text or actions between the box and the next section: it is not all here.
+        const loose = after
+          .slice(0, next)
+          .some((s) => follows(cur, s) && (ps.textNodes(s).length > 0 || s.matches(CONTROLS)));
+        if (loose || cur === h1 || cur.localName === 'main' || cur === document.body) return null;
+        return holdsMore(cur) && !tooTall(cur) ? cur : null;
+      }
+      if (parent === document.body) return null;
+      cur = parent;
+    }
+  };
+
+  // The drawn mocks of the product that are not marked as a picture: a framed box of some
+  // size, beside or around no part of the heading, with no control of its own.
+  ps.drawnMocks = (opening) => {
+    const h1 = ps.mainHeading();
+    const framed = (e) => {
+      const cs = getComputedStyle(e);
+      const drawn = (side) =>
+        parseFloat(cs[`border${side}Width`]) > 0 && ps.parseColor(cs[`border${side}Color`])[3] > 0;
+      return (
+        cs.boxShadow !== 'none' ||
+        cs.backgroundImage !== 'none' ||
+        ps.parseColor(cs.backgroundColor)[3] > 0 ||
+        ['Top', 'Right', 'Bottom', 'Left'].every(drawn)
+      );
+    };
+    const mocks = [];
+    for (let e = h1; e && e !== opening; e = e.parentElement) {
+      for (const s of e.parentElement.children) {
+        if (s === e || s.matches(CONTROLS) || s.querySelector(CONTROLS)) continue;
+        const r = s.getBoundingClientRect();
+        if (r.width < 200 || r.height < 150) continue;
+        if (framed(s) || (s.children.length === 1 && framed(s.children[0]))) mocks.push(s);
+      }
+    }
+    return mocks;
+  };
+
+  // Part of a picture of the product, inside the opening.
+  ps.isPictured = (el, mocks) => !!el.closest(PICTURE) || mocks.some((m) => m.contains(el));
+
+  ps.labelOf = (el) => (el.localName === 'input' ? el.value : el.innerText || '').trim();
+
+  // The actions inside `root`: buttons and links drawn as buttons, with words on them,
+  // outside the site's bar, pictures, carousels, tabs and accordions.
+  ps.actionsIn = (root, mocks = []) =>
+    [...root.querySelectorAll('button, [role="button"], input[type="submit"], input[type="button"], a[href]')].filter(
+      (el) =>
+        ps.isButton(el) &&
+        ps.isRendered(el) &&
+        !ps.isInert(el) &&
+        !ps.isSrOnly(el) &&
+        /\p{L}/u.test(ps.labelOf(el)) &&
+        !el.hasAttribute('aria-expanded') &&
+        !el.closest(
+          'figure, [role="img"], [role="tablist"], summary, [aria-roledescription*="carousel" i], [aria-roledescription*="slide" i]',
+        ) &&
+        !mocks.some((m) => m.contains(el)) &&
+        !ps.inSiteBar(el),
+    );
+
   // The focused element, following shadow roots down to the innermost one.
   ps.activeElement = () => {
     let el = document.activeElement;

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="playstyle-mode" content="landing">
+<title>One case for each query</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #111; }
+  h1 { font-size: 32px; margin: 0; }
+  .btn { display: inline-block; min-height: 48px; padding: 12px 24px; border: 1px solid #1a3d8f; box-sizing: border-box; }
+  .bar { position: sticky; top: 0; height: 48px; background: #fff; }
+  .hero { display: flex; flex-wrap: wrap; gap: 16px; }
+  .column { flex: 1 1 300px; }
+  .art { width: 300px; height: 200px; }
+</style>
+</head>
+<body>
+<script>
+  // ?case=name&words=n : the opening holds `n` words, the heading's included.
+  const q = new URLSearchParams(location.search);
+  const words = (n) => Array.from({ length: n }, () => 'bike').join(' ');
+  const n = Number(q.get('words') ?? 70);
+  const h1 = '<h1>Rent</h1>';
+  const text = `<p id="text">${words(n - 1)}</p>`;
+  const next = '<div class="block"><h2>How it works</h2><p>Pick it up and ride.</p></div>';
+  const column = `<div class="column">${h1}${text}</div>`;
+  const hero = `<div class="hero">${column}<div class="art"><img alt="" width="300" height="200"></div></div>`;
+  const cases = {
+    // Boxes only, the heading in a column: the opening is the box above the next block.
+    divs: `<div id="root"><div class="bar"><a href="#x">A very long name of the site</a></div>${hero}${next}${next}</div>`,
+    main: `<header><nav><a href="#x">Home</a></nav></header><main>${hero}<section><h2>How</h2><p>Ride.</p></section></main>`,
+    single: `<main><section id="only">${h1}${text}</section></main>`,
+    // The heading has its own header inside the section.
+    headerInside: `<section id="all"><header>${h1}</header>${text}</section><section><h2>How</h2></section>`,
+    // A section around the whole page, with the next block inside it.
+    wrapping: `<section id="page"><div id="first">${h1}${text}</div>${next}</section>`,
+    // Nothing to tell where the first section ends.
+    whole: `<div>${h1}${text}</div>`,
+    loose: `${h1}${text}<section><h2>How</h2><p>Ride.</p></section>`,
+    looseAfter: `<div id="root"><div class="title">${h1}<p>x</p></div>${text}<section><h2>How</h2></section></div>`,
+    noH1: `<section><h2>Rent</h2>${text}</section>${next}`,
+  };
+  document.body.innerHTML = cases[q.get('case') ?? 'divs'];
+</script>
+</body>
+</html>
