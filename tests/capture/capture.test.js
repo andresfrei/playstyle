@@ -43,6 +43,9 @@ test('parseArgs rejects bad input', () => {
     ['--out', 'x', '--height', '10', 'http://a.test'],
     ['--out', 'x', '--height', '80.5', 'http://a.test'],
     ['--out', 'x', '--scheme', 'sepia', 'http://a.test'],
+    ['--out', 'x', '--scale', '0', 'http://a.test'],
+    ['--out', 'x', '--scale', '1.5', 'http://a.test'],
+    ['--out', 'x', '--scale', '5', 'http://a.test'],
     ['--out', 'x', '--nope', 'http://a.test'],
     ['--out', 'x', 'ftp://a.test/f'],
     ['--out', 'x', 'notes.txt'],
@@ -57,6 +60,8 @@ test('shotName is a safe png name, stable, and apart for different sources and w
   assert.notEqual(a, shotName('http://localhost:3000/lugares', 820));
   assert.notEqual(a, shotName('http://localhost:3000/lugares/', 390));
   assert.match(shotName('///', 390), /^page-/);
+  assert.equal(shotName('http://a.test', 390, 1), shotName('http://a.test', 390));
+  assert.match(shotName('http://a.test', 390, 2), /-390-2x\.png$/);
 });
 
 test('capture writes a PNG of a local html fixture', async (t) => {
@@ -75,7 +80,14 @@ test('capture writes a PNG of a local html fixture', async (t) => {
     assert.equal(shots[0].width, 390);
     assert.ok(existsSync(shots[0].path));
     assert.ok(statSync(shots[0].path).size > 0);
-    assert.equal(readFileSync(shots[0].path).subarray(1, 4).toString(), 'PNG');
+    const one = readFileSync(shots[0].path);
+    assert.equal(one.subarray(1, 4).toString(), 'PNG');
+    // Twice the pixels in the same window: the shot of before stays beside it.
+    const twice = await capture(parseArgs(['--out', out, '--widths', '390', '--scale', '2', fixture]), browser);
+    const two = readFileSync(twice.shots[0].path);
+    assert.equal(twice.shots[0].width, 390);
+    assert.notEqual(twice.shots[0].path, shots[0].path);
+    for (const at of [16, 20]) assert.equal(two.readUInt32BE(at), 2 * one.readUInt32BE(at));
   } finally {
     await browser.close();
   }

@@ -435,7 +435,7 @@ const failure = (messages) => ({
 
 // `browser` is one launched with LAUNCH. `options` is what parseArgs of the script returns.
 export async function renderFile(options, browser) {
-  const { html, outs, size, bleed, theme, timeout } = options;
+  const { html, outs, size, bleed, theme, timeout, scale = 1 } = options;
   const watchers = [];
   let context;
   let timer;
@@ -445,7 +445,7 @@ export async function renderFile(options, browser) {
     if (!statSync(html, { throwIfNoEntry: false })?.isFile()) throw new Error(`no such file: ${html}`);
     context = await browser.newContext({
       viewport: size.px,
-      deviceScaleFactor: 1,
+      deviceScaleFactor: scale,
       colorScheme: theme === 'dark' ? 'dark' : 'light',
       acceptDownloads: false,
       serviceWorkers: 'block',
@@ -460,7 +460,7 @@ export async function renderFile(options, browser) {
     write(files);
     const outputs = files.map(({ path, format }) =>
       format === 'png'
-        ? { path, format, ...size.px, unit: 'px' }
+        ? { path, format, width: size.px.width * scale, height: size.px.height * scale, unit: 'px' }
         : bleed
           ? { path, format, ...withBleed(size, bleed), unit: size.unit, bleed: bleed.text }
           : { path, format, ...size.value, unit: size.unit },

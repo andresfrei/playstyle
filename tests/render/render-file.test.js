@@ -63,6 +63,18 @@ test('parseArgs refuses bad input', () => {
   ]) assert.throws(() => parseArgs(argv), UsageError, JSON.stringify(argv));
 });
 
+test('parseArgs reads --scale, for a PNG alone and up to the largest side', () => {
+  const base = ['--size', '390x844', '--out', 'a.png', 'p.html'];
+  assert.equal(parseArgs(base).scale, 1);
+  assert.equal(parseArgs([...base, '--scale', '3']).scale, 3);
+  for (const value of ['0', '5', '1.5', '-1', 'two', '']) {
+    assert.throws(() => parseArgs([...base, '--scale', value]), UsageError, value);
+  }
+  assert.throws(() => parseArgs([...base, '--out', 'a.pdf', '--scale', '2']), /PNG alone/);
+  assert.equal(parseArgs([...base, '--out', 'a.pdf', '--scale', '1']).scale, 1);
+  assert.throws(() => parseArgs(['--size', '390x10001', '--out', 'a.png', 'p.html', '--scale', '2']), /over 20000/);
+});
+
 test('parseArgs reads --bleed, and refuses it without a PDF or out of its limits', () => {
   const base = ['--size', '297x420mm', '--out', 'a.pdf', 'p.html'];
   assert.equal(parseArgs(base).bleed, undefined);
@@ -290,6 +302,20 @@ describe('render of a local file', { concurrency: true }, () => {
     ]);
     assert.deepEqual(sizeOf(paths[0]), [300, 200]);
     assertPdf(paths[1], 225, 150);
+  });
+
+  it('gives a PNG with more pixels for each px and the same layout', async () => {
+    const { outputs, errors, paths } = await render('screen.html', { args: ['--scale', '3'] });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(sizeOf(paths[0]), [900, 600]);
+    assert.deepEqual([outputs[0].width, outputs[0].height], [900, 600]);
+    // The card is 100x60 px at 100 px from the left: its corners, three times as far.
+    const white = [255, 255, 255];
+    const green = [0, 255, 0];
+    assert.deepEqual(await pixel(paths[0], 300, 0), white);
+    assert.deepEqual(await pixel(paths[0], 599, 179), white);
+    assert.deepEqual(await pixel(paths[0], 299, 0), green);
+    assert.deepEqual(await pixel(paths[0], 600, 179), green);
   });
 
   it('takes mm, with the px used in the PNG and the mm in the PDF', async () => {
