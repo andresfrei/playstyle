@@ -822,6 +822,64 @@
     ]
   },
   {
+    "id": "reflex/clear-margins",
+    "tier": "reflex",
+    "requires": "Text, logos and codes stay out of the margins of the format",
+    "why": "What sits in a margin is covered by the app that shows the piece, cut with the paper or crowded against the edge.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "Meta, Stories ads",
+      "Poster (afiche-revendedores-10)",
+      "canvas-design \"proper margins\""
+    ]
+  },
+  {
+    "id": "reflex/title-from-afar",
+    "tier": "reflex",
+    "requires": "The title has at least the size its format asks for",
+    "why": "A title too small to read where the piece is seen stops no one, and the rest is never read.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "Sightsavers, posters",
+      "CSS reference pixel"
+    ]
+  },
+  {
+    "id": "reflex/few-words",
+    "tier": "reflex",
+    "requires": "At most 20 words in a link, 30 in a story, 40 in a post or a square, 100 in a poster, 150 in the hand",
+    "why": "A piece is looked at for a moment, and a wall of text is skipped whole.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "canvas-design",
+      "Playstyle's own"
+    ]
+  },
+  {
     "id": "reflex/one-focus",
     "tier": "reflex",
     "requires": "With the piece seen at a quarter of its size, one thing is seen first, and the rest is read as two or three groups, with no part left empty by accident",
@@ -1126,6 +1184,25 @@
     "sources": [
       "Impeccable flat-type-hierarchy",
       "Artifacts"
+    ]
+  },
+  {
+    "id": "finish/few-sizes",
+    "tier": "finish",
+    "requires": "At most four sizes of text",
+    "why": "Many sizes blur the order of reading: none of them says what comes first.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "unslop-ui 27",
+      "Poster"
     ]
   },
   {

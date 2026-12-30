@@ -40,6 +40,10 @@ import * as noFalseSteps from './reflex/no-false-steps.js';
 import * as labelOnOneLine from './finish/label-on-one-line.js';
 import * as reservedHelper from './finish/reserved-helper.js';
 import * as noTrackedCaps from './reflex/no-tracked-caps.js';
+import * as clearMargins from './reflex/clear-margins.js';
+import * as titleFromAfar from './reflex/title-from-afar.js';
+import * as fewWords from './reflex/few-words.js';
+import * as fewSizes from './finish/few-sizes.js';
 import * as focusVisible from './floor/focus-visible.js';
 import * as movingContent from './floor/moving-content.js';
 import * as sameOnPhone from './finish/same-on-phone.js';
@@ -80,6 +84,10 @@ const modules = [
   labelOnOneLine,
   reservedHelper,
   noTrackedCaps,
+  clearMargins,
+  titleFromAfar,
+  fewWords,
+  fewSizes,
   focusVisible,
 ];
 
