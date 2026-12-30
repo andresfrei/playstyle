@@ -91,7 +91,7 @@ A row of "Formats" goes in once its file exists; its Seen is as in the table of 
 **Then the idea and the composition,** one paragraph on the `Idea:` line, before any CSS. No script sees this, and it is where a piece is won or lost.
 
 - The idea comes from something that only this subject has: its object, its place, its word, a figure with a source, a real picture of it. Test it: with the texts changed for another subject's, it stops working.
-- One thing holds the eye with the piece at a quarter of its size, with several times the area of the next. It can be the title, a picture, or both made one. The rest is two or three groups. An empty area is there on purpose.
+- One thing holds the eye with the piece at a quarter of its size, with several times the area of the next. It can be the title, a picture, or both made one. The rest is two or three groups. An empty area is there on purpose. When that one thing does not say what the piece is about, such as a play on words, the line that does comes second, and never at the size of the small print.
 - Its means are scale, crop and a ground in a colour of `design.md`, not boxes, cards, icons in a row or decoration. A piece of pure lettering is a good piece.
 - A flat drawing of an object, as a sign of it, is a good means too, as in the example. It is not one when it passes for a picture of the product, a person or a place as they are.
 - Measure with `contrast.js` the pairs of colours you mean to use, before composing: a brand colour often holds only large text.
@@ -155,7 +155,7 @@ No mode, widths or theme is given: each file says its own. A warning that the gr
 Then look at the pictures of each format with `Read`, in this order:
 
 1. `<format>-quarter.png`, a quarter of the size it is seen at, about 100 px wide on a phone. It shows masses and not words: what is seen first, and is it the one thing of the `Idea:` line?
-2. `<format>-seen.png`: which are the groups, and is all of it read without effort?
+2. `<format>-seen.png`: which are the groups, is all of it read without effort, and would someone who knows nothing of the product say what it is about from its two largest texts?
 3. `<format>.png` for the details, such as a letter that touches a shape, and on paper `<format>.pdf`.
 
 Say what the quarter shows before you judge it. Compose again when what is seen first is not that one thing, when a part is empty by accident, or when the idea would serve another subject.
