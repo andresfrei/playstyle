@@ -3,8 +3,10 @@
 export const TIERS = ['floor', 'reflex', 'finish'];
 export const CHECKS = ['static', 'rendered', 'critic'];
 export const PLATFORMS = ['web', 'native'];
+// The kinds of screen a rule can be for; a rule without `modes` is for every screen.
+export const MODES = ['operate', 'read', 'landing'];
 
-const FIELDS = ['id', 'tier', 'requires', 'why', 'checks', 'platforms', 'sources'];
+const FIELDS = ['id', 'tier', 'requires', 'why', 'checks', 'platforms', 'sources', 'modes'];
 const ID_PATTERN = /^[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
@@ -44,6 +46,7 @@ export function validateRule(rule) {
   }
   checkSet(rule, 'checks', CHECKS, errors);
   checkSet(rule, 'platforms', PLATFORMS, errors);
+  if ('modes' in rule) checkSet(rule, 'modes', MODES, errors);
 
   if (!Array.isArray(rule.sources) || rule.sources.length === 0) {
     errors.push('sources must be a non-empty array');

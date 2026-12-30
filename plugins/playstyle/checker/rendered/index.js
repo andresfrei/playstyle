@@ -186,8 +186,8 @@ export function summarize(findings, errors, urls, widths) {
   return { urls: urls.length, widths, total: findings.length, byTier, byRule, errors: errors.length };
 }
 
-// options: widths, mode ('read' or 'operate'), rules, browser, settleMs, and timeout (ms):
-// the total budget of each page at each width, load included. theme: an id set as data-theme on
+// options: widths, mode ('read', 'operate' or 'landing'), rules, browser, settleMs, and timeout
+// (ms): the total budget of each page at each width, load included. theme: an id set as data-theme on
 // the root after the load, with the dark colour scheme when it is `dark`; then in `summary` too.
 export async function checkUrls(urls, options = {}) {
   const widths = options.widths ?? DEFAULT_WIDTHS;

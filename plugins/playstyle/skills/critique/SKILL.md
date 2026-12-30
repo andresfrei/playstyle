@@ -19,7 +19,7 @@ Run from the repository root. What is read from a drawing or from the app's code
    - a **drawn screen**, draft or approved: its name, its folder or one of its files. Read the title and the `Route:` of every `docs/playbook/design/screens/*/README.md` too, since the folder's name alone can miss it;
    - a **saved mock**, a folder `docs/playbook/works/*/mocks/<screen>/`.
 
-   The mode, Operate or Read, is the `Mode:` in the drawing's README, else the screen's row in `## Screen modes`, when it has one.
+   The mode, Operate, Read or Landing, is the `Mode:` in the drawing's README, else the screen's row in `## Screen modes`, when it has one.
 
    When a route has both a built screen and a drawing, the owner's words decide: "the mock", "the draft" or "before building it" mean the drawing. Ask when they do not say. Ask too when several drawings or mocks match; between a piece of a page and the whole page, recommend the whole page. If the screen is not found, ask which one, in the owner's language.
 

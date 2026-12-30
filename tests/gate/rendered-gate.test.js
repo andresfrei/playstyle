@@ -366,6 +366,17 @@ test('the waiver File with backticks inside still matches the route', async () =
   assert.equal((await stopWith(data, cwd, { renderUrls })).json.decision, undefined);
 });
 
+test('parseDesign: a Landing row gives landing in any letter case, an unknown word gives no mode', () => {
+  const table = '## Screen modes\n| Route | Mode |\n|---|---|\n| /a | Landing |\n| /b | LANDING |\n| /c | `landing` |\n| /d | Landing page |\n\nDev server: apps/panel http://localhost:5173\n';
+  assert.deepEqual(parseDesign(table).routes.map((r) => r.mode), ['landing', 'landing', 'landing', undefined]);
+});
+
+test('a Landing row reaches the renderer as landing', async () => {
+  const { data, cwd } = project('## Screen modes\n| Route | Mode |\n|---|---|\n| apps/panel /a | Landing |\n\nDev server: apps/panel http://localhost:5173\n');
+  const { calls } = await stopWith(data, cwd, { renderUrls: () => result() });
+  assert.deepEqual(calls.map((c) => c.options.mode), ['landing']);
+});
+
 test('parseDesign: a header like "Mode (Read/Operate)" or "Route (app path)" is found by its first word', () => {
   const text = [
     '## Screen modes', '| Screen | Route (app path) | Mode (Read/Operate) |', '|---|---|---|',

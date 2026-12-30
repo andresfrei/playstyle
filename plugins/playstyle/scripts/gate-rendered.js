@@ -12,6 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { loadChromium } from '../lib/deps.js';
 import { DEFAULT_WIDTHS } from '../checker/rendered/widths.js';
+import { MODES } from '../rules/schema.js';
 
 export const DESIGN = join('docs', 'playbook', 'design.md');
 export const PROBE_TIMEOUT_MS = 2000;
@@ -59,9 +60,9 @@ const cellsOf = (line) =>
 
 // The `## Screen modes` section (up to the next `## ` heading), read by header name: a header cell
 // whose text starts with the word "route" or "mode" (such as "Mode (Read/Operate)") is that column.
-// Returns { rows: [{ cell: Route cell as written, mode: 'operate' | 'read' | undefined }], noRoute }
-// where `noRoute` says the section has a table with no Route column. A row with an empty Route cell
-// is left out.
+// Returns { rows: [{ cell: Route cell as written, mode: 'operate' | 'read' | 'landing' | undefined }],
+// noRoute } where `noRoute` says the section has a table with no Route column. A row with an empty
+// Route cell is left out. A Mode cell with any other word gives no mode.
 export function parseScreenModes(text) {
   const lines = String(text).split(/\r?\n/);
   const start = lines.findIndex((l) => /^##\s+screen modes\b/i.test(l.trim()));
@@ -90,7 +91,7 @@ export function parseScreenModes(text) {
     const cell = clean(cells[routeAt] ?? '');
     if (cell === '') continue;
     const word = modeAt < 0 ? '' : clean(cells[modeAt] ?? '').toLowerCase();
-    found.rows.push({ cell, mode: word === 'operate' ? 'operate' : word === 'read' ? 'read' : undefined });
+    found.rows.push({ cell, mode: MODES.includes(word) ? word : undefined });
   }
   return found;
 }

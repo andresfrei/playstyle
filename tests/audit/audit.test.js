@@ -145,6 +145,15 @@ test('app scope renders every row of the app with its mode', async () => {
   assert.deepEqual(json.screens.map((s) => s.rendered), ['checked', 'checked']);
 });
 
+test('a Landing row passes its mode on', async () => {
+  const cwd = project();
+  write(cwd, 'docs/playbook/design.md', '## Screen modes\n| Route | Mode |\n|---|---|\n| apps/panel /a | Landing |\n\nDev server: apps/panel http://localhost:5173\n');
+  const seen = [];
+  const { json } = await run(['--cwd', cwd, 'apps/panel'], { renderUrls: async (list, o) => { seen.push(o.mode); return { findings: [], errors: [] }; } });
+  assert.deepEqual(seen, ['landing']);
+  assert.deepEqual(json.screens.map((s) => s.mode), ['landing']);
+});
+
 test('a render that throws marks the screen error', async () => {
   const cwd = project();
   const { code, json } = await run(['--cwd', cwd, 'apps/panel'], { renderUrls: async () => { throw new Error('boom'); } });

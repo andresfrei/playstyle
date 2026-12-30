@@ -473,13 +473,17 @@
   {
     "id": "reflex/line-length",
     "tier": "reflex",
-    "requires": "Prose on Read screens within 45 to 75 characters a line",
+    "requires": "Prose on Read and Landing screens within 45 to 75 characters a line; at phone width only the maximum counts",
     "why": "Lines that are too long or too short tire the eye and lose the reader.",
     "checks": [
       "rendered"
     ],
     "platforms": [
       "web"
+    ],
+    "modes": [
+      "read",
+      "landing"
     ],
     "sources": [
       "Hallmark 25",
@@ -535,6 +539,103 @@
     "sources": [
       "Hallmark 19",
       "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/clear-offer",
+    "tier": "reflex",
+    "requires": "From the first screen alone a stranger can say what it is, for whom, and what to do next, in plain words",
+    "why": "A stranger who cannot tell what is offered leaves before reading on.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "Taste Skill \"Public opening\"",
+      "unslop-ui 15, 16"
+    ]
+  },
+  {
+    "id": "reflex/one-ask",
+    "tier": "reflex",
+    "requires": "The page asks for one main thing, with the same words each time it appears; every other action is quieter",
+    "why": "Several competing asks leave the visitor unsure what to do, so many do nothing.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "unslop-ui 25",
+      "Hallmark 19"
+    ]
+  },
+  {
+    "id": "reflex/own-shape",
+    "tier": "reflex",
+    "requires": "Each section answers a question this visitor has before deciding, and the page would not serve another product by changing its texts",
+    "why": "A page built from a generic template does not answer the doubts that keep this visitor from deciding.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "Hallmark 8",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/sourced-proof",
+    "tier": "reflex",
+    "requires": "Every figure, price, date, testimonial, customer and logo has a source the project can point to",
+    "why": "An invented proof misleads the visitor and costs all trust once it is noticed.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "Hallmark 46a",
+      "unslop-ui 20",
+      "Taste Skill \"Finish\"",
+      "Artifacts"
+    ]
+  },
+  {
+    "id": "reflex/real-picture",
+    "tier": "reflex",
+    "requires": "The product is shown as it is, by a capture or its approved drawing; no invented picture stands in for a photo of the product, a person or a place: a marked empty space waits for the owner's",
+    "why": "An invented picture promises something the visitor will not find.",
+    "checks": [
+      "critic"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "unslop-ui 8",
+      "Hallmark 80, 84"
     ]
   },
   {

@@ -196,7 +196,7 @@ Real choices: seldom one; screens not built yet are written only when a decision
 
 Parts: one row per kind of screen that the code of each app has; one `Dev server:` line per web app. A screen decided and not built yet is in Screens, and gets its row here once it exists.
 
-Operate is for dashboards, forms and inboxes: dense, scannable, action first. Read is for content: generous measure and spacing. Propose a mode for each route found, in one question, and let the owner correct them. The gate reads this section, so keep this exact shape:
+Operate is for dashboards, forms and inboxes: dense, scannable, action first. Read is for content: generous measure and spacing. Landing is for a public page that a stranger reads once to decide whether to do one thing: it gets the rules of Read and those of a landing. An existing row that says `Read` is not changed: the report may say that the page looks like a landing, and the owner decides. Propose a mode for each route found, in one question, and let the owner correct them. The gate reads this section, so keep this exact shape:
 
 ```markdown
 ## Screen modes
@@ -210,7 +210,7 @@ Operate is for dashboards, forms and inboxes: dense, scannable, action first. Re
 Dev server: apps/panel http://localhost:5173
 ```
 
-- The Route cell names the app folder and a concrete path the gate can open without signing in (no `$id` or `:id` parameters); with a single `Dev server:` line the path alone is enough. Leave it empty for a screen of a non-web app or one behind a login. The Mode cell is `Operate` or `Read`, nothing else.
+- The Route cell names the app folder and a concrete path the gate can open without signing in (no `$id` or `:id` parameters); with a single `Dev server:` line the path alone is enough. Leave it empty for a screen of a non-web app or one behind a login. The Mode cell is `Operate`, `Read` or `Landing`, nothing else.
 - Write `Dev server: <app folder> <url>` under the table, read from each web app's `package.json` scripts and its Vite, Next or Astro config. When neither sets a port, use the framework's default and say in the report that nothing in the project declares it.
 - In an existing section, new rows go after the last row of its table. A second table would be read with the first one's columns.
 - A bare path such as `/guia` works only while there is one `Dev server:` line. When a file has bare paths, adding a second line would make the gate ignore them: do not add it, write an `Open:` line saying so, and put it in the report.

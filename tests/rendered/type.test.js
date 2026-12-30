@@ -45,6 +45,46 @@ test('reflex/line-length fails a line that is too long on a Read screen', async 
   assert.equal(findings[0].tier, 'reflex');
 });
 
+const lines = (kind, options) => run(browser, 'reflex/line-length', kind, options);
+
+test('reflex/line-length counts no minimum at phone width, on Read and on Landing', async () => {
+  for (const mode of ['read', 'landing']) {
+    assert.deepEqual(await lines('short', { mode, widths: [390, 480] }), [], mode);
+    for (const width of [481, 1440]) {
+      const findings = await lines('short', { mode, widths: [width] });
+      assert.deepEqual(selectors(findings), ['#short'], `${mode} ${width}`);
+      assert.match(findings[0].message, /prose should have 45 to 75$/);
+    }
+  }
+});
+
+test('reflex/line-length keeps the maximum at phone width', async () => {
+  for (const mode of ['read', 'landing']) {
+    for (const width of [390, 480]) {
+      const findings = await lines('phone-long', { mode, widths: [width] });
+      assert.deepEqual(selectors(findings), ['#small'], `${mode} ${width}`);
+      assert.match(findings[0].message, /prose should have at most 75$/);
+    }
+  }
+});
+
+test('reflex/line-length runs on a Landing declared by the option or the meta', async () => {
+  assert.deepEqual(selectors(await lines('undeclared', { mode: 'landing', widths: [1440] })), ['#wide']);
+  assert.deepEqual(selectors(await lines('landing-meta', { widths: [1440] })), ['#wide']);
+});
+
+test('reflex/line-length checks only the element marked as Landing, also with operate forced', async () => {
+  for (const mode of [undefined, 'operate']) {
+    assert.deepEqual(selectors(await lines('landing-element', { mode, widths: [1440] })), ['#inside']);
+  }
+});
+
+test('reflex/line-length finds nothing on Operate or with no mode', async () => {
+  for (const mode of [undefined, 'operate']) {
+    assert.deepEqual(await lines('undeclared', { mode, widths: ALL }), []);
+  }
+});
+
 test('finish/heading-rhythm passes a heading closer to its content', async () => {
   assert.deepEqual(await run(browser, 'finish/heading-rhythm', 'pass', { widths: ALL }), []);
 });

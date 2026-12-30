@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 12, 15a and 15b are done. Next: 13a, 13b and 13c, whose rules the owner accepted (local-design-15); then 14, whose rules the owner accepts first; then 16.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 12, 13a, 15a and 15b are done. Next: 13b and 13c, whose rules the owner accepted (local-design-15); then 14, whose rules the owner accepts first; then 16.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -101,7 +101,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 10 | `compare` on the new folders and the old mocks | A trial on one of each | Done |
 | 11 | `critique` on a local screen, with the claude.ai path taken out | A trial on a draft, and one with a claude.ai link, which is sent to `import` | Done |
 | 12 | `mock`: the identity, logo and icons as SVG | A trial in an empty project, with each version of the logo at its minimum size | Done |
-| 13a | Landing pages ([rules-landing.md](rules-landing.md)): the mode `Landing` in the catalogue, the gate, the audit and `check-rendered.js`; the line length on a phone; the five critic rules, given to the critic only for a landing | Fixtures: a page marked `Read` gets no landing rule, one marked `Landing` gets those of Read too, and a phone line of 40 characters passes | Pending |
+| 13a | Landing pages ([rules-landing.md](rules-landing.md)): the mode `Landing` in the catalogue, the gate, the audit and `check-rendered.js`; the line length on a phone; the five critic rules, given to the critic only for a landing | Fixtures: a page marked `Read` gets no landing rule, one marked `Landing` gets those of Read too, and a phone line of 40 characters passes | Done |
 | 13b | The 11 rendered rules of a landing | A passing and a failing fixture for each, and a run on the four landings measured in `rules-landing.md`, looked at by hand | Pending |
 | 13c | `mock` draws a landing in `design/pages/<page>/` | A trial in an app and in an empty project, with a proof that has no source | Pending |
 | 14 | Graphic pieces: their rules, formats and export | The rules accepted by the owner, their fixtures, and a trial with a post and a poster | Pending |
