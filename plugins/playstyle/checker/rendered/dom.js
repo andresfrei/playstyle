@@ -557,6 +557,26 @@ export function installHelpers() {
   // to `seenSize` of pieces/formats.js.
   ps.drawnTextSize = (el) => parseFloat(getComputedStyle(el).fontSize) * ps.drawnScale(el);
 
+  // How far the text of an element is turned, in radians.
+  ps.textAngle = (el) => {
+    const cs = getComputedStyle(el);
+    let angle = 0;
+    if (/^(vertical|sideways-rl)/.test(cs.writingMode)) angle += Math.PI / 2;
+    if (cs.writingMode === 'sideways-lr') angle -= Math.PI / 2;
+    let e = el;
+    for (; e && !(e instanceof SVGGraphicsElement); e = parentOf(e)) {
+      const s = getComputedStyle(e);
+      if (s.display === 'inline' || s.display === 'contents') continue;
+      if (s.transform !== 'none') {
+        const m = new DOMMatrix(s.transform);
+        angle += Math.atan2(m.b, m.a);
+      }
+      if (s.rotate !== 'none') angle += (parseFloat(s.rotate.split(' ').at(-1)) * Math.PI) / 180;
+    }
+    const m = e?.getScreenCTM();
+    return m ? angle + Math.atan2(m.b, m.a) : angle;
+  };
+
   // The colour of the letters of an element, [r, g, b, a], without the opacity around it. Null
   // when it is not one colour (a gradient or a pattern in an SVG) or the letters have no fill.
   ps.textColor = (el) => {

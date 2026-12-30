@@ -14,9 +14,17 @@ export async function check(page, ctx) {
     const ps = window.__playstyle;
     // How far apart the tops of the words of one line may be, as seen.
     const SAME_LINE = 4 / scale;
+    // The same for turned text, as a share of its size: centres of words and not tops.
+    const SAME_TURNED = 0.4;
     const found = [];
     for (const h of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
       if (!ps.isRendered(h) || ps.isSrOnly(h) || ps.isInert(h)) continue;
+      // The box of a turned word is larger than the word and keeps its centre: where that is
+      // across the lines says which line the word is on.
+      const angle = ps.textAngle(h);
+      const turned = Math.abs(Math.sin(angle)) > 0.001;
+      const across = (r) => (r.top + r.height / 2) * Math.cos(angle) - (r.left + r.width / 2) * Math.sin(angle);
+      const near = turned ? SAME_TURNED * ps.drawnTextSize(h) : SAME_LINE;
       const tops = [];
       for (const { node } of ps.textNodes(h)) {
         const re = /\S+/g;
@@ -27,7 +35,7 @@ export async function check(page, ctx) {
           range.setEnd(node, m.index + m[0].length);
           const rects = range.getClientRects();
           if (rects.length === 0) continue;
-          tops.push(Math.round(rects[0].top));
+          tops.push(turned ? across(rects[0]) : Math.round(rects[0].top));
         }
       }
       if (tops.length < 3) continue;
@@ -35,7 +43,7 @@ export async function check(page, ctx) {
       const lines = [];
       for (const top of tops) {
         const last = lines[lines.length - 1];
-        if (last && Math.abs(last.top - top) <= SAME_LINE) last.words++;
+        if (last && Math.abs(last.top - top) <= near) last.words++;
         else lines.push({ top, words: 1 });
       }
       if (lines.length >= 2 && lines[lines.length - 1].words === 1) {

@@ -169,6 +169,18 @@ test('straggler applies to a piece, and groups the words of a line by their seen
   assert.equal(await found(id, lowered, { style, mode: null, size: null }), 1);
 });
 
+test('straggler reads the lines of a turned heading along the turn', async () => {
+  const id = 'finish/straggler';
+  const base = 'h1{font:700 90px/1.1 sans-serif;margin:0;position:absolute;left:200px;top:400px;width:800px}';
+  const pair = '<h1>Batteries do<br>not go in<br>the <small>bin</small></h1>';
+  const alone = '<h1>Batteries do<br>not go in the<br>bin</h1>';
+  const turns = ['h1{transform:rotate(-16deg)}', 'h1{rotate:30deg}', 'body{transform:rotate(-8deg)}', 'h1{writing-mode:vertical-rl;height:900px}', 'h1{transform:rotate(180deg)}'];
+  for (const turn of turns) {
+    assert.equal(await found(id, pair, { style: base + turn }), 0, turn);
+    assert.equal(await found(id, alone, { style: base + turn }), 1, turn);
+  }
+});
+
 const tiles = (side, extra = '') => {
   const tile = (name, more = '') =>
     `<div style="${more}"><svg style="width:${side}px;height:${side}px" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>${name}</h3><p>Every file is kept safe.</p></div>`;
