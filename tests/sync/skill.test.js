@@ -22,6 +22,13 @@ test('the skill names no claude-artifacts tool', () => {
   assert.doesNotMatch(skill, tools);
 });
 
+test('the copy is kept for an approved drawing of any of the three folders', () => {
+  const step = skill.slice(skill.indexOf('3. **Keep copies.**'), skill.indexOf('4. **Plan and write'));
+  for (const folder of ['screens', 'pages', 'pieces']) {
+    assert.ok(step.includes(`\`docs/playbook/design/${folder}/*/\``), `${folder} is not named`);
+  }
+});
+
 const usageOf = (name) => /usage: [^'`\n]+/.exec(readFileSync(join(scripts, name), 'utf8'))[0];
 const flagsIn = (text) => text.match(/(?<![\w(-])--[a-z][a-z-]*/g) ?? [];
 

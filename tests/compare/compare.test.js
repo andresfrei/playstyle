@@ -49,9 +49,18 @@ test('every script the skill runs exists, and takes the flags it is given', () =
   }
 });
 
-test('the skill and the agent look in both places of an approved drawing', () => {
+test('the skill and the agent name what a landing adds to a README', () => {
+  for (const text of [skill, comparer]) {
+    for (const heading of ['## Pictures to provide', '## When the link is shared']) {
+      assert.ok(text.includes(`\`${heading}\``), `${heading} is not named`);
+    }
+  }
+});
+
+test('the skill and the agent look in every place of an approved drawing', () => {
   for (const text of [skill, comparer]) {
     assert.match(text, /docs\/playbook\/design\/screens\//);
+    assert.match(text, /docs\/playbook\/design\/pages\//);
     assert.match(text, /docs\/playbook\/works\/(\*|<work>)\/mocks\//);
   }
 });
