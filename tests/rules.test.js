@@ -23,17 +23,19 @@ test('every rule in rules.json validates', () => {
   assert.deepEqual(validateRules(rules), []);
 });
 
-test('the set has 15 floor, 24 reflex and 9 finish rules', () => {
+test('the set has 15 floor, 26 reflex and 10 finish rules', () => {
   const count = (tier) => rules.filter((r) => r.tier === tier).length;
   assert.equal(count('floor'), 15);
-  assert.equal(count('reflex'), 24);
-  assert.equal(count('finish'), 9);
-  assert.equal(rules.length, 48);
+  assert.equal(count('reflex'), 26);
+  assert.equal(count('finish'), 10);
+  assert.equal(rules.length, 51);
 });
 
 test('the rules for a landing alone', () => {
   const landing = rules.filter((r) => r.modes?.join() === 'landing').map((r) => r.id);
   assert.deepEqual(landing, [
+    'reflex/no-card-trio',
+    'reflex/no-false-steps',
     'reflex/first-screen',
     'reflex/short-opening',
     'reflex/no-pattern-ground',
@@ -42,6 +44,7 @@ test('the rules for a landing alone', () => {
     'reflex/own-shape',
     'reflex/sourced-proof',
     'reflex/real-picture',
+    'finish/label-on-one-line',
   ]);
 });
 

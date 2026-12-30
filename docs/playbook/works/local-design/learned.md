@@ -118,5 +118,7 @@
 - `ps.opening()` in `checker/rendered/dom.js` gives the first section of a landing, or null when the page does not show where it ends; then the three rules of the opening say nothing. A finding of `reflex/first-screen` carries the width of the run, 1440, and its message the window it looked at, 1280 x 800.
 - A gradient in computed CSS often starts at `color 1px`: what reads a tile samples it from 0, not from its first stop, or the line is missed.
 - To check that each exemption of a rule has a test, copy `plugins` and `tests` to a scratch folder, link `node_modules` and take out one exemption per copy: several passing fixtures of 13b2 hid exemptions that nothing exercised.
+- `capture.js` leaves blank what a page reveals on scroll: scrolling it whole with `reducedMotion: 'reduce'` before the picture shows it.
+- coopera.ar draws its illustrations in HTML with small SVGs inside: a rule that looks for icons has to tell a drawing from an icon.
 - For 13b: on huellitasid.app and coopera.ar most of the text is hidden or moved off the page until it is scrolled to, so a rule that counts what is visible at rest counts too little there (129 words on the whole of huellitasid.app). unlink.lat hung Chromium on a screenshot and was not measured.
 - With a load average of 23, "the PNG has the frame's size from canvas.json" of `tests/mock/render-artboards.test.js` also ran out of its 10 s, beside the "120 links" test; alone it takes 1 s.

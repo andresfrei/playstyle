@@ -471,6 +471,47 @@
     ]
   },
   {
+    "id": "reflex/no-card-trio",
+    "tier": "reflex",
+    "requires": "No row of three or more equal tiles, each with an icon over a heading and a text",
+    "why": "A row of look-alike tiles reads as filler, and the reader skips what each one says.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "Hallmark 3",
+      "Impeccable icon-tile-stack",
+      "Impeccable identical-card-grids",
+      "Taste Skill \"Finish\""
+    ]
+  },
+  {
+    "id": "reflex/no-false-steps",
+    "tier": "reflex",
+    "requires": "01, 02, 03 only beside real steps, done in that order",
+    "why": "Numbers promise the reader an order to follow, and mislead when there is none.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "unslop-ui 11",
+      "Impeccable numbered-section-labels",
+      "Artifacts"
+    ]
+  },
+  {
     "id": "reflex/line-length",
     "tier": "reflex",
     "requires": "Prose on Read and Landing screens within 45 to 75 characters a line; at phone width only the maximum counts",
@@ -792,6 +833,24 @@
       "Impeccable unbalanced-heading",
       "Impeccable straggler",
       "Hallmark F26"
+    ]
+  },
+  {
+    "id": "finish/label-on-one-line",
+    "tier": "finish",
+    "requires": "The text of a button and of a link of the main navigation does not wrap",
+    "why": "A label broken over two lines is slower to read and looks like a layout fault.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "Hallmark 49a"
     ]
   },
   {

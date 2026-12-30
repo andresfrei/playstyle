@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="playstyle-mode" content="landing">
+<title>Numbers on things that are not steps</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 16px; }
+  .num { display: block; }
+  #counters { counter-reset: card; }
+  #counters div::before { counter-increment: card; content: counter(card, decimal-leading-zero); display: block; }
+  #flex > div { display: flex; }
+  #reveal { opacity: 0; }
+</style>
+</head>
+<body>
+<h1>What we offer</h1>
+
+<section id="alone">
+  <h2>Services</h2>
+  <div><span class="num">01</span><h3>Design</h3><p>Screens that people understand.</p></div>
+  <div><span class="num">02</span><h3>Code</h3><p>Systems that keep running.</p></div>
+  <div id="reveal"><span class="num">03</span><h3>Support</h3><p>Somebody who answers you.</p></div>
+</section>
+
+<section id="slash">
+  <h2>Areas</h2>
+  <p>01 / Health</p>
+  <p>02 / Schools</p>
+  <p>03 / Commerce</p>
+  <p>04 / Transport</p>
+</section>
+
+<section id="headings">
+  <h2>Values</h2>
+  <h4>01. Care</h4>
+  <h4>02. Honesty</h4>
+  <h4>03. Calm</h4>
+</section>
+
+<section id="hash">
+  <h2>Projects</h2>
+  <div id="flex">
+    <div><b>#01</b><span>North</span></div>
+    <div><b>#02</b><span>South</span></div>
+    <div><b>#03</b><span>West</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Plans</h2>
+  <div id="counters">
+    <div>Small</div>
+    <div>Medium</div>
+    <div>Large</div>
+  </div>
+</section>
+</body>
+</html>
