@@ -165,7 +165,7 @@ test('cli: --code alone prints the plan and exits 0; feeding it back says nothin
   assert.equal(r.status, 0);
   const plan = JSON.parse(r.stdout);
   assert.deepEqual(Object.keys(plan), [
-    'tokens', 'changed', 'added', 'updated', 'removed', 'kept', 'unreadable', 'conflicts', 'renamed', 'previousSource',
+    'tokens', 'changed', 'added', 'updated', 'removed', 'kept', 'unbuilt', 'unreadable', 'conflicts', 'renamed', 'previousSource',
   ]);
   assert.equal(plan.changed, true);
   const current = file('current.json', plan.tokens);
@@ -346,19 +346,87 @@ test('cli --keep: the name moves to kept, a second run changes nothing, and it c
   assert.equal(read(target).meta.kept, undefined);
 });
 
-test('cli --keep-all: every dropped name is kept, but the one removed; a name defined again leaves meta.kept', () => {
+test('cli --keep-all: every dropped name is unbuilt, but the one removed; removed in that call, unbuilt after', () => {
   const codeFile = file('a-code.json', code());
   const target = withOld('a-tokens.json');
-  planned('--code', codeFile, '--write', target, '--keep-all', '--remove', 'type:family/x', '--synced', SYNCED);
+  const one = planned('--code', codeFile, '--write', target, '--keep-all', '--remove', 'type:family/x', '--synced', SYNCED);
   const names = OLD.filter((n) => n !== 'type:family/x');
-  assert.deepEqual(read(target).meta.kept, names);
+  assert.deepEqual([one.removed, one.kept, one.unbuilt], [names, [], []]);
+  assert.deepEqual(read(target).meta.unbuilt, names);
+  assert.equal(read(target).meta.kept, undefined);
+  const text = readFileSync(target, 'utf8');
   const two = planned('--code', codeFile, '--write', target, '--keep-all');
-  assert.deepEqual([two.changed, two.removed, two.kept], [false, [], names]);
-  const back = code();
-  back.spacing.tokens.push({ name: 'space-old', value: '99px', usage: '' });
-  const three = planned('--code', file('a-back.json', back), '--write', target);
-  assert.equal(three.changed, true);
-  assert.deepEqual(read(target).meta.kept, names.slice(1));
+  assert.deepEqual([two.changed, two.removed, two.kept, two.unbuilt], [false, [], [], names]);
+  assert.equal(readFileSync(target, 'utf8'), text);
+});
+
+test('a name the code defines leaves meta.kept and meta.unbuilt, and an empty list is not written', () => {
+  const current = first().tokens;
+  current.spacing.tokens.push({ name: 'space-old', value: '99px', usage: '' }, { name: 'space-new', value: '98px', usage: '' });
+  current.meta.kept = ['space-old'];
+  current.meta.unbuilt = ['space-new'];
+  const c = code();
+  c.spacing.tokens.push({ name: 'space-old', value: '99px', usage: '' }, { name: 'space-new', value: '98px', usage: '' });
+  const r = planSync(c, current, { synced: SYNCED });
+  assert.equal(r.changed, true);
+  assert.deepEqual([r.kept, r.unbuilt], [[], []]);
+  assert.equal('kept' in r.tokens.meta, false);
+  assert.equal('unbuilt' in r.tokens.meta, false);
+});
+
+test('cli --keep with --keep-all: the named go to meta.kept, the rest to meta.unbuilt', () => {
+  const codeFile = file('b-code.json', code());
+  const target = withOld('b-tokens.json');
+  planned('--code', codeFile, '--write', target, '--keep-all', '--keep', 'space-old', '--synced', SYNCED);
+  assert.deepEqual(read(target).meta.kept, ['space-old']);
+  assert.deepEqual(read(target).meta.unbuilt, OLD.slice(1));
+});
+
+test('cli --keep and --remove on an unbuilt name: moved to kept, or dropped', () => {
+  const codeFile = file('m-code.json', code());
+  const target = withOld('m-tokens.json');
+  planned('--code', codeFile, '--write', target, '--keep-all', '--synced', SYNCED);
+  const moved = planned('--code', codeFile, '--write', target, '--keep', 'space-old');
+  assert.equal(moved.changed, true);
+  assert.deepEqual(read(target).meta.kept, ['space-old']);
+  assert.deepEqual(read(target).meta.unbuilt, OLD.slice(1));
+  const after = planned('--code', codeFile, '--write', target);
+  assert.deepEqual([after.changed, after.removed, after.kept, after.unbuilt], [false, [], ['space-old'], OLD.slice(1)]);
+  const gone = planned('--code', codeFile, '--write', target, '--remove', 'type:family/x');
+  assert.deepEqual(gone.unbuilt, OLD.slice(2));
+  assert.deepEqual(read(target).meta.unbuilt, OLD.slice(2));
+  assert.equal('x' in read(target).type.families, false);
+});
+
+test('a file with only meta.kept: its names stay in kept, also with --keep-all', () => {
+  const current = first().tokens;
+  current.spacing.tokens.push({ name: 'space-old', value: '99px', usage: '' });
+  current.meta.kept = ['space-old'];
+  const r = planSync(code(), current, { synced: SYNCED, keepAll: true });
+  assert.equal(r.changed, false);
+  assert.deepEqual([r.removed, r.kept, r.unbuilt], [[], ['space-old'], []]);
+  assert.deepEqual(r.tokens.meta.kept, ['space-old']);
+  assert.equal('unbuilt' in r.tokens.meta, false);
+});
+
+test('unreadable: a name of meta.unbuilt is in no list of the output and stays in meta', () => {
+  const current = first().tokens;
+  current.color.tokens.push({ name: 'accent', value: '#f00', usage: '' });
+  current.meta.unbuilt = ['accent'];
+  const c = code();
+  c.color.tokens[1].value = '#222222';
+  const r = planWith([skip('accent', 'named colour `red` is not read')], current, c);
+  assert.equal(r.changed, true);
+  assert.deepEqual([r.removed, r.kept, r.unbuilt], [[], [], []]);
+  assert.deepEqual(r.tokens.meta.unbuilt, ['accent']);
+});
+
+test('nothing dropped: unbuilt is empty and meta.unbuilt is not written, also with --keep-all', () => {
+  const r = planSync(code(), first().tokens, { synced: SYNCED, keepAll: true });
+  assert.equal(r.changed, false);
+  assert.deepEqual(r.unbuilt, []);
+  assert.equal('unbuilt' in r.tokens.meta, false);
+  assert.deepEqual(first().unbuilt, []);
 });
 
 const skip = (name, reason, value = 'red', location = 'a.css:3') => ({ name, value, reason, location });

@@ -1,8 +1,9 @@
 // Merges the tokens read from the code with the `tokens.json` there already is (the one of
 // `design/`, or of a Design System artifact). The code decides every value; the file decides
 // every `usage` note it holds; a token the code no longer defines is kept and listed in
-// `removed` (or in `kept`, once the owner said so), because dropping it is the owner's call.
-// Pure: no files, no clock beyond the default for `synced`.
+// `removed`, because dropping it is the owner's call. Once recorded it is listed in `kept`
+// (the owner said to keep it, `meta.kept`) or in `unbuilt` (decided in a design and not built
+// yet, `meta.unbuilt`). Pure: no files, no clock beyond the default for `synced`.
 import { familyOf, kebab, normalizeName } from '../tokens/merge.js';
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -298,7 +299,7 @@ export function planSync(codeInput, currentInput, { synced, remove = [], keep = 
     for (const g of tokens.type?.groups ?? []) for (const s of g.styles ?? []) added.push(`type:${g.name}/${s.name}`);
     return {
       tokens: order(tokens), changed: true, added, updated: [], removed: [],
-      kept: [], unreadable: [], conflicts, renamed: [], previousSource,
+      kept: [], unbuilt: [], unreadable: [], conflicts, renamed: [], previousSource,
     };
   }
 
@@ -327,26 +328,33 @@ export function planSync(codeInput, currentInput, { synced, remove = [], keep = 
 
   const unreadable = unreadableOf(skipped, code, current);
   const unread = new Set(unreadable.map((e) => e.name));
-  const before = Array.isArray(current.meta?.kept) ? current.meta.kept : [];
+  const recorded = (key) => (Array.isArray(current.meta?.[key]) ? current.meta[key] : []);
+  const before = recorded('kept');
+  const beforeUnbuilt = recorded('unbuilt').filter((n) => !before.includes(n));
   const dropped = report.removed.filter((n) => !unread.has(n));
   const kept = dropped.filter((n) => before.includes(n));
-  report.removed = dropped.filter((n) => !before.includes(n));
+  const unbuilt = dropped.filter((n) => beforeUnbuilt.includes(n));
+  report.removed = dropped.filter((n) => !before.includes(n) && !beforeUnbuilt.includes(n));
   for (const name of [...remove, ...keep]) {
-    if (!dropped.includes(name)) throw new Error(`\`${name}\` is not a token the code dropped (see removed and kept)`);
+    if (!dropped.includes(name)) throw new Error(`\`${name}\` is not a token the code dropped (see removed, kept and unbuilt)`);
     if (remove.includes(name) && keep.includes(name)) throw new Error(`\`${name}\` is both kept and removed`);
   }
   const renamed = renamedOf(report.removed, report.added, current, code);
   const inCode = listed(code);
-  const record = [...new Set([...before, ...keep, ...(keepAll ? report.removed : [])])].filter(
-    (n) => !inCode.has(n) && !remove.includes(n),
-  );
-  if (record.length) meta.kept = record;
-  else delete meta.kept;
+  const record = (key, names) => {
+    const list = [...new Set(names)].filter((n) => !inCode.has(n) && !remove.includes(n));
+    if (list.length) meta[key] = list;
+    else delete meta[key];
+  };
+  record('kept', [...before, ...keep]);
+  const inKept = new Set([...before, ...keep]);
+  record('unbuilt', [...beforeUnbuilt, ...(keepAll ? report.removed : [])].filter((n) => !inKept.has(n)));
   if (remove.length) {
     drop(merged, new Set(remove), code);
     report.removed = report.removed.filter((n) => !remove.includes(n));
   }
-  const extra = { kept: kept.filter((n) => !remove.includes(n)), unreadable, conflicts, renamed, previousSource };
+  const still = (names) => names.filter((n) => !remove.includes(n));
+  const extra = { kept: still(kept), unbuilt: still(unbuilt), unreadable, conflicts, renamed, previousSource };
 
   const strip = (t) => {
     const copy = clone(t);
