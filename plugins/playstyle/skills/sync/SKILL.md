@@ -29,6 +29,18 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
 
    **If it read no colour, type, spacing, radius or shadow at all, stop and write nothing.** With no code yet, `init` writes the values. With values it cannot read, name them.
 
+   Then look for the colours those sources leave out, in the folders of every app and shared package:
+
+   ```text
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/stray-colors.js" --tokens <scratch>/code.json <folder>...
+   ```
+
+   - `outside`: colours that no token has. Open the files it names. One that defines colours for the rest of the code is a source you missed: add it and run the reader again, then this. Each colour it named must now be a token of `<scratch>/code.json`: a file listed as a source is no longer looked at here, so one the reader took nothing from is left out of the sources again, and of one it took only in part the missing colours are named in the report. Any other goes in the report by colour, with its places, as what the design does not know.
+   - `copies`: a token's value written by hand, which will not follow when the token changes. Name them in one line.
+   - `unread`: name it.
+
+   It reads only CSS and JavaScript or TypeScript: when an app has other files with styles (`.astro`, `.vue`, `.scss`, HTML), say that their colours were not looked at. Change no app code for any of this.
+
 3. **Keep copies.** Copy `docs/playbook/design.md`, and `docs/playbook/design/tokens.json` when it is there, to `<scratch>`. When a `README.md` in `docs/playbook/design/screens/*/`, `docs/playbook/design/pages/*/` or `docs/playbook/design/pieces/*/` says `Status: Approved`, copy the whole folder too: `cp -a docs/playbook/design <scratch>/before`. Later steps compare against them.
 
 4. **Plan and write the values.** Read `meta.source` in the copy of `tokens.json`. Add `--keep-all` when it is `design`: what the code lacks was then decided and is not built yet, so it is kept with no question, and named in the report.
