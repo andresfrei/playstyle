@@ -2,6 +2,7 @@
 // Writes the visual page `<folder>/index.html` of a design folder (default docs/playbook/design)
 // and prints `{ path, changed, warnings }` as JSON. `changed` is false, and the file is not
 // touched, when it already holds the same content. The same folder gives the same bytes.
+// An approved folder names what is not approved, by the File and Picture columns of its README.
 //
 //   design-page.js [<design folder>]
 //
