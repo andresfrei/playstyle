@@ -81,6 +81,7 @@ test('a piece runs no rule of use or movement, and a screen none of a piece', as
   }));
   const ran = async (url) => (await check(url, { widths: [390], rules: probe })).findings.map((f) => f.rule).sort();
   assert.deepEqual(await ran(page(PLAIN)), [
+    'finish/few-sizes',
     'finish/heading-rhythm',
     'finish/sharp-pictures',
     'finish/straggler',
@@ -90,10 +91,14 @@ test('a piece runs no rule of use or movement, and a screen none of a piece', as
     'floor/scannable-code',
     'floor/text-on-picture',
     'floor/text-overflow',
+    'reflex/clear-margins',
+    'reflex/few-words',
     'reflex/line-length',
     'reflex/no-card-trio',
     'reflex/no-false-steps',
     'reflex/no-pattern-ground',
+    'reflex/no-tracked-caps',
+    'reflex/title-from-afar',
   ]);
   const screen = await ran(page(PLAIN, { mode: null }));
   assert.ok(screen.includes('floor/tap-target') && screen.includes('floor/no-sideways-scroll'));

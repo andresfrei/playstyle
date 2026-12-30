@@ -185,15 +185,25 @@ function foreign({ name, attrs, offset, body }, { skip }) {
   }
 }
 
+// Whether the page declares the mode `piece`, read as ps.pageMode of the rendered checker does.
+export function declaresPiece(elements) {
+  const live = elements.filter((e) => !e.inert);
+  const meta = live.find((e) => e.name === 'meta' && e.attrs.get('name')?.text === 'playstyle-mode');
+  const data = (tag) => live.find((e) => e.name === tag && e.attrs.has('data-mode'))?.attrs.get('data-mode').text;
+  return (meta?.attrs.get('content')?.text || data('html') || data('body')) === 'piece';
+}
+
 // The shape of readArtboard. {{ }}, style-* and the runtime's elements mean nothing here.
 export function readPage(file, source, sheets) {
   let refer = sheets.refer;
+  let piece = false;
   const read = readMarkup(file, source, {
     text: (raw) => raw,
     isStyle: (attr) => attr === 'style',
     refer: (address, from) => refer(address, from),
     // <base href> moves every address of the page: following them from the file would read others.
     opening: (elements, skip) => {
+      piece = declaresPiece(elements);
       const base = elements.find((e) => e.name === 'base' && e.attrs.has('href'));
       if (!base) return;
       skip(base.offset, '<base>', base.attrs.get('href').text, '<base href> changes where addresses resolve, and is not supported');
@@ -201,7 +211,7 @@ export function readPage(file, source, sheets) {
     },
     other: foreign,
   });
-  return { ...read, shared: importedDecls(read.paths, sheets), where: 'page', page: file };
+  return { ...read, shared: importedDecls(read.paths, sheets), where: 'page', page: file, piece };
 }
 
 // The sheets the pages bring in, through imports too: real path -> { path, the one first naming it,
@@ -235,8 +245,9 @@ export function sheetsOfPages(pages, sheets, source) {
   return found;
 }
 
-// A sheet as one page sees it: `shared` holds that page's own declarations and those of its sheets.
-export function readPageSheet(path, sheets, shared) {
+// A sheet as one page sees it: `shared` holds that page's own declarations and those of its sheets,
+// `piece` its mode.
+export function readPageSheet(path, sheets, shared, piece) {
   const { decls, unread, position } = sheets.read(path);
-  return { decls, shared, paints: [], unread, position, where: 'sheet, nor by a page that brings it in' };
+  return { decls, shared, paints: [], unread, position, where: 'sheet, nor by a page that brings it in', piece };
 }

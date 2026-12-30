@@ -49,10 +49,14 @@ Playstyle's rules are its own, written for apps. The ideas come from [Impeccable
 | `reflex/own-shape` | Sections that fit this product only | [Hallmark 8](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); Claude's artifact design rules |
 | `reflex/sourced-proof` | Every proof has a source | [Hallmark 46a](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); [unslop-ui 20](https://github.com/una/unslop-ui); [Taste Skill "Finish"](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md); Claude's artifact design rules |
 | `reflex/real-picture` | The product shown as it is | [unslop-ui 8](https://github.com/una/unslop-ui); [Hallmark 80, 84](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md) |
+| `reflex/clear-margins` | Text, logos and codes out of the margins | [Meta, Stories ads](https://www.facebook.com/business/ads-guide/update/image/instagram-story); [Anthropic canvas-design "proper margins"](https://raw.githubusercontent.com/anthropics/skills/main/skills/canvas-design/SKILL.md); Playstyle's own (paper) |
+| `reflex/title-from-afar` | A title read from where the piece is seen | [Sightsavers, posters](https://sightsavers.org/brand-book/accessibility-pack/research-posters); [CSS reference pixel](https://www.w3.org/TR/css-values-4/#reference-pixel) |
+| `reflex/few-words` | Few words in a piece | [Anthropic canvas-design](https://raw.githubusercontent.com/anthropics/skills/main/skills/canvas-design/SKILL.md); Playstyle's own (the numbers) |
 | `reflex/one-focus` | One thing seen first | [Taste Skill "Public opening", "Finish"](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md); [Hallmark H](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); [unslop-ui 31](https://github.com/una/unslop-ui) |
 | `reflex/own-idea` | One idea that fits this subject only | [Hallmark 8, S](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); [unslop-ui 12, 13](https://github.com/una/unslop-ui) |
 | `reflex/doable-ask` | One ask that can be done from where it is seen | Playstyle's own |
 | `reflex/complete-facts` | Who, what day, what time and where | Playstyle's own |
+| `finish/few-sizes` | At most four sizes of text | [unslop-ui 27](https://github.com/una/unslop-ui); Playstyle's own (a poster) |
 | `finish/same-family` | One idea across formats, each composed for its shape | Playstyle's own |
 | `finish/tabular-numbers` | Tabular numerals | [Hallmark F6](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); Claude's artifact design rules |
 | `finish/one-primary` | One primary button | [Hallmark F4](https://github.com/Nutlope/hallmark/blob/main/skills/hallmark/references/gates.md); [Taste Skill "Copy and links"](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) |

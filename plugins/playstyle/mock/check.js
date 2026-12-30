@@ -4,10 +4,11 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { splitNew } from '../scripts/gate-compare.js';
 import { readDrawing } from './read.js';
-import { diskSheets, earlierPaths, isPage, lacks, publishedSheets, readPage, readPageSheet, realOf, sheetsOfPages } from './plain.js';
+import { declaresPiece, diskSheets, earlierPaths, isPage, lacks, publishedSheets, readPage, readPageSheet, realOf, sheetsOfPages } from './plain.js';
+import { tokenize } from './html.js';
 import { canvasSheets, importedDecls, isSheet } from './sheets.js';
 import { readSystem, missingNotes } from './system.js';
-import { CUT_REASON, customProperties, judge, judgePaint } from './rules.js';
+import { APP_SCALES, CUT_REASON, customProperties, judge, judgePaint } from './rules.js';
 import { showHoles } from './declarations.js';
 
 const KINDS = ['color', 'font-size', 'font-family', 'spacing', 'radius', 'shadow'];
@@ -15,8 +16,9 @@ const KINDS = ['color', 'font-size', 'font-family', 'spacing', 'radius', 'shadow
 const counts = () => Object.fromEntries(KINDS.map((k) => [k, 0]));
 
 // What one system raises on a file already read, each entry with its offset: the paint
-// attributes one by one, a finding or a skip once for its declaration.
-export function inspect(file, { decls, shared, paints, unread, position, where }, system, checked = () => {}) {
+// attributes one by one, a finding or a skip once for its declaration. `left` is told the kinds a
+// piece is not compared in.
+export function inspect(file, { decls, shared, paints, unread, position, where, piece }, system, checked = () => {}, left = () => {}) {
   const vars = customProperties([...decls, ...shared]);
   const findings = new Map();
   const skipped = new Map();
@@ -30,6 +32,7 @@ export function inspect(file, { decls, shared, paints, unread, position, where }
   for (const decl of decls) {
     const report = {
       checked: (kind) => checked(kind, decl.offset),
+      left,
       skip: (property, value, reason) => skip(decl.offset, property, value, reason),
       // Two themes of one variable can break the same way: said once.
       finding: (kind, property, value, nearest, message) => {
@@ -38,11 +41,15 @@ export function inspect(file, { decls, shared, paints, unread, position, where }
         findings.set(`${decl.offset} ${kind} ${value}`, { offset: decl.offset, entry });
       },
     };
-    judge(decl, { system, vars, where, report });
+    judge(decl, { system, vars, where, piece, report });
   }
 
   const painted = [];
   for (const paint of paints) {
+    if (piece && APP_SCALES.has(paint.prop)) {
+      if (system.sizes.length > 0) left(paint.prop);
+      continue;
+    }
     const reason = judgePaint(paint, { system, vars, where });
     if (reason) painted.push({ ...paint, reason, line: position(paint.offset).line });
   }
@@ -72,8 +79,8 @@ function partial(drawing) {
 }
 
 // What one reading raises, each entry under the key of its place.
-function raise(file, drawing, system, checked) {
-  const raised = inspect(file, drawing, system, checked);
+function raise(file, drawing, system, checked, left) {
+  const raised = inspect(file, drawing, system, checked, left);
   const at = (offset, entry) => ({ key: `${offset} ${entry.kind ?? entry.property} ${entry.value} ${entry.reason ?? ''}`, entry });
   return {
     findings: raised.findings.map(({ offset, entry }) => at(offset, entry)),
@@ -102,13 +109,14 @@ const RULES = {
   paints: (p) => [p.prop, p.shown.trim().toLowerCase(), p.reason],
 };
 
+// The mode too: a piece's view must not stand in for a screen's, which judges more.
 const signature = (drawing) =>
-  drawing && [...customProperties([...drawing.decls, ...drawing.shared])].map(([name, values]) => [name, [...values].sort()]).sort();
+  drawing && [drawing.piece === true, [...customProperties([...drawing.decls, ...drawing.shared])].map(([name, values]) => [name, [...values].sort()]).sort()];
 
 // Each view of one file, { now, was }, against its own earlier reading (a sheet has one view for
 // each page that brings it in), merged by place: an entry is added when it is added in any view,
 // and older when it is older in all. With no `was`, everything is added.
-function compare(file, views, system, checked) {
+function compare(file, views, system, checked, left) {
   const byList = () => Object.fromEntries(Object.keys(RULES).map((name) => [name, new Map()]));
   const added = byList();
   const older = byList();
@@ -122,7 +130,7 @@ function compare(file, views, system, checked) {
     const current = raise(file, now, system, (kind, offset) => {
       const key = `${offset} ${kind}`;
       here.set(key, { kind, count: (here.get(key)?.count ?? 0) + 1 });
-    });
+    }, left);
     for (const [key, value] of here) if (!(counted.get(key)?.count >= value.count)) counted.set(key, value);
     const earlier = was && raise(file, was, system);
     if (earlier) earlier.skipped = earlier.skipped.filter(({ entry }) => !uncompared(entry));
@@ -193,9 +201,14 @@ function jobsOf(files, { find, current, earlier }) {
   const found = sheetsOfPages(pages, current, (page) => readFileSync(page, 'utf8'));
   // The published pages, which the published sheets are read beside. A page with no version is none.
   let was;
+  const pieceBefore = new Map();
   const foundBefore = () => {
     const { sheets, version } = earlier();
-    return (was ??= sheetsOfPages(pages.filter(version), sheets, (page) => readFileSync(version(page), 'utf8')));
+    return (was ??= sheetsOfPages(pages.filter(version), sheets, (page) => {
+      const source = readFileSync(version(page), 'utf8');
+      pieceBefore.set(page, declaresPiece(tokenize(source).elements));
+      return source;
+    }));
   };
   const pagesOf = (sheets, file) => sheets.get(realOf(file))?.pages ?? [];
   const orPartial = (drawing, read, sheets) => (lacks(read, sheets) ? partial(drawing) : drawing);
@@ -231,18 +244,24 @@ function jobsOf(files, { find, current, earlier }) {
   });
   // What an earlier page that brought the sheet in saw; for one that did not, what its sheets of
   // now held, which is not its own earlier version, so never all that defines.
+  // Each with the mode it had then. With no such page it is a piece's when the page was one, or
+  // only pieces brought the sheet in: what only a piece drew was never judged in size.
   const sheetBefore = (file, now) => {
     const { sheets } = earlier();
-    const own = pagesOf(foundBefore(), file).find((p) => p.page === now.page);
-    if (!own) return partial(readPageSheet(file, sheets, importedDecls(now.paths, sheets)));
-    return orPartial(readPageSheet(file, sheets, [...own.decls, ...own.shared]), own, sheets);
+    const held = pagesOf(foundBefore(), file);
+    const own = held.find((p) => p.page === now.page);
+    if (!own) {
+      const piece = pieceBefore.get(now.page) === true || (held.length > 0 && held.every((p) => p.piece));
+      return partial(readPageSheet(file, sheets, importedDecls(now.paths, sheets), piece));
+    }
+    return orPartial(readPageSheet(file, sheets, [...own.decls, ...own.shared], own.piece), own, sheets);
   };
   const sheet = (file) => ({
     file,
     what: 'sheet',
     draw: () =>
       pagesOf(found, file).map((p) => ({
-        now: readPageSheet(file, current, [...p.decls, ...p.shared]),
+        now: readPageSheet(file, current, [...p.decls, ...p.shared], p.piece),
         was: () => sheetBefore(file, p),
       })),
   });
@@ -263,12 +282,16 @@ function jobsOf(files, { find, current, earlier }) {
   return jobs;
 }
 
-function checkFile(job, { system, earlier }, result, existing) {
+function checkFile(job, { system, earlier, leftOut }, result, existing) {
   const { file, draw } = job;
   const views = draw(readFileSync(file, 'utf8'));
   const was = earlier && published(job, views, earlier, result.notes);
   const compared = views.map(({ now }, i) => ({ now, was: was?.[i] ?? null }));
-  const { added, older } = compare(file, compared, system, (kind, count) => (result.summary.checked[kind] += count));
+  const left = (kind) => {
+    leftOut.files.add(file);
+    leftOut.kinds.add(kind);
+  };
+  const { added, older } = compare(file, compared, system, (kind, count) => (result.summary.checked[kind] += count), left);
   result.findings.push(...added.findings.sort(byPlace));
   result.notChecked.push(...notCheckedOf(file, added));
   existing.push(...older.findings);
@@ -337,13 +360,18 @@ export function checkArtboards({ tokens, files, before, root }) {
   const jobs = jobsOf(files, { find, current, earlier: () => earlier });
   if (before !== undefined) earlier = publishedFiles({ before, root, files: jobs.map((j) => j.file) }, find);
   const existing = [];
+  const leftOut = { files: new Set(), kinds: new Set() };
   for (const job of jobs) {
     try {
-      checkFile(job, { system, earlier }, result, existing);
+      checkFile(job, { system, earlier, leftOut }, result, existing);
       result.summary.files += 1;
     } catch (error) {
       result.summary.errors.push(fatalError(job.file, `the ${job.what} was not checked: ${error.message}`));
     }
+  }
+  if (leftOut.files.size > 0) {
+    const kinds = KINDS.filter((k) => leftOut.kinds.has(k)).join(', ');
+    result.notes.push(`not checked on a piece, whose sizes are its own: ${kinds}, in ${[...leftOut.files].join(', ')}`);
   }
   result.existing = groupExisting(existing);
   result.summary.existing.findings = existing.length;

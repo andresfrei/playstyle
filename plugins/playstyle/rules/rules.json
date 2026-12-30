@@ -289,7 +289,7 @@
   {
     "id": "floor/min-text-size",
     "tier": "floor",
-    "requires": "Running text at least 13 px, functional text at least 11 px",
+    "requires": "Running text at least 13 px, functional text at least 11 px (on a graphic piece, at the size it is seen)",
     "why": "Text that is too small cannot be read without zooming.",
     "checks": [
       "static",
@@ -384,10 +384,11 @@
   {
     "id": "reflex/no-tracked-caps",
     "tier": "reflex",
-    "requires": "No tracked-capital labels at 15 px or under",
+    "requires": "No tracked-capital labels at 15 px or under (on a graphic piece, at the size it is seen)",
     "why": "Small spaced-out capitals are slower to read and look like a template.",
     "checks": [
-      "static"
+      "static",
+      "rendered"
     ],
     "platforms": [
       "web",
@@ -627,7 +628,7 @@
   {
     "id": "reflex/line-length",
     "tier": "reflex",
-    "requires": "Prose on Read and Landing screens within 45 to 75 characters a line; at phone width only the maximum counts",
+    "requires": "Prose on Read and Landing screens within 45 to 75 characters a line; at phone width and on a graphic piece (any text that wraps) only the maximum counts",
     "why": "Lines that are too long or too short tire the eye and lose the reader.",
     "checks": [
       "rendered"
@@ -856,6 +857,64 @@
     "sources": [
       "unslop-ui 8",
       "Hallmark 80, 84"
+    ]
+  },
+  {
+    "id": "reflex/clear-margins",
+    "tier": "reflex",
+    "requires": "Text, logos and codes stay out of the margins of the format",
+    "why": "What sits in a margin is covered by the app that shows the piece, cut with the paper or crowded against the edge.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "Meta, Stories ads",
+      "Poster (afiche-revendedores-10)",
+      "canvas-design \"proper margins\""
+    ]
+  },
+  {
+    "id": "reflex/title-from-afar",
+    "tier": "reflex",
+    "requires": "The title has at least the size its format asks for",
+    "why": "A title too small to read where the piece is seen stops no one, and the rest is never read.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "Sightsavers, posters",
+      "CSS reference pixel"
+    ]
+  },
+  {
+    "id": "reflex/few-words",
+    "tier": "reflex",
+    "requires": "At most 20 words in a link, 30 in a story, 40 in a post or a square, 100 in a poster, 150 in the hand",
+    "why": "A piece is looked at for a moment, and a wall of text is skipped whole.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "canvas-design",
+      "Playstyle's own"
     ]
   },
   {
@@ -1163,6 +1222,25 @@
     "sources": [
       "Impeccable flat-type-hierarchy",
       "Artifacts"
+    ]
+  },
+  {
+    "id": "finish/few-sizes",
+    "tier": "finish",
+    "requires": "At most four sizes of text",
+    "why": "Many sizes blur the order of reading: none of them says what comes first.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "piece"
+    ],
+    "sources": [
+      "unslop-ui 27",
+      "Poster"
     ]
   },
   {
