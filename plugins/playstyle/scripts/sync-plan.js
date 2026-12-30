@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Merges the tokens read from the code (`read-tokens.js` output) with the current
 // `tokens.json` and prints, as JSON, `{ tokens, changed, added, updated, removed, kept,
-// unbuilt, unreadable, conflicts, renamed, previousSource }`. `changed: false` means nothing differs.
+// unbuilt, partial, unreadable, conflicts, renamed, previousSource }`. `changed: false` means
+// nothing differs. `partial` is `[{ name, lacks, value }]`: a property of a type style, or a
+// theme of a colour, that stays from the file because the code does not give it.
 // With `--write <tokens.json>` that file is the current one, when it is there, and is written
 // only when changed; `tokens` is then left out of the output and `path` added.
 // `--remove` drops a token of `removed`, `kept` or `unbuilt`. So that they are not asked about

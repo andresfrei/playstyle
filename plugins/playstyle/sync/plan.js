@@ -3,7 +3,9 @@
 // every `usage` note it holds; a token the code no longer defines is kept and listed in
 // `removed`, because dropping it is the owner's call. Once recorded it is listed in `kept`
 // (the owner said to keep it, `meta.kept`) or in `unbuilt` (decided in a design and not built
-// yet, `meta.unbuilt`). Pure: no files, no clock beyond the default for `synced`.
+// yet, `meta.unbuilt`). `partial` lists what a token that the code does have keeps from the file:
+// the value of a theme, or a property of a style, that the code does not give.
+// Pure: no files, no clock beyond the default for `synced`.
 import { familyOf, kebab, normalizeName } from '../tokens/merge.js';
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -198,14 +200,37 @@ function namedBy(entry, current) {
   return [];
 }
 
+// What the file holds of a token and the code did not give: the properties of a style, or the
+// themes of a colour. `now` is the token of the code.
+function missingIn(now, was, firstTheme) {
+  if (was.kind === 'style') return STYLE_PROPS.filter((p) => p in was.token && !(p in now.token));
+  if (was.kind !== 'color' || !isObject(was.token.value)) return [];
+  const themes = isObject(now.token.value) ? Object.keys(now.token.value) : [firstTheme];
+  return Object.keys(was.token.value).filter((theme) => !themes.includes(theme));
+}
+
 // Whether the code read less of a token than the file holds: none of it, a theme or a property.
 function lacks(codeTokens, key, was, firstTheme) {
   const now = codeTokens.get(key);
-  if (!now) return true;
-  if (was.kind === 'style') return STYLE_PROPS.some((p) => p in was.token && !(p in now.token));
-  if (was.kind !== 'color' || !isObject(was.token.value)) return false;
-  const themes = isObject(now.token.value) ? Object.keys(now.token.value) : [firstTheme];
-  return Object.keys(was.token.value).some((theme) => !themes.includes(theme));
+  return !now || missingIn(now, was, firstTheme).length > 0;
+}
+
+// The values that stay from the file in a token the code does have. A letter spacing is left out:
+// the reader never gives one, so nothing says that the code lacks it.
+function partialOf(code, current, unread) {
+  const codeTokens = listed(code);
+  const firstTheme = code.color?.themes?.[0]?.id;
+  const out = [];
+  for (const [name, was] of listed(current)) {
+    const now = codeTokens.get(name);
+    if (!now || unread.has(name)) continue;
+    for (const lacksIt of missingIn(now, was, firstTheme)) {
+      if (lacksIt === 'letterSpacing') continue;
+      const held = was.kind === 'style' ? was.token : was.token.value;
+      out.push({ name, lacks: lacksIt, value: held[lacksIt] });
+    }
+  }
+  return out;
 }
 
 // The skipped values that leave an old value in the file.
@@ -299,7 +324,7 @@ export function planSync(codeInput, currentInput, { synced, remove = [], keep = 
     for (const g of tokens.type?.groups ?? []) for (const s of g.styles ?? []) added.push(`type:${g.name}/${s.name}`);
     return {
       tokens: order(tokens), changed: true, added, updated: [], removed: [],
-      kept: [], unbuilt: [], unreadable: [], conflicts, renamed: [], previousSource,
+      kept: [], unbuilt: [], partial: [], unreadable: [], conflicts, renamed: [], previousSource,
     };
   }
 
@@ -354,7 +379,8 @@ export function planSync(codeInput, currentInput, { synced, remove = [], keep = 
     report.removed = report.removed.filter((n) => !remove.includes(n));
   }
   const still = (names) => names.filter((n) => !remove.includes(n));
-  const extra = { kept: still(kept), unbuilt: still(unbuilt), unreadable, conflicts, renamed, previousSource };
+  const partial = partialOf(code, current, unread);
+  const extra = { kept: still(kept), unbuilt: still(unbuilt), partial, unreadable, conflicts, renamed, previousSource };
 
   const strip = (t) => {
     const copy = clone(t);
