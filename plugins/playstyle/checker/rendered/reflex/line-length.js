@@ -7,6 +7,7 @@
 // The characters per line are the width of the text box divided by the average width
 // of a character of that text, measured in its own font.
 export const id = 'reflex/line-length';
+export const elements = true; // it looks for the elements marked with data-mode itself
 
 const MIN = 45;
 const MAX = 75;
@@ -16,12 +17,7 @@ export async function check(page, { mode, width }) {
   return page.evaluate(
     ({ mode: forced, min, max, modes }) => {
       const ps = window.__playstyle;
-      const declared =
-        forced ||
-        document.querySelector('meta[name="playstyle-mode"]')?.content ||
-        document.documentElement.dataset.mode ||
-        document.body.dataset.mode;
-      const scopes = modes.includes(declared)
+      const scopes = modes.includes(ps.pageMode(forced))
         ? [document.body]
         : [...document.querySelectorAll(modes.map((m) => `[data-mode="${m}"]`).join(','))];
       if (scopes.length === 0) return [];

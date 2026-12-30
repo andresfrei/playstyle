@@ -3,6 +3,11 @@
 // exports: `id`, `check(page, ctx)` returning [{ selector, message }], and optionally
 // `appliesAt(ctx)` to skip a width, and `setup(page)` that runs before the page loads
 // and returns an async function giving the findings (for what only events can show).
+//
+// A rule with `modes` in rules.json runs only on a page of one of those modes: the `mode`
+// option, `<meta name="playstyle-mode">`, or data-mode on <html> or <body>, in that order.
+// A module that exports `elements = true` runs on every page and looks for the elements
+// marked with data-mode itself.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +33,7 @@ const HEIGHT = 900;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const catalog = JSON.parse(readFileSync(resolve(here, '../../rules/rules.json'), 'utf8'));
-const tierOf = new Map(catalog.map((rule) => [rule.id, rule.tier]));
+const entryOf = new Map(catalog.map((rule) => [rule.id, rule]));
 
 // focus-visible is last: it moves the focus and adds a style to the page.
 const modules = [
@@ -47,9 +52,9 @@ const modules = [
 ];
 
 export const rules = modules.map((module) => {
-  const tier = tierOf.get(module.id);
-  if (!tier) throw new Error(`rendered rule ${module.id} is not in rules.json`);
-  return { ...module, tier };
+  const entry = entryOf.get(module.id);
+  if (!entry) throw new Error(`rendered rule ${module.id} is not in rules.json`);
+  return { ...module, tier: entry.tier, modes: entry.modes };
 });
 
 // Lets the animations that end finish, so that what is still hidden is waiting for
@@ -154,8 +159,17 @@ async function runPage(context, url, width, options, findings, errors, isOver) {
   }
   await settle(page, settleMs);
 
+  let pageMode;
+  try {
+    pageMode = await page.evaluate((forced) => window.__playstyle.pageMode(forced), mode ?? null);
+  } catch (error) {
+    if (!isOver()) errors.push({ url, width, message: `The mode of the page could not be read: ${error.message.split('\n')[0]}` });
+    return;
+  }
+
   for (const rule of active) {
     if (isOver()) return;
+    if (rule.modes && !rule.elements && !rule.modes.includes(pageMode)) continue;
     try {
       const result = collectors.has(rule) ? await collectors.get(rule)() : await rule.check(page, ctx);
       if (isOver()) return;

@@ -71,6 +71,31 @@ export function installHelpers() {
   ps.isInert = (el) =>
     !!el.closest('[aria-hidden="true"], [hidden], [inert], template, noscript');
 
+  // The mode the whole page declares: the one forced by the command line, the meta, or
+  // data-mode on <html> or <body>. Undefined when it declares none.
+  ps.pageMode = (forced) =>
+    forced ||
+    document.querySelector('meta[name="playstyle-mode"]')?.content ||
+    document.documentElement.dataset.mode ||
+    document.body?.dataset.mode ||
+    undefined;
+
+  // A button, or a link drawn as one: padded, with a background or a border of its own.
+  // A link that wraps a heading, a paragraph or a list is a card, not a button.
+  ps.isButton = (el) => {
+    if (el.matches('button, [role="button"], input[type="submit"], input[type="button"]')) return true;
+    if (!el.matches('a[href]') || el.querySelector('h1, h2, h3, h4, h5, h6, p, ul, ol')) return false;
+    const cs = getComputedStyle(el);
+    if (parseFloat(cs.paddingLeft) < 8 || parseFloat(cs.paddingRight) < 8) return false;
+    const drawn = (side) =>
+      parseFloat(cs[`border${side}Width`]) > 0 && ps.parseColor(cs[`border${side}Color`])[3] > 0;
+    return (
+      cs.backgroundImage !== 'none' ||
+      ps.parseColor(cs.backgroundColor)[3] > 0 ||
+      ['Top', 'Right', 'Bottom', 'Left'].every(drawn)
+    );
+  };
+
   // The focused element, following shadow roots down to the innermost one.
   ps.activeElement = () => {
     let el = document.activeElement;
