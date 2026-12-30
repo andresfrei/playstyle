@@ -67,6 +67,14 @@ test('the critic names the critic rules of rules.json, those of a landing apart'
   assert.deepEqual(idsIn(landing), idsWhere((r) => r.modes?.includes('landing')));
 });
 
+test('the skill looks for a drawing of a landing too, and renders it at three widths', () => {
+  assert.match(skill, /docs\/playbook\/design\/screens\/\*\/README\.md/);
+  assert.match(skill, /docs\/playbook\/design\/pages\/\*\/README\.md/);
+  assert.match(skill, /1280, 820 and 390/);
+  assert.match(skill, /docs\/playbook\/design\/pages\/<page>\/<state>\.html/);
+  assert.ok(skill.includes('`## Pictures to provide`'));
+});
+
 test('step 3, which compare and audit point to, is the one that finds the code', () => {
   assert.match(skill, /^3\. \*\*Find the code\.\*\*/m);
   assert.match(skill, /^4\. \*\*Take the screenshots\*\*/m);
