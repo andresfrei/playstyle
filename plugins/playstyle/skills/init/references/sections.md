@@ -111,6 +111,7 @@ Parts: radius; borders; shadows (or that there are none).
 
 Read: theme and CSS tokens, cards, fields and buttons.
 Real choices: the radius and depth style when the code has none. One question for the three.
+The table holds the radius and the shadows. A border width is a line below it, since no script reads one.
 
 | Token | Value | Use | Why |
 |-------|-------|-----|-----|
