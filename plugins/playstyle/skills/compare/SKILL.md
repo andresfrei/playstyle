@@ -1,17 +1,17 @@
 ---
 name: compare
-description: Compare a finished screen with its approved drawing in the repository, in `docs/playbook/design/screens/`, in `docs/playbook/design/pages/` (landing pages) or in a saved mock of `docs/playbook/works/*/mocks/`, and list what differs - missing or extra parts, copy, order, sizes and spacing, colour, states not built. Use this when a screen or a page that has an approved drawing or mock in one of these places is finished, before it counts as done, or when the user asks whether a screen matches, looks like or follows the drawing or the mock, even if they do not say "compare". A separate agent with no context from this session compares the code and, when it can, screenshots. Not for judging a design (critique) or rules (audit). It changes no code.
+description: Compare a finished screen with its approved drawing in the repository, in `docs/playbook/design/screens/`, in `docs/playbook/design/pages/` (landing pages), in `docs/playbook/design/pieces/` (graphic pieces, against what the project serves from them, such as the picture of a shared link) or in a saved mock of `docs/playbook/works/*/mocks/`, and list what differs - missing or extra parts, copy, order, sizes and spacing, colour, states not built. Use this when a screen or a page that has an approved drawing or mock in one of these places is finished, before it counts as done, or when the user asks whether a screen matches, looks like or follows the drawing or the mock, even if they do not say "compare". A separate agent with no context from this session compares the code and, when it can, screenshots. Not for judging a design (critique) or rules (audit). It changes no code.
 ---
 
 # compare
 
 Find what differs between a built screen and the drawing the owner approved, and have the owner say, for each difference, whether it is fixed or accepted (mocks-1, mocks-2). An agent with fresh context does the comparing, because the session that built the screen believes it matches.
 
-An approved drawing is saved as a **screen folder**, `docs/playbook/design/screens/<screen>/`, or `docs/playbook/design/pages/<page>/` for a landing page, with an HTML file per state, or as a **saved mock**, `docs/playbook/works/<work>/mocks/<screen>/`, with an artboard file per state. "The drawing" is a screen folder or a saved mock, and `<folder>` below is the screen folder's path. Nothing here opens claude.ai: a canvas link in a saved mock is not followed.
+An approved drawing is saved as a **screen folder**, `docs/playbook/design/screens/<screen>/`, or `docs/playbook/design/pages/<page>/` for a landing page, with an HTML file per state, or as a **saved mock**, `docs/playbook/works/<work>/mocks/<screen>/`, with an artboard file per state. "The drawing" is a screen folder or a saved mock, and `<folder>` below is the screen folder's path. A graphic piece (a post, a story, a poster) has a folder of its own, `docs/playbook/design/pieces/<piece>/`, and "A graphic piece" in step 1 says what changes for it. Nothing here opens claude.ai: a canvas link in a saved mock is not followed.
 
 ## Steps
 
-1. **Find the drawing.** The owner gives a screen name, a route or a folder. Look in `docs/playbook/design/screens/*/README.md`, `docs/playbook/design/pages/*/README.md` and `docs/playbook/works/*/mocks/*/README.md`, by folder name, title and `Route:`. With none in any, stop and say that `mock` saves a drawing's approval. Read the README whole, and the approval's row in its work's `decisions.md`. Which one holds:
+1. **Find the drawing.** The owner gives a screen name, a route or a folder. Look in `docs/playbook/design/screens/*/README.md`, `docs/playbook/design/pages/*/README.md`, `docs/playbook/design/pieces/*/README.md` and `docs/playbook/works/*/mocks/*/README.md`, by folder name, title and `Route:` (a piece has none). With none in any, stop and say that `mock` saves a drawing's approval. Read the README whole, and the approval's row in its work's `decisions.md`. Which one holds:
    - A screen folder is approved with `Status: Approved (<id>)`.
    - With `Status: Draft` it is not: stop and say that `mock` saves the approval first. With a line `Approved before: <id>` too, say that the screen is being changed and that its new approval comes first. But when a saved mock of the same screen is still in force, the mock is what was approved: compare with it and say that a draft exists.
    - An approval whose row says "Replaced by" no longer counts.
@@ -24,9 +24,23 @@ An approved drawing is saved as a **screen folder**, `docs/playbook/design/scree
    - `## Pictures to provide` lists the marked spaces that wait for a photo. A photo built in one, in its place and size, is no difference. A space left empty is reported as still to define. One filled with an invented picture is a difference: that picture is taken out.
    - The Title and Description of `## When the link is shared` are compared with the build's `<head>`, as copy.
 
+   **A graphic piece** is not built in code: its approved `<format>.png`, and on paper `<format>.pdf`, are what is published or printed. Here `<folder>` is the piece's folder, its approval is read as a screen folder's, and what was approved is each format whose row under `## Formats` names a file in the Picture column.
+   - **What is compared** is what the project serves from it: a file (such as the `og:image` of a page, or a picture in the app's public folder), a route that draws it in code (such as `opengraph-image.tsx`), or a file or address that the owner names. Look for it from the README, by the piece's name and by the `og:image` of the pages. With none, say that a piece is not built and that its approved files are the ones to publish, and stop: nothing to compare is not a match.
+   - **A file** (one at an address is downloaded to the scratch folder): `cmp` it with the approved PNG of its format, the one with its proportions. An `og:image` with those of another format, when the piece has no `link`, is compared with that one, and the report says that a shared link crops it and that `mock` can draw a `link`. Equal bytes: say that it matches, with no agent. Different: look at both. The same picture in another format or size, such as a compressed JPEG or a WebP, is no difference when nothing of it is lost; say its size when it is smaller than the format. Else give both to the `comparer`.
+   - **A route:** get its picture from the running app, at the size of the format, into the scratch folder, and give it to the `comparer` with its code. Probe and server as in step 4; with no picture, compare by code alone.
+   - **Today's render,** before the `comparer` runs: render the format and `cmp` its `<format>.png` with the approved one, and read the result as step 4 does for a screen. A piece fixes its theme, so the name has none.
+
+     ```text
+     node "${CLAUDE_PLUGIN_ROOT}/scripts/render-piece.js" --out <scratch>/now <folder>/<format>.html
+     ```
+
+   - **`## Published beside it`:** compare its Description with the `alt` or the `og:image:alt`, as copy, also when the picture matches, and its Text only when the owner gives the published one.
+
+   A piece then goes on at step 2, takes in step 3 only the code that serves or draws it, such as the page with the `og:image` (token files only for a route), and skips step 4. In step 5, that the bytes differ is a fact and can be said. The fix of a served file is always to copy the approved one over it, never to edit the picture. With no difference in picture or text, say so and finish.
+
 2. **Gather what is already settled**, each with its id when it has one, in two lists:
    - **What corrects the drawing**, and what is built in its place: what the README says under "Drawn, but not to be built:" and in each Note of "Where each value and action comes from" that changes or leaves out what is drawn (headings of a saved mock vary a little, so read by meaning), and the rows of any work's `decisions.md` later than the approval that change what this screen shows. The build is compared with the correction and not with the drawing, so a part that was to be left out and got built is a difference. When a later decision changed a shared component or a token, the HTML may already show it: say so.
-   - **What is not reported again**: the rows that accept a difference of this screen (they name `design/screens/<screen>`, `design/pages/<page>` for a landing, or `mocks/<screen>`); what the README says under "Drawn, but still to define" and, in a screen folder, under "Asked for and not drawn", unless it got built; and what is under "States not drawn", built or not. A difference accepted before the present approval still counts while the drawing draws there what the row says that it drew.
+   - **What is not reported again**: the rows that accept a difference of this screen (they name `design/screens/<screen>`, `design/pages/<page>` for a landing, `design/pieces/<piece>` for a piece, or `mocks/<screen>`); what the README says under "Drawn, but still to define" and, in a screen folder, under "Asked for and not drawn", unless it got built; and what is under "States not drawn", built or not. A difference accepted before the present approval still counts while the drawing draws there what the row says that it drew.
 
    A row replaced by a later one does not count.
 
@@ -59,6 +73,7 @@ An approved drawing is saved as a **screen folder**, `docs/playbook/design/scree
 5. **Run the `comparer` agent** (playstyle's `comparer`). Its prompt holds only paths and facts:
    - for a screen folder, its `README.md`, the HTML of each approved state, its `screen.css`, `docs/playbook/design/components.css`, `tokens.css` and `tokens.json`, the pictures and the new renders, and which states are not approved;
    - for a saved mock, its folder, with each state's artboard file, picture and frame, and the imported and uploaded files; when a later screen folder corrects it in a piece, that folder too, as above, and which piece it is;
+   - for a piece, its `README.md`, the HTML of each format compared, its `piece.css`, `tokens.css` and `tokens.json`, the approved picture, today's render, and the picture that the project serves, with its size;
    - the code files and token files;
    - the shots, each with the state it shows, width, height, scheme and `warnings`, and the states that have none, with why;
    - the two lists of step 2, with ids;

@@ -29,6 +29,15 @@ test('the copy is kept for an approved drawing of any of the three folders', () 
   }
 });
 
+test('what names the drawings includes the pieces', () => {
+  const step = (from, to) => skill.slice(skill.indexOf(from), skill.indexOf(to));
+  assert.ok(step('4. **Plan and write', '5. **Bring the files').includes('`piece.css`'));
+  const page = step('8. **Write the page.**', '9. **Report**');
+  assert.match(page, /all three folders of step 3/);
+  assert.match(page, /published or printed does not change/);
+  assert.ok(skill.includes('the approved screens, pages and pieces that now look different'));
+});
+
 const usageOf = (name) => /usage: [^'`\n]+/.exec(readFileSync(join(scripts, name), 'utf8'))[0];
 const flagsIn = (text) => text.match(/(?<![\w(-])--[a-z][a-z-]*/g) ?? [];
 

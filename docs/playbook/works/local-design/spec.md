@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14f3 and 15 are done. Next: 14g. 16 comes last.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14g and 15 are done. Next: 16, the last one.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -119,7 +119,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 14f1 | `render-piece.js` gives the pictures of a piece in one command: at its own size, at the size it is seen, at a quarter of that, and the PDF with bleed for paper | Fixtures for a post, a poster, a size out of the table, and a file that fails beside a good one | Done |
 | 14f2 | `--scale` in `render-file.js` and `capture.js`: a picture of a screen with more pixels for each px, to show it in a piece larger than it is drawn | Fixtures: three times the pixels and the same layout, and a scale with a PDF is refused | Done |
 | 14f3 | `mock` draws a piece in `design/pieces/<piece>/`, up to its approval and its export | A trial with a post and a poster, in an app and in an empty project, with a fact that has no source | Done |
-| 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f3 | Pending |
+| 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f3 | Done |
 | 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Done |
 | 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
