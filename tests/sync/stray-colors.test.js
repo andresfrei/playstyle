@@ -77,11 +77,12 @@ test('gives the first five places and the whole count', (t) => {
 
 test('leaves out the token files and folders, the design, and tests, specs and stories', (t) => {
   const colour = '.a { color: #abcdef }\n';
+  const tokens = ':root { --a: #abcdef }\n@theme { --color-b: #abcdef }\n';
   const out = report(
     t,
     {
-      'src/theme.css': colour,
-      'src/theme/dark.css': colour,
+      'src/theme.css': tokens,
+      'src/theme/dark.css': tokens,
       'src/theme.ts': "export const c = '#abcdef';\n",
       'docs/playbook/design/components.css': colour,
       'node_modules/x/a.css': colour,
@@ -91,7 +92,17 @@ test('leaves out the token files and folders, the design, and tests, specs and s
     },
     tokensOf({}, { paths: ['src/theme.css', 'src/theme', 'src/theme.ts'] }),
   );
-  assert.deepEqual([out.outside, out.files], [[], 0]);
+  assert.deepEqual([out.outside, out.copies, out.files], [[], [], 2]);
+});
+
+test('names what a sheet with the tokens also writes by hand in its rules', (t) => {
+  const out = report(
+    t,
+    { 'src/styles.css': ':root { --primary: #17803a; --card: #abcdef }\n.a { color: #17803a; background: #fff6cc }\n' },
+    tokensOf({ primary: '#17803a' }, { paths: ['src/styles.css'] }),
+  );
+  assert.deepEqual(out.outside, [{ value: '#fff6cc', places: ['src/styles.css:2'], count: 1 }]);
+  assert.deepEqual(out.copies, [{ value: '#17803a', token: 'primary', places: ['src/styles.css:2'], count: 1 }]);
 });
 
 test('compares with every theme, follows an alias and keeps alpha apart', (t) => {
@@ -201,7 +212,7 @@ test('takes what read-tokens.js prints as it takes a tokens.json', (t) => {
   const result = run(root, ['--tokens', 'code.json', 'src']);
   assert.equal(result.status, 0, result.stderr);
   const out = JSON.parse(result.stdout);
-  assert.deepEqual([values(out.outside), values(out.copies), out.files], [['#ffcc00'], ['#17803a'], 1]);
+  assert.deepEqual([values(out.outside), values(out.copies), out.files], [['#ffcc00'], ['#17803a'], 2]);
 });
 
 test('gives the same bytes twice', (t) => {

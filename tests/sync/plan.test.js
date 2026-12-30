@@ -118,6 +118,31 @@ test('a family only on the page is kept as is', () => {
   assert.deepEqual(r.removed, []);
 });
 
+test('a family the code names alone keeps the generic one of the file, and nothing else', () => {
+  const sync = (before, now) => {
+    const current = first().tokens;
+    current.type.families.sans = before;
+    const c = code();
+    c.type.families.sans = now;
+    const r = planSync(c, current, { synced: SYNCED });
+    return [r.tokens.type.families.sans, r.updated.length];
+  };
+  assert.deepEqual(sync('Barlow Condensed, sans-serif', '"Barlow Condensed"'), ['Barlow Condensed, sans-serif', 0]);
+  assert.deepEqual(sync('Barlow, sans-serif', 'Inter'), ['Inter', 1]);
+  assert.deepEqual(sync('Barlow, sans-serif', 'Barlow, serif'), ['Barlow, serif', 1]);
+  assert.deepEqual(sync('Barlow, Arial, sans-serif', 'Barlow'), ['Barlow', 1]);
+  assert.deepEqual(sync('Barlow, Arial', 'Barlow'), ['Barlow', 1]);
+});
+
+test('a colour with only its first theme is the same value written plain', () => {
+  const current = first().tokens;
+  current.color.tokens[0].value = { light: '#ffffff' };
+  const same = planSync(code(), current, { synced: SYNCED });
+  assert.deepEqual([same.changed, same.updated], [false, []]);
+  current.color.tokens[0].value = { light: '#eeeeee' };
+  assert.deepEqual(planSync(code(), current, { synced: SYNCED }).updated.map((u) => u.to), ['#ffffff']);
+});
+
 test('a type group or style only on the page is kept and listed; fonts and name stay', () => {
   const current = first().tokens;
   current.name = 'Renamed on the page';

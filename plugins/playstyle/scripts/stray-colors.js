@@ -7,12 +7,13 @@
 // Run from the repository root: `meta.paths.tokens` and the places printed are relative to it.
 // Prints `{ outside, copies, unread, files }` as JSON. `outside` lists the colours no colour
 // token has in any theme; `copies` the ones equal to a token's (`token` names it), written by
-// hand outside the token files. Each is `{ value, places, count }`: the first five places as
+// hand. Each is `{ value, places, count }`: the first five places as
 // `file:line`, and how many there are. `unread` lists `{ file, reason }`, `files` counts the
 // files read. Black, white and fully transparent colours, and `currentColor`, are left out.
 // Read: CSS declarations, and in js, jsx, ts, tsx, mjs and cjs the strings whose whole text is
-// one hex or functional colour. Left out: the files of `meta.paths.tokens`, the design folder,
-// the folders the checker ignores, and test, spec and story files.
+// one hex or functional colour. Of the files of `meta.paths.tokens`, only the CSS ones, without
+// their custom properties, which are the tokens. Left out: the design folder, the folders the
+// checker ignores, and test, spec and story files.
 // Exit codes: 0 read (also with findings), 2 a usage error, a tokens.json that cannot be read,
 // or a folder that is not there.
 // Not detected: a colour inside a longer string (`'1px solid #ccc'`, a shadow, a Tailwind class

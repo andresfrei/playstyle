@@ -133,8 +133,8 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 16d2 | `sync` tells a token that is not built yet from one the owner chose to keep | Fixtures for each, and one with nothing to say | Done |
 | 16d3 | `sync` names what a token keeps from the design because the code lacks it: a line height, a weight, the value of a theme | Fixtures for each, and one with nothing to say | Done |
 | 16e1 | The pilot in puntoverde: `init` | Step 2 of the Check: `design.md`, no line lost | Done |
-| 16e2 | The pilot in puntoverde: `sync` | Step 2 of the Check: the values and the page; a second run changes nothing | In progress |
-| 16e3 | The pilot in puntoverde: `mock` draws the main components from the code | Step 2 of the Check | Pending |
+| 16e2 | The pilot in puntoverde: `sync` | Step 2 of the Check: the values and the page; a second run changes nothing | Done |
+| 16e3 | The pilot in puntoverde: `mock` draws the main components from the code | Step 2 of the Check | In progress |
 | 16e4 | The pilot in puntoverde: a screen drawn and approved | Step 2 of the Check | Pending |
 | 16e5 | The pilot in puntoverde: that screen built and compared | Step 2 of the Check | Pending |
 | 16e6 | The pilot in puntoverde: a colour changed in the code | Step 2 of the Check: it reaches `design.md`, the values and the page | Pending |

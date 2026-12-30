@@ -53,7 +53,7 @@ The file is in English, whatever the owner's language. In a monorepo, cover ever
 
    Then write. In an existing file:
    - No existing line is changed, reworded, moved or removed.
-   - A part that a section lacks is added at the end of that section, before the next `## ` heading (for a table that exists, new rows after its last row).
+   - A part that a section lacks is added at the end of that section, before the next `## ` heading (for a table that exists, new rows after its last row; what a component lacks, at the end of its own `###` block).
    - A section that is missing goes at the end of the file, in the order of sections.md.
    - Two exceptions, once the owner, the code or the wiki gives the answer: a line that is only an `Open: ...` (a list marker before it is fine) is replaced with the answer, since keeping it would leave the file saying both that it is open and what it is; and a table cell that holds only `-` is filled, with the rest of its row as it was.
    - An older line that an answer, a decision or a fact of the code now makes false stays as it is while you write. Once everything is written, show the owner those lines in one question, each with its present words and the ones that would take their place, and change only what they accept: left alone, the file says two things.
