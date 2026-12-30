@@ -222,7 +222,7 @@ const DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 // The file names a cell holds: in backticks or as the target of a link, else the text itself.
 function namesIn(cell) {
   const marked = [...cell.matchAll(/\[(?:[^\]]*)\]\(<?([^)>]*)>?\)|`([^`]+)`/g)].map((m) => m[1] ?? m[2]);
-  return (marked.length ? marked : cell.split(',')).map((name) => name.trim().replace(/^\.\//, ''));
+  return (marked.length ? marked : cell.split(/,| and /)).map((name) => name.trim().replace(/^\.\//, ''));
 }
 
 // The rows of every table with the columns File and Picture, or null with no such table.
@@ -243,6 +243,8 @@ function pictureRows(content) {
           file: namesIn(cells[file] ?? '')[0],
           pictures: /^not approved/i.test(shown) ? [] : namesIn(shown).filter((n) => /\.(png|pdf)$/i.test(n)),
           size: (cells[size] ?? '').replace(/`/g, ''),
+          // The first column says what the row is: the state or the format.
+          name: file === 0 ? '' : cells[0].replace(/`/g, ''),
         });
       }
     }
@@ -251,15 +253,19 @@ function pictureRows(content) {
   return rows;
 }
 
-// What the table of an approved README leaves out: a drawing by its title, or one size of it.
+// What the table of an approved README leaves out: a drawing by its title, or one size of it, or
+// one state of those that share a file and a size.
 function unapproved(drawings, rows) {
   return drawings.flatMap((drawing) => {
     const own = rows.filter((row) => row.file === drawing.file);
     const approved = own.filter((row) => row.pictures.length);
     if (approved.length === 0) return [drawing.title];
     const sizes = new Set(approved.map((row) => row.size));
-    const left = own.filter((row) => !row.pictures.length && row.size && !sizes.has(row.size));
-    return [...new Set(left.map((row) => `${drawing.title} (${row.size})`))];
+    const left = own
+      .filter((row) => !row.pictures.length)
+      .map((row) => (row.size && !sizes.has(row.size) ? row.size : row.name))
+      .filter(Boolean);
+    return [...new Set(left)].map((which) => `${drawing.title} (${which})`);
   });
 }
 

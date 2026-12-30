@@ -198,6 +198,18 @@ test('two sizes of one file: the size with no picture is named', () => {
   assert.equal(restOf(buildPage(approvedFolder(body)).html), 'Cart (390x844)');
 });
 
+test('two states that share a file and a size: the one with no picture is named by its state', () => {
+  for (const size of ['390x844', '']) {
+    const body = table(
+      `| Default | \`a.html\` | ${size} | \`a-light.png\` |`,
+      `| One long name | \`a.html\` | ${size} | not approved |`,
+      `| Empty | \`b.html\` | ${size} | a-light.png and b.pdf |`,
+    );
+    const { html, warnings } = buildPage(approvedFolder(body, { 'screens/s/b.pdf': 'pdf' }));
+    assert.deepEqual([restOf(html), warnings], ['Cart (One long name)', []]);
+  }
+});
+
 test('an approved README with no table of pictures is a warning, and the page says nothing', () => {
   const rows = table('| Full | `a.html` | 390x844 | not approved |');
   for (const body of [
