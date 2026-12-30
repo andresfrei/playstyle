@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 12, 15a and 15b are done. Next: unit 13 (landing pages): draft its rules, with unslop-ui as one input (local-design-10), and propose them to the owner before anything is built; then 14 (graphic pieces) the same way, and 16, the pilot. Read `learned.md` of the work first.
+[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 12, 15a and 15b are done. Next: unit 13a (the mode `Landing`), then 13b and 13c, from the rules the owner accepted in [rules-landing.md](works/local-design/rules-landing.md) (local-design-15); then 14 (graphic pieces): draft its rules the same way and propose them to the owner before anything is built; and 16, the pilot. Read `learned.md` of the work first.
 
 Request from "Novedades de Claude Code" (playbook): the gate does not see files written through Bash. Answered for now with a rule in `~/.claude/CLAUDE.md` (local-design-8); the count that says whether the gate changes too is done before unit 16, see [request.md](works/gate-bash-writes/request.md). Send that session one result then, and remove this line.
 
