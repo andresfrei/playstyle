@@ -20,7 +20,7 @@ Run from the repository root. What is read from a drawing or from the app's code
    - a **drawn graphic piece** (a post, a story, a poster, an invitation, the picture of a shared link), draft or approved: its name, its folder or one of its files. Its README has no `Route:`, so read the title of every `docs/playbook/design/pieces/*/README.md`. The mode is Piece;
    - a **saved mock**, a folder `docs/playbook/works/*/mocks/<screen>/`.
 
-   The mode, Operate, Read or Landing, is the `Mode:` in the drawing's README, else the screen's row in `## Screen modes`, when it has one.
+   The mode, Operate, Read, Landing or Piece, is the `Mode:` in the drawing's README, else the screen's row in `## Screen modes`, when it has one.
 
    When a route has both a built screen and a drawing, the owner's words decide: "the mock", "the draft" or "before building it" mean the drawing. Ask when they do not say. Ask too when several drawings or mocks match; between a piece of a page and the whole page, recommend the whole page. If the screen is not found, ask which one, in the owner's language.
 
@@ -73,11 +73,11 @@ Run from the repository root. What is read from a drawing or from the app's code
 5. **Run the `critic` agent** (playstyle's `critic`). Its prompt holds only paths and facts: the screen's name; the code file paths; the path of `docs/playbook/design.md`; the mode, when known; the picture paths with their widths and themes, or "none" and why (server did not answer, code file only, a width or a state that failed); the path of `${CLAUDE_PLUGIN_ROOT}/rules/rules.json`. Add no opinion, no summary of the screen and no hint of what to find.
 
    For a drawing, say also:
-   - that it is a drawing and not a built screen, and what each file draws; when the owner asked about one state, which one is judged and that the others are context;
-   - that its README says which states are not drawn and why, and where each value comes from;
-   - that sample data is only sample (on a landing, only what its pictures of the product and its filled fields hold: its figures are claims), and that the height of a raised frame is the drawing's and not a screen's;
+   - that it is a drawing and not a built screen, and what each file draws; when the owner asked about one state, or one format of a piece, which one is judged and that the others are context;
+   - except for a piece, that its README says which states are not drawn and why, and where each value comes from;
+   - that sample data is only sample (on a landing and on a piece, only what their pictures of the product and filled fields hold: their figures are claims), and, except for a piece, that the height of a raised frame is the drawing's and not a screen's;
    - for a landing, that `## Pictures to provide` of its README lists the marked spaces that wait for a photo, which are no defect, and which file is only a part of the page;
-   - for a piece, which has no states: that it is a piece; each format with its size and where it is seen, as `## Formats` of its README says (on paper, the distance of reading and that of the title); which picture is the seen one, the quarter and the 1:1; that `## Pictures to provide` lists the spaces that wait for a photo, which are no defect; that `## Where each fact comes from` holds the sources; and what each code opens, which a picture cannot show;
+   - for a piece, which has no states: that it is a piece; each format with its size and where it is seen, as `## Formats` of its README says (on paper, the distance of reading and that of the title); which picture is the seen one, the quarter and the 1:1; that `## Pictures to provide` lists the spaces that wait for a photo, which are no defect; that `## Where each fact comes from` holds the sources, with the paths of the files it names; and, when it has a code, what the code opens, which a picture cannot show;
    - for a saved mock, that a `{{hole}}` is filled by the canvas's runtime and is no defect.
 
 6. **Relay the report** to the owner, in the owner's language: findings in priority order (Floor, Reflex, Finish), each with its rule id, evidence and what to change; what works well; and what the critic could not see, with a note of anything this skill left out (no screenshots, a failed width). Do not soften or add findings of your own. Offer no edit unless the owner asks for one.
@@ -88,4 +88,4 @@ To run the rules over a whole app or a route and get every finding in priority o
 
 ## Gotchas
 
-- When the `critic` agent is not listed in the session, run a general-purpose agent with the content of `agents/critic.md` as its instructions, and say so in the report.
+- When the `critic` agent is not listed in the session, run a general-purpose agent with the content of `agents/critic.md` as its instructions, tell it to use only Read, Glob and Grep, and say so in the report.
