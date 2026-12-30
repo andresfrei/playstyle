@@ -109,7 +109,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 13b5 | Its movement and its phone: `floor/moving-content`, `finish/same-on-phone` | As 13b2 | Done |
 | 13c1 | `mock` draws a landing in `design/pages/<page>/`, up to its approval | A trial in an app and in an empty project, with a proof that has no source | Done |
 | 13c2 | `critique`, `compare` and `sync` find a drawing in `design/pages/` too | A trial of `critique` and of `compare` on a landing drawn in the trials of 13c1 | Done |
-| 14 | Graphic pieces: their rules, formats and export | The rules accepted by the owner, their fixtures, and a trial with a post and a poster | Pending |
+| 14 | Graphic pieces ([rules-pieces.md](rules-pieces.md), proposed): their rules, formats and export | The rules accepted by the owner, their fixtures, and a trial with a post and a poster | Pending |
 | 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Done |
 | 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
