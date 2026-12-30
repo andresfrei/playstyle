@@ -29,9 +29,21 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
 
    **If it read no colour, type, spacing, radius or shadow at all, stop and write nothing.** With no code yet, `init` writes the values. With values it cannot read, name them.
 
+   Then look for the colours those sources leave out, in the folders of every app and shared package:
+
+   ```text
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/stray-colors.js" --tokens <scratch>/code.json <folder>...
+   ```
+
+   - `outside`: colours that no token has. Open the files it names. One that defines colours for the rest of the code is a source you missed: add it and run the reader again, then this. Each colour it named must now be a token of `<scratch>/code.json`: a file listed as a source is no longer looked at here, so one the reader took nothing from is left out of the sources again, and of one it took only in part the missing colours are named in the report. Any other goes in the report by colour, with its places, as what the design does not know.
+   - `copies`: a token's value written by hand, which will not follow when the token changes. Name them in one line.
+   - `unread`: name it.
+
+   It reads only CSS and JavaScript or TypeScript: when an app has other files with styles (`.astro`, `.vue`, `.scss`, HTML), say that their colours were not looked at. Change no app code for any of this.
+
 3. **Keep copies.** Copy `docs/playbook/design.md`, and `docs/playbook/design/tokens.json` when it is there, to `<scratch>`. When a `README.md` in `docs/playbook/design/screens/*/`, `docs/playbook/design/pages/*/` or `docs/playbook/design/pieces/*/` says `Status: Approved`, copy the whole folder too: `cp -a docs/playbook/design <scratch>/before`. Later steps compare against them.
 
-4. **Plan and write the values.** Read `meta.source` in the copy of `tokens.json`. Add `--keep-all` when it is `design`: what the code lacks was then decided and is not built yet, so it is kept with no question, and named in the report.
+4. **Plan and write the values.** Read `meta.source` in the copy of `tokens.json`. Add `--keep-all` when it is `design`: what the code lacks was then decided and is not built yet, so it is kept with no question, recorded as not built, and named in the report.
 
    ```text
    node "${CLAUDE_PLUGIN_ROOT}/scripts/sync-plan.js" --code <scratch>/code.json --write docs/playbook/design/tokens.json [--keep-all]
@@ -40,7 +52,8 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
    It writes the file and prints what differs. **Keep this first output for the report:** a later call compares with the file already written. Act on each key:
    - `renamed` (first, so a renamed token is not also asked about as removed): ask with `AskUserQuestion`, in the owner's language, whether it is the same token under the code's name. On a yes, `--remove` the old name, change the Token cell of `design.md` to the new one, and change `var(--old)` to `var(--new)` in the drawings of `docs/playbook/design/` (the `piece.css` of a piece too), leaving out `tokens.css` and `index.html`. A type style's variables carry a prefix, such as `var(--font-size-old)`.
    - `removed`, without the names you just removed: ask once, one question for the whole list, with keeping them first and recommended. Then run the command again with `--keep <name>` or `--remove <name>` for each. **Never remove without a yes:** the code may only have stopped being read. Say in the question that removing one also takes its row out of `design.md`, with its reason, and name the drawings that use its variable. On a yes, take that row out; a drawing that uses it stays as it is until the owner says which token takes its place. In the call with `--keep-all` this list is what is not built yet: name it and ask nothing.
-   - `kept`: not in the code, and kept by the owner or because it is not built yet. Name it; do not ask again.
+   - `kept`: not in the code, and kept by the owner. `unbuilt`: decided in the design, and no code has it yet. Name each list as what it is; do not ask again. In a file from before `unbuilt` existed, `kept` can hold both: a token whose row in `design.md` says `not built yet` is told as not built.
+   - `partial`: the code has the token and not that part of it (the line height, weight or size of a type style, or a colour in one theme), so the value of `tokens.json` stays. Name each with its value and ask nothing. When `meta.source` was `design`, it is decided and not built. Otherwise it is that or something the code dropped: `git log -S` on the token source tells which, and with no answer say both. With `unread: true` the code may have it: settle it with the line of `unreadable`. The reader gives no letter spacing, so compare those of `tokens.json` with the code yourself.
    - `unreadable`: read that line of the code yourself. `tokens.json`, `tokens.css` and `design.md` may hold an old value: name each in the report with what the code says. Do not write a value the script could not read.
    - `conflicts`: two sources disagree and the first was kept. Name both values and both places in the report.
    - `updated`: search the apps for each old colour, logos included. A place outside the token sources that still holds it did not follow the change: name it in the report, and change no app code.

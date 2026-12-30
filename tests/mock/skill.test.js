@@ -256,3 +256,29 @@ test('the example piece passes the rendered checks with no finding', async (t) =
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('the example button is 44 px high as a button and as a link, in a line and in a column', async (t) => {
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch (error) {
+    t.skip(`Chromium is not available: ${String(error.message).split('\n')[0]}`);
+    return;
+  }
+  try {
+    const page = await browser.newPage();
+    const pair = '<button type="button" class="button">Save</button><a class="button" href="/save">Save</a>';
+    await page.setContent(
+      '<!doctype html><style>:root { --space-2: 8px; --space-4: 16px; --font-text: sans-serif; ' +
+        '--font-size-label: 14px; --font-weight-label: 600; --line-height-label: 20px; }\n' +
+        `${blockOf(read('skills/mock/references/components.md'), 'css')}</style>` +
+        `<p>${pair}</p><div style="display: grid; justify-items: start">${pair}</div>`,
+    );
+    const heights = await page.evaluate(() =>
+      [...document.querySelectorAll('.button')].map((el) => el.getBoundingClientRect().height),
+    );
+    assert.deepEqual(heights, [44, 44, 44, 44]);
+  } finally {
+    await browser.close();
+  }
+});

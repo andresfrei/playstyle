@@ -109,7 +109,7 @@ function frame(drawing, size, maxWidth) {
   return (
     `<figure style="width: min(100%, ${shown}px)">` +
     `<div class="ps-box ps-fit" style="aspect-ratio: ${width} / ${height}; --ps-width: ${width}px">` +
-    `${iframe(` style="width: ${width}px; height: ${height}px"`)}</div>${caption(`${width} x ${height}`)}</figure>`
+    `${iframe(` style="width: ${width}px; height: ${height}px"`)}</div>${caption(drawing.measure ?? `${width} x ${height}`)}</figure>`
   );
 }
 
@@ -123,9 +123,10 @@ function group(kind, folders) {
     .map((folder) => {
       const pictures = folder.pictures.map((p) => ` <a class="ps-open" href="${href(p.rel)}">${esc(p.name)}</a>`);
       const approved = pictures.length ? ` Approved as:${pictures.join(' ')}` : '';
+      const rest = folder.unapproved.length ? ` Not approved yet: ${esc(folder.unapproved.join(', '))}.` : '';
       const frames = folder.drawings.map((d) => frame(d, d.size ?? DEFAULTS[kind], THUMB.width));
       return (
-        `<h3>${esc(folder.title)}</h3><p class="ps-status">${esc(folder.status ?? 'No status')}.${approved}</p>` +
+        `<h3>${esc(folder.title)}</h3><p class="ps-status">${esc(folder.status ?? 'No status')}.${approved}${rest}</p>` +
         `<div class="ps-frames">${frames.join('\n')}</div>`
       );
     })

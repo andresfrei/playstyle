@@ -22,9 +22,10 @@ const sizeOf = (path) => {
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
 };
 
-// Chromium writes the page objects of a PDF uncompressed, so its bytes say how many there are.
+// Chromium writes the page objects of a PDF uncompressed, so its bytes say how many there are. What
+// follows its first end is the update with the TrimBox, which holds the page again.
 function assertPdf(path, width, height) {
-  const text = readFileSync(path, 'latin1');
+  const text = readFileSync(path, 'latin1').split('%%EOF')[0];
   assert.equal(text.match(/\/Type\s*\/Page\b/g)?.length, 1, 'one page');
   const [, w, h] = /\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/.exec(text);
   assert.ok(Math.abs(w - width) <= 1 && Math.abs(h - height) <= 1, `MediaBox ${w}x${h}`);

@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 // Merges the tokens read from the code (`read-tokens.js` output) with the current
 // `tokens.json` and prints, as JSON, `{ tokens, changed, added, updated, removed, kept,
-// unreadable, conflicts, renamed, previousSource }`. `changed: false` means nothing differs.
+// unbuilt, partial, unreadable, conflicts, renamed, previousSource }`. `changed: false` means
+// nothing differs. `partial` is `[{ name, lacks, value, unread? }]`: a property of a type style,
+// or a theme of a colour, that stays from the file because the code does not give it; `unread`
+// when the token is in `unreadable` too, so the code may have it.
 // With `--write <tokens.json>` that file is the current one, when it is there, and is written
 // only when changed; `tokens` is then left out of the output and `path` added.
-// `--remove` drops a token of `removed` or `kept`; `--keep` and `--keep-all` record names of
-// `removed` in `meta.kept`, so that they are not asked about again.
+// `--remove` drops a token of `removed`, `kept` or `unbuilt`. So that they are not asked about
+// again, `--keep` records names in `meta.kept` (the owner keeps one the code dropped) and
+// `--keep-all` records the rest of `removed` in `meta.unbuilt` (decided, not built yet).
 // Exit codes: 0 planned, 2 usage, parse or write error (a JSON error on stderr).
 import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

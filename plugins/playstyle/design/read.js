@@ -142,14 +142,18 @@ function drawing(folder, entry) {
   const html = uncommented(content);
   const asked = sizeOf(html);
   let size = null;
+  // The size as the drawing says it: what is for paper is known by its mm, not by its px.
+  let measure = null;
   if (asked !== null) {
     try {
-      size = parseSize(asked.trim()).px;
+      const { px, value, unit } = parseSize(asked.trim());
+      size = px;
+      if (unit !== 'px') measure = `${value.width} x ${value.height} ${unit}`;
     } catch {
       folder.warn(entry.rel, `the playstyle:size \`${asked}\` is not <W>x<H>[px|mm|in]; the default size is used`);
     }
   }
-  return { rel: entry.rel, file: entry.name, title: titleOf(html) ?? entry.name, size };
+  return { rel: entry.rel, file: entry.name, title: titleOf(html) ?? entry.name, size, measure };
 }
 
 function drawingsIn(folder, rel, entries) {
@@ -161,21 +165,126 @@ function drawingsIn(folder, rel, entries) {
   return out;
 }
 
-// The first `# ` heading and the first `Status:` line, outside code fences.
+// The lines that a reader of the Markdown sees: none of a code fence or an HTML comment.
+function shownLines(content) {
+  const out = [];
+  let fence = null;
+  let comment = false;
+  for (const line of content.split(/\r?\n/)) {
+    if (!comment) {
+      const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+      if (fence) {
+        if (mark?.startsWith(fence) && line.trim() === mark) fence = null;
+        continue;
+      }
+      if (mark) {
+        fence = mark;
+        out.push('');
+        continue;
+      }
+    }
+    let rest = line;
+    let kept = '';
+    while (rest) {
+      if (comment) {
+        const end = rest.indexOf('-->');
+        if (end === -1) break;
+        rest = rest.slice(end + 3);
+        comment = false;
+        continue;
+      }
+      // A `<!--` inside a code span opens no comment.
+      const found = /(`+)[\s\S]*?\1|<!--/.exec(rest);
+      if (!found) {
+        kept += rest;
+        break;
+      }
+      comment = found[0] === '<!--';
+      kept += rest.slice(0, comment ? found.index : found.index + found[0].length);
+      rest = rest.slice(found.index + found[0].length);
+    }
+    // A commented row does not end its table, so it leaves no blank line behind.
+    if (kept.trim() || (!comment && !line.trim())) out.push(kept);
+  }
+  return out;
+}
+
+const cellsOf = (line) =>
+  line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/(?<!\\)\|$/, '')
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.replace(/\\\|/g, '|').trim());
+
+const DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+
+// The file names a cell holds: in backticks or as the target of a link, else the text itself.
+function namesIn(cell) {
+  const marked = [...cell.matchAll(/\[(?:[^\]]*)\]\(<?([^)>]*)>?\)|`([^`]+)`/g)].map((m) => m[1] ?? m[2]);
+  return (marked.length ? marked : cell.split(/,| and /)).map((name) => name.trim().replace(/^\.\//, ''));
+}
+
+// The rows of every table with the columns File and Picture, or null with no such table.
+function pictureRows(content) {
+  const lines = shownLines(content);
+  let rows = null;
+  for (let i = 0; i + 1 < lines.length; i++) {
+    if (!lines[i].includes('|') || !lines[i + 1].includes('|') || !DELIMITER.test(lines[i + 1])) continue;
+    const head = cellsOf(lines[i]).map((name) => name.toLowerCase());
+    const [file, picture, size] = ['file', 'picture', 'size'].map((name) => head.indexOf(name));
+    let end = i + 2;
+    while (end < lines.length && lines[end].includes('|')) end++;
+    if (file !== -1 && picture !== -1) {
+      rows ??= [];
+      for (const cells of lines.slice(i + 2, end).map(cellsOf)) {
+        const shown = cells[picture] ?? '';
+        rows.push({
+          file: namesIn(cells[file] ?? '')[0],
+          pictures: /^not approved/i.test(shown) ? [] : namesIn(shown).filter((n) => /\.(png|pdf)$/i.test(n)),
+          size: (cells[size] ?? '').replace(/`/g, ''),
+          // The first column says what the row is: the state or the format.
+          name: file === 0 ? '' : cells[0].replace(/`/g, ''),
+        });
+      }
+    }
+    i = end - 1;
+  }
+  return rows;
+}
+
+// What the table of an approved README leaves out: a drawing by its title, or one size of it, or
+// one state of those that share a file and a size.
+function unapproved(drawings, rows) {
+  return drawings.flatMap((drawing) => {
+    const own = rows.filter((row) => row.file === drawing.file);
+    const approved = own.filter((row) => row.pictures.length);
+    if (approved.length === 0) return [drawing.title];
+    const sizes = new Set(approved.map((row) => row.size));
+    const left = own
+      .filter((row) => !row.pictures.length)
+      .map((row) => (row.size && !sizes.has(row.size) ? row.size : row.name))
+      .filter(Boolean);
+    return [...new Set(left)].map((which) => `${drawing.title} (${which})`);
+  });
+}
+
+// The first `# ` heading and the first `Status:` line, outside code fences, and the picture rows.
 function readme(folder, entry) {
   const content = entry && folder.textOrWarn(entry.rel);
-  if (content === null || content === undefined) return { title: null, status: null };
+  if (content === null || content === undefined) return { title: null, status: null, rows: null };
   let title = null;
   let status = null;
   let fenced = false;
-  for (const line of content.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+  const text = content.replace(/^\uFEFF/, '');
+  for (const line of text.split(/\r?\n/)) {
     if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
     if (fenced) continue;
     if (title === null && line.startsWith('# ')) title = line.slice(2).trim() || null;
     if (status === null && line.startsWith('Status:')) status = line.slice('Status:'.length).trim() || null;
   }
   if (status === null) folder.warn(entry.rel, 'no `Status:` line');
-  return { title, status };
+  return { title, status, rows: pictureRows(text) };
 }
 
 export function readComponents(folder) {
@@ -184,7 +293,8 @@ export function readComponents(folder) {
   return drawingsIn(folder, 'components', folder.list('components'));
 }
 
-// The folders of screens, pages or pieces: { kind, folders: [{ title, status, drawings, pictures }] }.
+// The folders of screens, pages or pieces:
+// { kind, folders: [{ title, status, drawings, pictures, unapproved }] }.
 export function readGroups(folder) {
   return GROUPS.map((kind) => ({
     kind,
@@ -193,11 +303,27 @@ export function readGroups(folder) {
       .filter((e) => e.isDir)
       .map((dir) => {
         const entries = folder.list(dir.rel);
-        const { title, status } = readme(folder, entries.find((e) => e.isFile && e.name === 'README.md'));
-        const drawings = drawingsIn(folder, dir.rel, entries);
+        const { title, status, rows } = readme(folder, entries.find((e) => e.isFile && e.name === 'README.md'));
+        // The default state and its variants go first: the others are read against it.
+        const isDefault = (d) => /^default(-|$)/.test(stem(d.file));
+        const drawings = drawingsIn(folder, dir.rel, entries).sort((a, b) => isDefault(b) - isDefault(a));
         const approved = status?.startsWith('Approved') ?? false;
         const pictures = approved ? entries.filter((e) => e.isFile && /\.(png|pdf)$/i.test(e.name)) : [];
-        return { title: title ?? dir.name, status, drawings, pictures: pictures.map(({ name, rel }) => ({ name, rel })) };
+        if (approved && drawings.length) {
+          const rel = `${dir.rel}/README.md`;
+          if (!rows) folder.warn(rel, 'approved, with no table that says the picture of each drawing');
+          const there = new Set(pictures.map((p) => p.name));
+          for (const name of (rows ?? []).flatMap((row) => row.pictures)) {
+            if (!there.has(name)) folder.warn(rel, `the picture \`${name}\` is not in the folder`);
+          }
+        }
+        return {
+          title: title ?? dir.name,
+          status,
+          drawings,
+          pictures: pictures.map(({ name, rel }) => ({ name, rel })),
+          unapproved: approved && rows ? unapproved(drawings, rows) : [],
+        };
       })
       .filter((f) => f.drawings.length > 0),
   }));

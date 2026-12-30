@@ -51,12 +51,11 @@ test('the full fixture: every section, no warning, no script and no remote addre
   for (const [, style] of html.matchAll(/ style="([^"]*)"/g)) assert.doesNotMatch(style, /#[0-9a-f]{3}|rgba/i, style);
 });
 
-test('a state comes before its variants', () => {
-  const { html } = buildPage(folderWith({
-    'screens/s/default-dark.html': drawing('Dark'),
-    'screens/s/default.html': drawing('Light'),
-  }));
-  assert.ok(html.indexOf('s/default.html') < html.indexOf('s/default-dark.html'));
+test('a state comes before its variants, and the default one before the others, which go by name', () => {
+  const names = ['defaulted', 'error', 'default-dark', 'changed-meanwhile', 'default'];
+  const { html } = buildPage(folderWith(Object.fromEntries(names.map((name) => [`screens/s/${name}.html`, drawing(name)]))));
+  const shown = [...html.matchAll(/<iframe[^>]* src="screens\/s\/([^"]+)\.html"/g)].map((m) => m[1]);
+  assert.deepEqual(shown, ['default', 'default-dark', 'changed-meanwhile', 'defaulted', 'error']);
 });
 
 test('themes: one swatch for each, inside its data-theme; an alias names its target', () => {
@@ -135,7 +134,7 @@ test('a README with no Status line is a warning', () => {
 
 test('the PDF of an approved piece is linked beside its PNG', () => {
   const files = (status) => ({
-    'pieces/p/README.md': `# P\nStatus: ${status}\n`,
+    'pieces/p/README.md': `# P\nStatus: ${status}\n| File | Picture |\n|---|---|\n| \`poster-a3.html\` | \`poster-a3.png\` |\n`,
     'pieces/p/poster-a3.html': drawing('p'),
     'pieces/p/poster-a3.png': 'png',
     'pieces/p/poster-a3.pdf': 'pdf',
@@ -156,6 +155,86 @@ test('PNGs are linked only when the folder is approved', () => {
   assert.ok(!buildPage(folderWith(files('Draft'))).html.includes('a.png'));
 });
 
+const table = (...rows) => ['| State | File | Size | Picture |', '|---|---|---|---|', ...rows].join('\n');
+const approvedFolder = (body, files = {}) =>
+  folderWith({
+    'screens/s/README.md': `# S\nStatus: Approved (x-1)\n\n${body}\n`,
+    'screens/s/a.html': drawing('Cart'),
+    'screens/s/b.html': drawing('Empty &lt;cart>'),
+    'screens/s/a-light.png': 'png',
+    ...files,
+  });
+const statusOf = (html) => /<p class="ps-status">(.*?)<\/p>/.exec(html)[1];
+const restOf = (html) => /Not approved yet: (.*)\.$/.exec(statusOf(html))?.[1] ?? null;
+const NO_TABLE = 'screens/s/README.md: approved, with no table that says the picture of each drawing';
+
+test('a part approved: the page names the rest, escaped, and a draft names nothing', () => {
+  const a = '| Full | `a.html` | 390x844 | `a-light.png` |';
+  for (const picture of ['not approved', 'Not Approved yet', '', '-']) {
+    const { html, warnings } = buildPage(approvedFolder(table(a, `| None | \`b.html\` | 390x844 | ${picture} |`)));
+    assert.deepEqual([restOf(html), warnings], ['Empty &lt;cart&gt;', []], picture);
+  }
+  const missingRow = buildPage(approvedFolder(table(a)));
+  assert.deepEqual([restOf(missingRow.html), missingRow.warnings], ['Empty &lt;cart&gt;', []]);
+  const none = buildPage(approvedFolder(table()));
+  assert.equal(restOf(none.html), 'Cart, Empty &lt;cart&gt;');
+
+  const draft = buildPage(folderWith({ 'screens/s/README.md': `Status: Draft\n${table()}\n`, 'screens/s/a.html': drawing('a') }));
+  assert.deepEqual([statusOf(draft.html), draft.warnings], ['Draft.', []]);
+});
+
+test('all approved adds nothing; cells may be links, hold escaped pipes and lack outer pipes', () => {
+  const body = ' PICTURE | Note | file\n:--|---|--:\n[a](a-light.png) | x \\| y | [state](./a.html)\n`a-light.png`, `a.pdf` | | b.html';
+  const { html, warnings } = buildPage(approvedFolder(body, { 'screens/s/a.pdf': 'pdf' }));
+  assert.deepEqual([restOf(html), warnings], [null, []]);
+});
+
+test('two sizes of one file: the size with no picture is named', () => {
+  const body = table(
+    '| Desk | `a.html` | 1280x900 | `a-light.png` |',
+    '| Phone | `a.html` | 390x844 | not approved |',
+    '| Empty | `b.html` | 390x844 | `a-light.png` |',
+  );
+  assert.equal(restOf(buildPage(approvedFolder(body)).html), 'Cart (390x844)');
+});
+
+test('two states that share a file and a size: the one with no picture is named by its state', () => {
+  for (const size of ['390x844', '']) {
+    const body = table(
+      `| Default | \`a.html\` | ${size} | \`a-light.png\` |`,
+      `| One long name | \`a.html\` | ${size} | not approved |`,
+      `| Empty | \`b.html\` | ${size} | a-light.png and b.pdf |`,
+    );
+    const { html, warnings } = buildPage(approvedFolder(body, { 'screens/s/b.pdf': 'pdf' }));
+    assert.deepEqual([restOf(html), warnings], ['Cart (One long name)', []]);
+  }
+});
+
+test('an approved README with no table of pictures is a warning, and the page says nothing', () => {
+  const rows = table('| Full | `a.html` | 390x844 | not approved |');
+  for (const body of [
+    '',
+    '| State | File |\n|---|---|\n| x | `a.html` |',
+    `\`\`\`md\n${rows}\n\`\`\``,
+    `~~~~\n~~~\n${rows}\n~~~~`,
+    `<!--\n${rows}\n-->`,
+  ]) {
+    const { html, warnings } = buildPage(approvedFolder(body));
+    assert.deepEqual([restOf(html), warnings], [null, [NO_TABLE]], body);
+  }
+  // A `<!--` in a code span opens no comment, and a commented row does not end its table.
+  const body = `Write \`<!--\` so.\n\n${table('<!-- | old | `a.html` | | `a-light.png` | -->', '| Empty | `b.html` | | `a-light.png` |')}`;
+  const { html, warnings } = buildPage(approvedFolder(body));
+  assert.deepEqual([restOf(html), warnings], ['Cart', []]);
+});
+
+test('a picture of a row that is not in the folder is a warning', () => {
+  const body = table('| Full | `a.html` | | `a-light.png` |', '| Empty | `b.html` | | `b-light.png` |');
+  assert.deepEqual(buildPage(approvedFolder(body)).warnings, [
+    'screens/s/README.md: the picture `b-light.png` is not in the folder',
+  ]);
+});
+
 test('sizes: px, mm and in, the default of each kind, and a wrong one with its warning', () => {
   const frameOf = (files) => {
     const { html, warnings } = buildPage(folderWith(files));
@@ -166,6 +245,11 @@ test('sizes: px, mm and in, the default of each kind, and a wrong one with its w
     assert.deepEqual([found.size, found.warnings], [size, []], content);
     assert.ok(found.html.includes(`aspect-ratio: ${size.replace('x', ' / ')}; --ps-width`));
   }
+  // The size it is drawn at is told in its own unit.
+  const poster = frameOf({ 'pieces/p/poster-a3.html': sized('297x420mm') });
+  assert.equal(poster.size, '1123x1587');
+  assert.ok(poster.html.includes('<span class="ps-value">297 x 420 mm</span>') && !poster.html.includes('1123 x 1587<'));
+  assert.ok(frameOf({ 'pieces/p/post.html': sized('1080x1350') }).html.includes('<span class="ps-value">1080 x 1350</span>'));
   assert.equal(frameOf({ 'screens/s/a.html': drawing('a') }).size, '1280x800');
   assert.equal(frameOf({ 'pages/s/a.html': drawing('a') }).size, '1280x800');
   assert.equal(frameOf({ 'pieces/s/a.html': drawing('a') }).size, '1080x1080');

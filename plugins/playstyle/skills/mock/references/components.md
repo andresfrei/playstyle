@@ -67,6 +67,11 @@ A button with no code, for tokens named `ground`, `text`, `text-muted`, `surface
 ```css
 /* Button */
 .button {
+  /* The first four are for a link, which is inline and measures its height without the padding. */
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;

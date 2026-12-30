@@ -14,7 +14,9 @@
 // A page is taken once its requests end, so that it shows its data and not its loading state.
 // When they do not end in 5 s, the shot is taken anyway and says so in `warnings`. `url` is
 // where the page ended, which shows a redirect to a login, and `status` what the server
-// answered (null for a file).
+// answered (null for a file). `warnings` also says when the picture is wider than `width`, and
+// whether the page then scrolls sideways or cuts what is past the window (overflow hidden or clip).
+// Not detected: content cut by a box inside the page, which does not widen the picture.
 //
 // Output, on stdout, as JSON:
 //   { shots:  [{ source, width, path, url, status, warnings: [] }],
@@ -127,6 +129,15 @@ export function shotName(source, width, scale = 1) {
 
 const oneLine = (error) => String(error?.message ?? error).split('\n')[0];
 
+// Whether the reader cannot scroll sideways: the window takes the root's overflow, or the body's
+// when the root has none.
+const clipsSideways = (page) =>
+  page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement).overflowX;
+    const x = root !== 'visible' || !document.body ? root : getComputedStyle(document.body).overflowX;
+    return x === 'hidden' || x === 'clip';
+  });
+
 export async function capture({ out, widths, height, scheme, scale = 1, timeout, sources }, browser) {
   mkdirSync(out, { recursive: true });
   const shots = [];
@@ -153,7 +164,18 @@ export async function capture({ out, widths, height, scheme, scale = 1, timeout,
             warnings.push('its requests did not end, so the picture may show a loading state');
           });
         // Animations that end are taken at their end, so an entrance does not hide a part.
-        await page.screenshot({ path, fullPage: true, animations: 'disabled', timeout: left() });
+        const png = await page.screenshot({ path, fullPage: true, animations: 'disabled', timeout: left() });
+        // The picture is as wide as the widest of the root and the body, also when the page cuts
+        // that overflow, so its width alone does not say that the page scrolls.
+        const pixels = png.readUInt32BE(16);
+        if (pixels > width * scale) {
+          warnings.push(
+            `the page is ${Math.round(pixels / scale)} px wide in a window of ${width} px, so the picture is wider: ` +
+              ((await clipsSideways(page))
+                ? 'the page cuts what is past the window, and a person does not see it'
+                : 'it scrolls sideways'),
+          );
+        }
         shots.push({ source, width, path, url: page.url(), status: response?.status() || null, warnings });
       } catch (error) {
         errors.push({ source, width, message: oneLine(error) });
