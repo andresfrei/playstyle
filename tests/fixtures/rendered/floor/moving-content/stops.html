@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>A script stops most of it</title>
+<style>
+  div { width: 200px; margin: 0 0 8px; }
+  .run { animation: slide 1s linear infinite; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+</style>
+</head>
+<body>
+  <div class="run" id="removed">The class is taken away</div>
+  <div style="animation: slide 1s linear infinite" id="paused">Paused by a script</div>
+  <div style="animation: slide 30s linear" id="cancelled">Cancelled by a script</div>
+  <section><div class="run" id="goes-on">This one goes on</div></section>
+  <video id="early" autoplay muted loop src="silent.webm"></video>
+  <video id="later" autoplay muted loop src="silent.webm"></video>
+  <!-- No frame is ever played. -->
+  <video id="never" autoplay muted loop src="none.mp4"></video>
+  <script>
+    const by = (id) => document.getElementById(id);
+    by('early').addEventListener('playing', () => by('early').pause(), { once: true });
+    setTimeout(() => {
+      by('removed').classList.remove('run');
+      by('paused').style.animationPlayState = 'paused';
+      by('cancelled').getAnimations()[0].cancel();
+      by('later').pause();
+    }, 3500);
+  </script>
+</body>
+</html>

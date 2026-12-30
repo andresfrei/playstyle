@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Redraws a moment after the window changes</title>
+<style>
+  #block { animation: in 5s both; }
+  @keyframes in { from { opacity: 0; } }
+</style>
+</head>
+<body>
+  <div id="host"></div>
+  <script>
+    const draw = () => {
+      document.getElementById('host').innerHTML = `<p id="block">${innerWidth < 800 ? 'phone' : 'desktop'}</p>`;
+    };
+    draw();
+    let timer;
+    addEventListener('resize', () => {
+      clearTimeout(timer);
+      timer = setTimeout(draw, 200);
+    });
+  </script>
+</body>
+</html>

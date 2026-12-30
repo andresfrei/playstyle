@@ -29,7 +29,7 @@ Reflex findings and wanted drops are waived by rows of `docs/playbook/design-wai
 
 ## Rules
 
-The rules are playstyle's own, written for apps, with ideas from Impeccable, Taste Skill, Hallmark, unslop-ui and Claude's artifact types; `CREDITS.md` names each source and no code is copied (playstyle-8). They are data in one `rules.json` with its own schema validator: the 40 of the first version (15 Floor, 16 Reflex, 9 Finish), and five Reflex rules that the critic judges only on a screen whose mode is `Landing` (local-design-15). A Floor rule is never checked by the critic alone (playstyle-14, -15).
+The rules are playstyle's own, written for apps, with ideas from Impeccable, Taste Skill, Hallmark, unslop-ui and Claude's artifact types; `CREDITS.md` names each source and no code is copied (playstyle-8). They are data in one `rules.json` with its own schema validator: the 40 of the first version (15 Floor, 16 Reflex, 9 Finish), and 16 that run only on a page whose mode is `Landing` (2 Floor, 10 Reflex, 4 Finish): 11 measured in the browser and five judged by the critic (local-design-15). A Floor rule is never checked by the critic alone (playstyle-14, -15).
 
 Eight static rules also read Tailwind classes, v3, v4 and NativeWind: colour, type, text size, spacing, off scale, viewport height, focus and layout transitions. A colour of Tailwind's own palette breaks `floor/token-color` unless the project's theme defines it (tailwind-checker-3). The rules that do not read classes are named in the run's notes, and the Floor and Reflex ones also in the gate's message, so a clean result never hides what was not checked (tailwind-checker-4, audit-2026-12-22-3).
 

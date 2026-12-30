@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>Nothing that needs a control</title>
+<style>
+  div, p, span, video { margin: 0 0 8px; }
+  .box { width: 200px; height: 40px; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+  @keyframes under { to { transform: translateX(1.9px); } }
+  @keyframes half-degree { to { rotate: 0.5deg; } }
+  @keyframes still { to { transform: translateX(0); } }
+  @keyframes fade { 50% { opacity: 0.3; color: red; } }
+  @keyframes pan { to { background-position: 40px 0; } }
+  @keyframes drop { to { top: 30px; } }
+  @keyframes reveal { to { transform: translateX(100px); } }
+  #pseudo::before { content: "Moving"; display: block; animation: slide 8s infinite; }
+  #driven { animation: slide linear both; animation-timeline: scroll(root); }
+</style>
+</head>
+<body>
+  <div class="box" style="animation: slide 5s linear">Exactly five seconds</div>
+  <div class="box" style="animation: slide 4.9s linear 0.4s">The delay does not count</div>
+  <div class="box" style="animation: slide 8s linear 60s infinite">Has not started to move</div>
+  <div class="box" id="rate">At a playback rate of 0</div>
+  <div class="box" style="animation: under 1s infinite">Under two pixels</div>
+  <div class="box" style="animation: half-degree 6s infinite">Half a degree</div>
+  <div class="box" style="animation: still 6s infinite">Keyframes that move nothing</div>
+  <div class="box" style="animation: fade 2s infinite">Opacity and colour only</div>
+  <div class="box" style="animation: slide 8s infinite paused">Paused by the page</div>
+  <div class="box" id="driven">Driven by the scroll</div>
+  <div class="box" id="pseudo">Still text under a moving pseudo-element</div>
+  <div class="box" aria-hidden="true" role="img" aria-label="A hidden picture" style="background-image: url(data:image/gif;base64,R0lGODlhAQABAAAAACw=); animation: pan 8s linear infinite"></div>
+  <div class="box" aria-hidden="true" style="animation: slide 8s infinite">Decoration with text</div>
+  <div class="box" inert style="animation: slide 8s infinite">Inert text</div>
+  <div class="box" style="animation: slide 8s infinite"><span aria-hidden="true">Hidden from readers</span></div>
+  <div class="box" style="animation: slide 8s infinite"><span>&rarr;</span></div>
+  <div class="box" style="animation: slide 8s infinite; background: teal"></div>
+  <div style="animation: slide 8s infinite"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="100" height="40"></div>
+  <div style="animation: slide 8s infinite"><svg width="100" height="40"><rect width="100" height="40"></rect></svg></div>
+  <div class="box" role="status" style="animation: slide 8s infinite">Loading data</div>
+  <div role="progressbar"><div class="box" style="animation: slide 8s infinite">Sending</div></div>
+  <div class="box" aria-busy="true" style="animation: slide 8s infinite">Working on it</div>
+  <span style="animation: slide 8s infinite">A transform does nothing to inline text</span>
+  <div class="box" style="animation: drop 8s infinite">An inset does nothing to a static box</div>
+  <div class="box" style="background-image: url(data:image/gif;base64,R0lGODlhAQABAAAAACw=); animation: pan 8s linear infinite">A pattern moves behind still text</div>
+  <div class="box" style="visibility: hidden; animation: slide 8s infinite">Not shown</div>
+  <marquee aria-hidden="true">Decorative ticker</marquee>
+  <div><video autoplay muted loop controls src="silent.webm"></video></div>
+  <div><video autoplay muted loop aria-hidden="true" src="silent.webm"></video></div>
+  <div><video muted loop src="silent.webm"></video></div>
+  <div><video id="unknown" autoplay muted src="silent.webm"></video></div>
+  <div><video id="five" autoplay muted src="silent.webm"></video></div>
+  <div><video autoplay muted loop></video></div>
+  <!-- Nothing of it is decoded, so it cannot be known to have sound. -->
+  <video autoplay src="none.mp4"></video>
+  <audio autoplay muted src="none.mp3"></audio>
+  <audio controls src="none.mp3"></audio>
+  <audio autoplay></audio>
+  <audio id="silent" autoplay src="none.mp3"></audio>
+  <audio id="muted-by-script" autoplay><source src="none.mp3"></audio>
+  <script>
+    for (const a of document.getAnimations()) {
+      if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.effect.updateTiming({ endDelay: 60000, fill: 'forwards' });
+    }
+    document.getElementById('rate').animate([{ transform: 'none' }, { transform: 'translateX(80px)' }], {
+      duration: 8000,
+      iterations: Infinity,
+    }).playbackRate = 0;
+    Object.defineProperty(document.getElementById('unknown'), 'duration', { value: NaN });
+    Object.defineProperty(document.getElementById('five'), 'duration', { value: 5 });
+    document.getElementById('silent').volume = 0;
+    document.getElementById('muted-by-script').muted = true;
+  </script>
+</body>
+</html>

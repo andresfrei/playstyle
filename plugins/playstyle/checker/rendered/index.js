@@ -36,6 +36,8 @@ import * as noFalseSteps from './reflex/no-false-steps.js';
 import * as labelOnOneLine from './finish/label-on-one-line.js';
 import * as reservedHelper from './finish/reserved-helper.js';
 import * as focusVisible from './floor/focus-visible.js';
+import * as movingContent from './floor/moving-content.js';
+import * as sameOnPhone from './finish/same-on-phone.js';
 
 export { DEFAULT_WIDTHS };
 const HEIGHT = 900;
@@ -44,10 +46,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const catalog = JSON.parse(readFileSync(resolve(here, '../../rules/rules.json'), 'utf8'));
 const entryOf = new Map(catalog.map((rule) => [rule.id, rule]));
 
-// steady-pictures is first: it reads the page at rest, and the rules after it scroll and reveal.
+// The first two read the page as it arrives, and what comes after them changes it: contrast and
+// visible-at-rest scroll and reveal, which steady-pictures must not see, and visible-at-rest leaves
+// the pointer at (0, 0), where it can pause or start a :hover animation, and finishes every finite
+// one, which moving-content must not see.
 // focus-visible is last: it moves the focus and adds a style to the page.
 const modules = [
   steadyPictures,
+  movingContent,
   contrast,
   tapTarget,
   noSidewaysScroll,
@@ -62,6 +68,7 @@ const modules = [
   shortOpening,
   noPatternGround,
   headingRhythm,
+  sameOnPhone,
   straggler,
   noCardTrio,
   noFalseSteps,

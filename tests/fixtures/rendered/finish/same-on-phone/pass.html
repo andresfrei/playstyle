@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>El teléfono dice lo mismo</title>
+<style>
+  .narrow { display: none; }
+  .open { display: block; }
+  @media (max-width: 600px) {
+    .wide, .closed { display: none; }
+    .narrow { display: block; }
+    .reveal { opacity: 0; transform: translateY(40px); }
+  }
+</style>
+</head>
+<body>
+  <!-- Every part below has more than 40 words, so that each one alone would be reported. -->
+  <div class="wide" style="position: sticky; top: 0">
+    <a href="#a" data-words="sticky 45"></a> <a href="#b">Precios</a>
+  </div>
+  <header class="wide" data-words="bar 45"></header>
+  <div role="banner" class="wide" data-words="banner 45"></div>
+  <nav class="wide" data-words="nav 45"></nav>
+  <div role="navigation" class="wide" data-words="navigation 45"></div>
+  <ul role="menu" class="wide"><li role="menuitem" data-words="menu 45"></li></ul>
+  <main>
+    <h1>Todo para tu tienda</h1>
+    <figure class="wide"><figcaption data-words="figure 45"></figcaption></figure>
+    <div role="img" aria-label="Una captura" class="wide" data-words="mockup 45"></div>
+    <svg class="wide" width="600" height="20"><text y="15" data-words="drawing 45"></text></svg>
+    <div class="wide" aria-hidden="true" data-words="decoration 45"></div>
+
+    <p class="wide" data-words="details 45"></p>
+    <details class="narrow"><summary>Más</summary><p data-words="details 45"></p></details>
+
+    <p class="wide" data-words="more 45"></p>
+    <button class="narrow" aria-expanded="false" aria-controls="more">Leer más</button>
+    <div id="more" hidden data-words="more 45"></div>
+
+    <p class="wide" data-words="tab 45"></p>
+    <p class="wide" data-words="panel 45"></p>
+    <div role="tablist" class="narrow">
+      <button role="tab" aria-controls="tabbed">Uno</button>
+      <button role="tab" id="second">Dos</button>
+    </div>
+    <div id="tabbed" style="display: none" data-words="tab 45"></div>
+    <div role="tabpanel" aria-labelledby="second" hidden data-words="panel 45"></div>
+
+    <p class="wide" data-words="popover 45"></p>
+    <button class="narrow" popovertarget="pop">Ver</button>
+    <div id="pop" popover data-words="popover 45"></div>
+
+    <!-- One block on the desktop, two in the other order on the phone. -->
+    <p class="wide" data-words="cut 90"></p>
+    <p class="narrow" data-words="cut 45 45"></p>
+    <p class="narrow" data-words="cut 45"></p>
+
+    <!-- One word of every thirty is said in another way. -->
+    <p class="wide" data-words="said 90"></p>
+    <p class="narrow" id="reworded" data-words="said 90"></p>
+
+    <p class="reveal" data-words="reveal 45"></p>
+
+    <!-- Accents and capitals do not make a difference. -->
+    <p class="wide" id="accented"></p>
+    <p class="narrow" id="unaccented"></p>
+  </main>
+  <script>
+    // data-words="name count [skip]": the words name<skip + 1> ... name<skip + count>.
+    for (const el of document.querySelectorAll('[data-words]')) {
+      const [word, count, skip = 0] = el.dataset.words.split(' ');
+      el.textContent = Array.from({ length: Number(count) }, (_, i) => `${word}${Number(skip) + i + 1}`).join(' ');
+    }
+    const reworded = document.getElementById('reworded');
+    reworded.textContent = reworded.textContent.replace(/said(30|60|90)\b/g, 'other');
+    const accented = Array.from({ length: 45 }, (_, i) => `Canción${i + 1}`);
+    document.getElementById('accented').textContent = accented.join(' ');
+    document.getElementById('unaccented').textContent = accented.join(' ').toUpperCase().replaceAll('Ó', 'O');
+  </script>
+</body>
+</html>

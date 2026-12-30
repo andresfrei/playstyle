@@ -88,6 +88,38 @@ test('isButton takes buttons and padded links with a background or a whole borde
   await close();
 });
 
+async function openWide(kind) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(fixtureUrl('cli', kind));
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish();
+  });
+  const block = () =>
+    page.evaluate(() => {
+      const el = document.getElementById('block');
+      return [el.textContent, getComputedStyle(el).opacity];
+    });
+  return { page, block, close: () => context.close() };
+}
+
+test('atViewport waits for a late redraw, on the way in and on the way back', async () => {
+  const { page, block, close } = await openWide('redraw');
+  const phone = await atViewport(page, { width: 390, height: 844 }, block);
+  assert.deepEqual(phone, ['phone', '1']);
+  assert.deepEqual(await block(), ['desktop', '1']);
+  await close();
+});
+
+test('atViewport ends the entrance animation it started again, never the endless one', async () => {
+  const { page, block, close } = await openWide('entrance');
+  await atViewport(page, { width: 390, height: 844 }, async () => {});
+  assert.equal((await block())[1], '1');
+  const loop = await page.evaluate(() => document.getElementById('loop').getAnimations()[0].playState);
+  assert.equal(loop, 'running');
+  await close();
+});
+
 test('atViewport reads the page at another size, with its transitions ended, and leaves it as it was', async () => {
   const { page, close } = await open();
   const look = () =>

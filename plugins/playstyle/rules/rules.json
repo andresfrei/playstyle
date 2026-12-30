@@ -176,6 +176,25 @@
     ]
   },
   {
+    "id": "floor/moving-content",
+    "tier": "floor",
+    "requires": "Text, pictures or video that move by themselves for more than 5 seconds have a visible control to pause them, and nothing plays sound by itself",
+    "why": "Movement and sound that cannot be stopped pull the reader away from what they are reading.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "WCAG 2.2.2",
+      "Hallmark 18, 28a"
+    ]
+  },
+  {
     "id": "floor/visible-at-rest",
     "tier": "floor",
     "requires": "No content left at opacity 0 or off-screen waiting for an animation",
@@ -834,6 +853,24 @@
     "sources": [
       "Impeccable heading-rhythm",
       "Hallmark 71"
+    ]
+  },
+  {
+    "id": "finish/same-on-phone",
+    "tier": "finish",
+    "requires": "What the desktop says the phone says too: at most 40 words are missing, menus and pictures of the product not counted",
+    "why": "A reader on a phone decides with less than the page has to say.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "Hallmark F25"
     ]
   },
   {

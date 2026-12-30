@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>Long animations that move little or nothing</title>
+<style>
+  div { width: 200px; margin: 0 0 8px; }
+  @keyframes toast { 0% { transform: translateY(40px); } 5%, 100% { transform: none; } }
+  @keyframes late { 0%, 95% { transform: none; } 100% { transform: translateY(40px); } }
+  @keyframes pattern { to { background-position: 40px 0; transform: translateZ(0); } }
+  @keyframes slide { to { transform: translateX(-50%); } }
+  @keyframes visit { 0%, 100% { transform: translateY(40px); } 5%, 95% { transform: none; } }
+</style>
+</head>
+<body>
+  <div style="animation: visit 20s linear">Comes in and goes out later</div>
+  <div style="animation: toast 10s linear alternate 2">Goes at the start and comes back at the very end</div>
+  <div style="animation: toast 10s linear 3">Comes in three times, with rests</div>
+  <div style="animation: toast 10s">Saved a place for you</div>
+  <div style="animation: late 10s">Leaves at the very end</div>
+  <div style="animation: late 10s reverse">Arrives at the start and stays</div>
+  <div style="background-image: url(data:image/gif;base64,R0lGODlhAQABAAAAACw=); animation: pattern 8s linear infinite">A pattern behind still text</div>
+  <div style="opacity: 0">
+    <div style="animation: slide 8s linear infinite">A closed overlay</div>
+    <marquee>News inside a closed overlay</marquee>
+  </div>
+  <script>
+    // An end delay keeps the finite ones from ending before the rule looks, on any machine.
+    for (const a of document.getAnimations()) {
+      if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.effect.updateTiming({ endDelay: 60000, fill: 'forwards' });
+    }
+  </script>
+</body>
+</html>

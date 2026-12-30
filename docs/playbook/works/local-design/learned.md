@@ -112,7 +112,7 @@
 - The version of a canvas changes with any of its artboards: the `sha256` of each one says whether that drawing changed.
 - The trials of unit 15b, by two agents that did not see the text written, on a real canvas: seven drawings brought, a screen brought again, one with a state added, and an approved one replaced. Not tried: a refused artboard, a withheld font, an uploaded file, an imported component, a landing page, a canvas of another account, and `mock` going on with an imported draft (the pilot, unit 16, does the last).
 - The rendered checker runs a rule with `modes` only on a page of one of them (13b1), so a rule does not look at the mode. An element marked with `data-mode` does not make its page a landing: only `reflex/line-length` looks at marked elements.
-- For 13b: `tests/rendered/fixtures.test.js` asks for a module, a `pass.html` and a `fail.html` for every rule with a `rendered` check, so the rule and its module enter together; `tests/rules.test.js` counts the rules and lists those of a landing.
+- `tests/rendered/fixtures.test.js` asks for a module, a `pass.html` and a `fail.html` for every rule with a `rendered` check, so the rule and its module enter together; `tests/rules.test.js` counts the rules and lists those of a landing.
 - For 13c: `mock` still knows two modes, in `SKILL.md` (steps 2, 4 and 6, and its `--mode` command) and in `references/approve.md`; `import`'s template already says three. `critique` and `compare` look for drawings only in `design/screens/`, not in `design/pages/`.
 - The five critic rules of 13a were not tried on a real landing: the trials of 13c do it.
 - `ps.opening()` in `checker/rendered/dom.js` gives the first section of a landing, or null when the page does not show where it ends; then the three rules of the opening say nothing. A finding of `reflex/first-screen` carries the width of the run, 1440, and its message the window it looked at, 1280 x 800.
@@ -127,5 +127,17 @@
 - Chromium gives every `img` `overflow: clip`, and `getComputedStyle` lists the implicit rows in `grid-template-rows`, which `computedStyleMap` does not.
 - `floor/live-links` reports `#` and `javascript:void(0)` also with a click handler, as the rule's words say, and a hash router's `#about`: the way out is a `button` or `#/about`.
 - The tests of a rendered rule run it alone (`run` in `browser.js`), so what one rule does to the page of the next shows only in a test with all of them.
-- For 13b: on huellitasid.app and coopera.ar most of the text is hidden or moved off the page until it is scrolled to, so a rule that counts what is visible at rest counts too little there (129 words on the whole of huellitasid.app). unlink.lat hung Chromium on a screenshot and was not measured.
+- Headless Chromium applies `:hover` at (0, 0) before any mouse move, and `floor/visible-at-rest` leaves the pointer there and finishes the finite animations: a rule that reads animations runs before it and moves the pointer out of the window first, by the bottom right corner, since leaving by the top looks like exit intent and can open a popup.
+- `mouse.move` out of the window fires `mouseleave` only when the pointer had moved inside before: a test of exit intent moves it inside first.
+- An animation with `playbackRate` 0 keeps `playState` as `running`, and one with `fill: none` leaves `getAnimations()` when its active time ends, also with an `endDelay`: a fixture that must keep it needs `fill: forwards`.
+- A comparison of two readings of a page applies every "not there" test to both: leaving out collapsed text on the phone only turned any closed accordion into missing words.
+- A rule that looks twice at a page finds an element again by its parent and its animation, since a framework may have mounted it again.
+- Asking what an element carries before replaying its keyframes took `floor/moving-content` from 6.5 s to 0.3 s on a page with 200 decorative particles.
+- "Stop", "parar", "pare" and "para" are also in calls to action: they name a pause control only in a short name, and "para" never.
+- `getKeyframes()` gives an `offset` in every frame, which is its time and not the CSS `offset-*`; it resolves `var()` in CSS keyframes and leaves it in a script's.
+- `floor/moving-content` waits up to 5.5 s, only when it has something to report, to see whether a script stops it; its tests run side by side for that.
+- `atViewport` waits 250 ms each way for a late resize handler and ends the finite animations that the change starts again.
+- `ps.isRendered` does not look at opacity nor at what an ancestor cuts: a closed overlay at opacity 0 and a text in a box of no height count as shown.
+- The review of each Floor rule of 13b found what its tests and the main session had not: false positives with an ordinary page (a pause icon with its name in an `alt`, a notice that rests), and misses that only the order of the rules causes. A new rule that cannot be waived gets a `reviewer` asked for the page that breaks it.
+- On huellitasid.app and coopera.ar most of the text is hidden or moved off the page until it is scrolled to, so a rule that counts what is visible at rest counts too little there (129 words on the whole of huellitasid.app). unlink.lat hung Chromium on a screenshot and was not measured.
 - With a load average of 23, "the PNG has the frame's size from canvas.json" of `tests/mock/render-artboards.test.js` also ran out of its 10 s, beside the "120 links" test; alone it takes 1 s.

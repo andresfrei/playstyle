@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>A ticker mounted again and a slider of one slide at a time</title>
+<style>
+  div { width: 300px; margin: 0 0 8px; }
+  .run { animation: slide 8s linear infinite; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+</style>
+</head>
+<body>
+  <section id="ticker-host"><div class="run" id="ticker">News of the day</div></section>
+  <section>
+    <div class="run" id="first">The first slide</div>
+    <div class="run" id="second" style="display: none">The second slide</div>
+  </section>
+  <script>
+    setTimeout(() => {
+      const ticker = document.getElementById('ticker');
+      ticker.replaceWith(ticker.cloneNode(true));
+      document.getElementById('first').style.display = 'none';
+      document.getElementById('second').style.display = 'block';
+    }, 3000);
+  </script>
+</body>
+</html>
