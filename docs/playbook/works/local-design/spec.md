@@ -104,7 +104,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 13a | Landing pages ([rules-landing.md](rules-landing.md)): the mode `Landing` in the catalogue, the gate, the audit and `check-rendered.js`; the line length on a phone; the five critic rules, given to the critic only for a landing | Fixtures: a page marked `Read` gets no landing rule, one marked `Landing` gets those of Read too, and a phone line of 40 characters passes | Done |
 | 13b1 | The rendered checker runs a rule with `modes` only on a page of that mode, and can look at a page in a window of another size | Fixtures: a page declared by the option or the meta, one element marked, and a window put back as it was | Done |
 | 13b2 | The opening of a landing: `reflex/first-screen`, `reflex/short-opening`, `reflex/no-pattern-ground` | A passing and a failing fixture for each, and a run on the four landings measured in `rules-landing.md`, looked at by hand | Done |
-| 13b3 | Its parts: `reflex/no-card-trio`, `reflex/no-false-steps`, `finish/label-on-one-line` | As 13b2 | Pending |
+| 13b3 | Its parts: `reflex/no-card-trio`, `reflex/no-false-steps`, `finish/label-on-one-line` | As 13b2 | Done |
 | 13b4 | Its page: `floor/live-links`, `finish/page-identity`, `finish/steady-pictures` | As 13b2 | Pending |
 | 13b5 | Its movement and its phone: `floor/moving-content`, `finish/same-on-phone` | As 13b2 | Pending |
 | 13c | `mock` draws a landing in `design/pages/<page>/` | A trial in an app and in an empty project, with a proof that has no source | Pending |

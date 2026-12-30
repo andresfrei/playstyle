@@ -54,10 +54,10 @@ WCAG makes no exception for movement that is only decoration. This rule covers w
 
 - `reflex/first-screen`, measured: all four pass on the phone. At 1280 x 800, huellitasid.app passes, neuralmind.lat touches the edge, and on playbook.neuralmind.lat and coopera.ar the action ends 31 to 56 px below it.
 - `reflex/short-opening`, measured: 46, 49, 51 and 56 words, with two actions each.
-- `reflex/no-false-steps` would report the numbered sections of the two NeuralMind landings, which are a decision of that project. A Reflex rule is waived with a reason, so they stay.
+- `reflex/no-false-steps` would report the numbered sections of the two NeuralMind landings, which are a decision of that project. A Reflex rule is waived with a reason, so they stay. When it was built it also reported the sections 01 to 05 of huellitasid.app.
 - `reflex/sourced-proof` cannot be a Floor rule, since only the critic can judge it (playstyle-14). `mock` stops before that: a proof with no source is asked to the owner and is not drawn, as it already does with the data of a screen.
 - `reflex/no-pattern-ground`, measured when it was built: none of the four has one. coopera.ar draws a faint hatch, lines in one direction behind its first section; a grid takes two directions, so it is not reported.
-- `reflex/no-card-trio` was not measured on the four landings. The build tries it there before its thresholds are fixed.
+- `reflex/no-card-trio`, measured when it was built: none of the four has one.
 
 ## Finish (4)
 

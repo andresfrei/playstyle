@@ -28,6 +28,9 @@ import * as shortOpening from './reflex/short-opening.js';
 import * as noPatternGround from './reflex/no-pattern-ground.js';
 import * as headingRhythm from './finish/heading-rhythm.js';
 import * as straggler from './finish/straggler.js';
+import * as noCardTrio from './reflex/no-card-trio.js';
+import * as noFalseSteps from './reflex/no-false-steps.js';
+import * as labelOnOneLine from './finish/label-on-one-line.js';
 import * as reservedHelper from './finish/reserved-helper.js';
 import * as focusVisible from './floor/focus-visible.js';
 
@@ -53,6 +56,9 @@ const modules = [
   noPatternGround,
   headingRhythm,
   straggler,
+  noCardTrio,
+  noFalseSteps,
+  labelOnOneLine,
   reservedHelper,
   focusVisible,
 ];

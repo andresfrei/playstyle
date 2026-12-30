@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="playstyle-mode" content="landing">
+<title>Labels that are fine</title>
+<style>
+  body { font: 16px/1.5 monospace; margin: 16px; }
+  .narrow { width: 130px; }
+  .block { display: block; }
+  nav a, .wrapping { display: inline-block; width: 80px; vertical-align: top; }
+  aside, footer, article, .prose { margin-top: 16px; }
+  sup { font-size: 10px; }
+  /* At the top of the page, so that only what each one is keeps it out. */
+  article nav, aside nav, footer nav, #side { position: absolute; top: 80px; }
+  #late { margin-top: 400px; }
+</style>
+</head>
+<body>
+<header><nav><a href="#x">Why</a></nav></header>
+
+<main>
+  <button>Join now</button>
+  <button>Star<sup>★</sup> us</button>
+  <button class="narrow">Join today<br>It is free</button>
+  <button class="narrow"><span class="block">Join today</span><span class="block">It is free</span></button>
+  <button class="narrow" aria-expanded="false">How much does it cost?</button>
+  <details><summary role="button" class="narrow">How much does it cost?</summary>Nothing.</details>
+  <h3><button class="narrow">How much does it cost?</button></h3>
+  <button class="narrow">Join the waiting list today and hear from us before July now!</button>
+  <button class="narrow"><p>Join the waiting list today</p></button>
+  <div role="tabpanel"><button class="narrow">Join the waiting list today</button></div>
+  <button class="narrow" hidden>Join the waiting list today</button>
+  <div inert><button class="narrow">Join the waiting list today</button></div>
+  <p class="prose"><a class="wrapping" href="#x">A link of the text</a></p>
+  <article><nav><a href="#x">What it brings</a></nav></article>
+</main>
+
+<aside><nav><a href="#x">What it brings</a></nav></aside>
+
+<nav id="side">
+  <a href="#1">What it brings</a><a href="#2">a</a><a href="#3">b</a><a href="#4">c</a>
+  <a href="#5">d</a><a href="#6">e</a><a href="#7">f</a><a href="#8">g</a>
+  <a href="#9">h</a><a href="#10">i</a><a href="#11">j</a><a href="#12">k</a>
+  <a href="#13">l</a><a href="#14">m</a><a href="#15">n</a><a href="#16">o</a>
+</nav>
+
+<nav id="late"><a href="#x">What it brings</a></nav>
+
+<footer><nav><a href="#x">What it brings</a></nav></footer>
+</body>
+</html>

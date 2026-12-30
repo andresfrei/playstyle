@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="playstyle-mode" content="landing">
+<title>Labels that wrap</title>
+<style>
+  body { font: 16px/1.5 monospace; margin: 16px; }
+  .narrow { width: 130px; }
+  nav a { display: inline-block; width: 80px; vertical-align: top; }
+  .cta { display: inline-block; padding: 8px 12px; background: #036; color: #fff; }
+  .row { display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<header><nav><a id="navlink" href="#x">What it brings</a>
+  <a href="#1">a</a><a href="#2">b</a><a href="#3">c</a><a href="#4">d</a><a href="#5">e</a>
+  <a href="#6">f</a><a href="#7">g</a><a href="#8">h</a><a href="#9">i</a><a href="#10">j</a>
+  <a href="#11">k</a><a href="#12">l</a><a href="#13">m</a><a href="#14">n</a></nav></header>
+<main>
+  <button id="button" class="narrow">Join the waiting list today</button>
+  <a id="link" class="cta narrow" href="#x">Join the waiting list today</a>
+  <button id="nested" class="narrow">Join <em>the waiting list today</em></button>
+  <button id="flexed" class="narrow row"><svg width="16" height="16"></svg><span>Join the waiting list</span></button>
+  <button id="sixty" class="narrow">Join the waiting list today and hear from us before June ok!</button>
+</main>
+<footer><button id="footer" class="narrow">Write to us about your entity</button></footer>
+</body>
+</html>

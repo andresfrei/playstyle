@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="playstyle-mode" content="landing">
+<title>Rows of icon tiles</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 16px; }
+  .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+  #four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 600px) { .row, #four { grid-template-columns: 1fr; } }
+  svg { width: 32px; height: 32px; }
+  .tint { display: inline-block; padding: 12px; background: #eef; border-radius: 12px; }
+  #near { display: flex; align-items: flex-start; }
+  #near > div { width: 303px; flex: none; }
+  #near > div:first-child { width: 300px; }
+  #near > div:nth-child(2) { margin-top: 3px; }
+  @media (max-width: 600px) { #near { display: block; } #near > div { width: auto; } }
+  .glyph::before { content: "\e001"; }
+  .mask { width: 32px; height: 32px; background: #335; mask-image: linear-gradient(#000, #000); }
+  .reveal { opacity: 0; transform: translateY(20px); }
+  .reveal:nth-child(2) { transform: translateY(40px); }
+  #big svg { width: 96px; height: 96px; }
+  .wrapped .card { border: 1px solid #ccc; padding: 12px; }
+</style>
+</head>
+<body>
+<h1>Features</h1>
+
+<div class="row" id="svg">
+  <div><span class="tint"><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg></span><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div><span class="tint"><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg></span><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><span class="tint"><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg></span><h3>Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div id="near">
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>One</h3><p>Pages load in one second.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Two</h3><p>Every file is kept encrypted.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Three</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="emoji">
+  <div><div>🚀</div><strong>Fast</strong><div>Pages load in one second.</div></div>
+  <div><div>🔒</div><strong>Safe</strong><div>Every file is kept encrypted.</div></div>
+  <div><div>⚙️</div><strong>Open</strong><div>Read the code whenever you like.</div></div>
+</div>
+
+<div class="row wrapped" id="wrapped">
+  <div><div class="card"><img alt="" width="48" height="48" style="border-radius:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect width='48' height='48'/%3E%3C/svg%3E"><h3>Fast</h3><p>Pages load in one second.</p></div></div>
+  <div><div class="card"><img alt="" width="48" height="48" style="border-radius:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect width='48' height='48'/%3E%3C/svg%3E"><h3>Safe</h3><p>Every file is kept encrypted.</p></div></div>
+  <div><div class="card"><img alt="" width="48" height="48" style="border-radius:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect width='48' height='48'/%3E%3C/svg%3E"><h3>Open</h3><p>Read the code whenever you like.</p></div></div>
+</div>
+
+<div class="row" id="glyphs">
+  <div><i class="glyph"></i><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div><i class="glyph"></i><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><i class="glyph"></i><h3>Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="masks">
+  <div class="reveal"><div class="mask"></div><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div class="reveal"><div class="mask"></div><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div class="reveal"><div class="mask"></div><h3>Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="big">
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="four">
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Open</h3><p>Read the code whenever you like.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Free</h3><p>No card is ever asked.</p></div>
+</div>
+</body>
+</html>

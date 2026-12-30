@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="playstyle-mode" content="landing">
+<title>Rows that are not icon tiles</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 16px; }
+  .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+  svg { width: 32px; height: 32px; }
+  .side { display: flex; gap: 8px; align-items: flex-start; }
+  #unequal { grid-template-columns: 200px 206px 212px; }
+  #tops { display: flex; align-items: flex-start; }
+  #tops > div { width: 260px; }
+  #tops > div:nth-child(2) { margin-top: 6px; }
+  #tops > div:nth-child(3) { margin-top: 12px; }
+  #large svg.big { width: 200px; height: 120px; }
+  #huge svg { width: 100px; height: 100px; }
+  .drawing { height: 130px; background: #eef; }
+  .figure { font-size: 40px; }
+</style>
+</head>
+<body>
+<h1>Features</h1>
+
+<div class="row" id="large">
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Fast</h3><p>Pages load in one second.</p><svg class="big" viewBox="0 0 8 8"><rect width="8" height="8"/></svg></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Safe</h3><p>Every file is kept encrypted.</p><svg class="big" viewBox="0 0 8 8"><rect width="8" height="8"/></svg></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Open</h3><p>Read the code whenever you like.</p><svg class="big" viewBox="0 0 8 8"><rect width="8" height="8"/></svg></div>
+</div>
+
+<div class="row" id="drawn">
+  <div><div class="drawing"><b>Minutes 47</b><br><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg></div><h3>Books</h3><p>Every record numbered and signed.</p></div>
+  <div><div class="drawing"><b>Call 12</b><br><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg></div><h3>Meetings</h3><p>Agenda, call and quorum ready.</p></div>
+  <div><div class="drawing"><b>Due soon</b><br><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg></div><h3>Calendar</h3><p>Each date with its warning.</p></div>
+</div>
+
+<div class="row" id="noicon">
+  <div><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><h3>Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="figures">
+  <div><div class="figure">40%</div><h3>Faster</h3><p>Measured on our own pages.</p></div>
+  <div><div class="figure">12</div><h3>Countries</h3><p>Where the service works today.</p></div>
+  <div><div class="figure">3x</div><h3>Cheaper</h3><p>Compared with the old plan.</p></div>
+</div>
+
+<div class="row" id="beside">
+  <div class="side"><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><div><h3>Fast</h3><p>Pages load in one second.</p></div></div>
+  <div class="side"><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><div><h3>Safe</h3><p>Every file is kept encrypted.</p></div></div>
+  <div class="side"><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><div><h3>Open</h3><p>Read the code whenever you like.</p></div></div>
+</div>
+
+<div class="row" id="beside-label">
+  <div><div class="side"><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><span>Fast</span></div><div><b>Under a second</b></div><p>Pages load in one second.</p></div>
+  <div><div class="side"><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><span>Safe</span></div><div><b>Always encrypted</b></div><p>Every file is kept encrypted.</p></div>
+  <div><div class="side"><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><span>Open</span></div><div><b>Public code</b></div><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="heading-above">
+  <div><h3>Plan</h3><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h4>Fast</h4><p>Pages load in one second.</p></div>
+  <div><h3>Team</h3><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h4>Safe</h4><p>Every file is kept encrypted.</p></div>
+  <div><h3>Code</h3><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h4>Open</h4><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="text-above">
+  <div><p>A first line of running text.</p><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div><p>A first line of running text.</p><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><p>A first line of running text.</p><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="photos">
+  <div><img alt="" width="48" height="48" style="border-radius:50%" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="><h3>Ana</h3><p>She answers the support mail.</p></div>
+  <div><img alt="" width="48" height="48" style="border-radius:50%" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="><h3>Luis</h3><p>He keeps the servers running.</p></div>
+  <div><img alt="" width="48" height="48" style="border-radius:50%" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="><h3>Eva</h3><p>She draws every new screen.</p></div>
+</div>
+
+<div class="row" id="two">
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><h3>Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="unequal">
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div id="tops">
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="huge">
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Fast</h3><p>Pages load in one second.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+
+<div class="row" id="plain-title">
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><div>Fast</div><div>Pages load in one second.</div></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><div>Safe</div><div>Every file is kept encrypted.</div></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><div>Open</div><div>Read the code whenever you like.</div></div>
+</div>
+
+<div class="row" id="short-text">
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Fast</h3><p>One second loads.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Safe</h3><p>Fully encrypted files.</p></div>
+  <div><svg viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg><h3>Open</h3><p>Public source code.</p></div>
+</div>
+
+<div class="row" id="emoji-beside">
+  <div><h3>🚀 Fast</h3><p>Pages load in one second.</p></div>
+  <div><h3>🔒 Safe</h3><p>Every file is kept encrypted.</p></div>
+  <div><h3>⚙️ Open</h3><p>Read the code whenever you like.</p></div>
+</div>
+</body>
+</html>
