@@ -178,7 +178,7 @@ Follow `approve.md`, with these differences:
   ```text
   ## How to use it
 
-  <which file is published or printed, the text and the description of "Published beside it" that go with it and, as each applies: the PDF is RGB with 3 mm of bleed on each side, is printed at its real size and cut to <W>x<H> mm, which the file does not mark, never "fit to page", and a printer that asks for CMYK gets a conversion made apart; the PNG of a link is the page's `og:image`>
+  <which file is published or printed, the text and the description of "Published beside it" that go with it and, as each applies: the PDF is RGB with 3 mm of bleed on each side, is printed at its real size and cut to <W>x<H> mm, which the file marks as its TrimBox (unless the render warned that it does not), never "fit to page", and a printer that asks for CMYK gets a conversion made apart; the PNG of a link is the page's `og:image`>
   ```
 
 - The line for `CLAUDE.md` is not offered.

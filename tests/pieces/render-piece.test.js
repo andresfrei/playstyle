@@ -156,8 +156,14 @@ describe('render of pieces', () => {
     assert.deepEqual(poster.outputs[3], {
       path: join(out, 'poster.pdf'), format: 'pdf', width: 303, height: 426, unit: 'mm', bleed: '3mm',
     });
-    const text = readFileSync(join(out, 'poster.pdf'), 'latin1');
+    // Up to its first end the PDF is Chromium's; the update after it holds the page again.
+    const [text, update] = readFileSync(join(out, 'poster.pdf'), 'latin1').split('%%EOF');
     assert.equal(text.match(/\/Type\s*\/Page\b/g)?.length, 1, 'one page');
+    const [x0, y0, x1, y1] = /\/TrimBox \[([^\]]+)\]/.exec(update)[1].split(' ').map((pt) => (pt * 25.4) / 72);
+    const near = (mm, expected) => assert.ok(Math.abs(mm - expected) < 0.01, `${mm} mm, not ${expected}`);
+    near(x1 - x0, 297);
+    near(y1 - y0, 420);
+    near(x0, 3);
     const [, w, h] = /\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/.exec(text);
     assert.ok(Math.abs(w - 858.9) <= 1 && Math.abs(h - 1207.56) <= 1, `MediaBox ${w}x${h}`);
   });
