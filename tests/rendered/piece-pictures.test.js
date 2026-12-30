@@ -123,7 +123,6 @@ test('what is not seen, or says nothing, is left alone', async () => {
     small(80, 700, 'opacity:0'),
     small(80, 700, 'color:transparent'),
     small(80, 700, 'visibility:hidden'),
-    '<p aria-hidden="true">Adopt a friend</p>',
     '<p data-logo>Huellitas</p>',
     '<p style="mix-blend-mode:difference">Adopt a friend</p>',
     '<div style="position:relative"><p>Adopt a friend</p><div style="position:absolute;inset:0;background:#000"></div></div>',
@@ -131,6 +130,109 @@ test('what is not seen, or says nothing, is left alone', async () => {
   for (const body of hidden) assert.equal(await count(TEXT, on('#eee', body)), 0, body);
   // Text on a colour that is known is floor/contrast's.
   assert.equal(await count(TEXT, '<p>Adopt a friend</p>', { style: 'body{background:#eee}' }), 0);
+});
+
+test('a halo cast by a filter counts, as that of a text-shadow', async () => {
+  const halo = 'drop-shadow(0 0 6px #000) drop-shadow(0 0 6px #000) drop-shadow(0 0 6px #000)';
+  assert.equal(await count(TEXT, on('#eee', `<p style="filter:${halo}">Adopt a friend</p>`)), 0);
+  const svg =
+    '<svg width="0" height="0"><filter id="h" x="-50%" y="-50%" width="200%" height="200%">' +
+    '<feMorphology in="SourceAlpha" operator="dilate" radius="6"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></svg>';
+  assert.equal(await count(TEXT, svg + on('#eee', '<p style="filter:url(#h)">Adopt a friend</p>')), 0);
+});
+
+test('a glow of the colour of the letters is part of them, and what is beyond it is judged', async () => {
+  const glow = (colour) => `<p style="text-shadow:0 0 4px ${colour},0 0 10px ${colour},0 0 20px ${colour}">Adopt a friend</p>`;
+  assert.equal(await count(TEXT, on('#111', glow('#fff'))), 0);
+  assert.equal(await count(TEXT, on('#eee', glow('#fff'))), 1);
+  const cast = '<p style="filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 6px #fff)">Adopt a friend</p>';
+  assert.equal(await count(TEXT, on('#111', cast)), 0);
+});
+
+test('a letter of another text is not judged with the colour of this one', async () => {
+  // A ribbon over most of a large title, and a text in the box of a turned one.
+  const ribbon =
+    '<p style="font-size:200px;line-height:1">ADOPT</p><div style="position:absolute;left:0;top:150px;width:1000px;background:linear-gradient(#e5e5e5,#e5e5e5);color:#111;font-size:60px;line-height:65px;white-space:nowrap">' +
+    'Saturday at the square<br>from ten until noon</div>';
+  assert.deepEqual(await found(TEXT, on('#111', ribbon, 'position:relative')), []);
+});
+
+test('nor is one in the box of a turned text', async () => {
+  const card = (left, top) =>
+    `<div style="position:absolute;left:${left}px;top:${top}px;width:190px;padding:5px;background:linear-gradient(#eee,#eee);color:#111;font-size:30px;line-height:34px">` +
+    'free entry<br>all are free<br>come at ten<br>bring a toy<br>see you all</div>';
+  const turned =
+    '<p style="position:absolute;left:100px;top:300px;width:640px;transform:rotate(-45deg);white-space:nowrap;font-size:40px">Adopt a friend today or later</p>' +
+    card(190, 100) +
+    card(460, 370);
+  assert.deepEqual(await found(TEXT, on('#111', turned, 'position:relative')), []);
+});
+
+test('text over other text, both over a picture, is judged', async () => {
+  const at = (left, text) => `<p style="position:absolute;left:${left}px;top:100px;font-size:90px;white-space:nowrap">${text}</p>`;
+  assert.equal(await count(TEXT, on('#111', at(40, 'ADOPT ADOPT') + at(60, 'Come on Saturday'), 'position:relative')), 2);
+});
+
+test('the colour of the letters is the one they are painted with', async () => {
+  // Black on a white panel, both faded over black: 7.4:1 as painted.
+  const panel = (colour, opacity, ink) =>
+    on('#000', `<div style="opacity:${opacity};background:${colour};padding:20px;color:${ink}">${small(40)}</div>`);
+  assert.equal(await count(TEXT, panel('#fff', 0.6, '#000')), 0);
+  // White on a grey panel at .8: 3.3:1, not the 4 of the colour declared.
+  const [faded] = await found(TEXT, panel('#888', 0.8, '#fff'));
+  assert.match(faded, /3\.[23]\d:1/);
+  // A veil painted over the text by mistake.
+  const veil = (alpha) => on('#000', `<p>Adopt a friend</p><div style="position:absolute;inset:0;background:rgba(0,0,0,${alpha})"></div>`, 'position:relative');
+  assert.equal(await count(TEXT, veil(0.3)), 0);
+  assert.equal(await count(TEXT, veil(0.75)), 1);
+});
+
+test('faint letters of an SVG and outlined letters are judged', async () => {
+  const svg = (ground, text) =>
+    `<svg width="1080" height="600"><defs><linearGradient id="g"><stop offset="0" stop-color="${ground}"/><stop offset="1" stop-color="${ground}"/></linearGradient></defs>` +
+    `<rect width="1080" height="600" fill="url(#g)"/><text x="40" y="200" font-size="80" ${text}>Adopt a friend</text></svg>`;
+  assert.equal(await count(TEXT, svg('#111', 'fill="#fff" fill-opacity=".3"')), 1);
+  const outline = '-webkit-text-stroke:2px #fff;color:transparent';
+  for (const [colour, findings] of [['#111', 0], ['#eee', 1]]) {
+    assert.equal(await count(TEXT, on(colour, `<p style="${outline}">Adopt a friend</p>`)), findings, colour);
+    assert.equal(await count(TEXT, svg(colour, 'fill="none" stroke="#fff" stroke-width="2"')), findings, colour);
+  }
+});
+
+test('decoration that says something new is judged, and an ornament is not', async () => {
+  const faint = (text) => on('#eee', `<p>Adopt a friend</p><p aria-hidden="true">${text}</p>`);
+  assert.equal(await count(TEXT, faint('Only today')), 2);
+  assert.equal(await count(TEXT, faint('friend')), 1);
+  assert.equal(await count(TEXT, on('#eee', '<p hidden style="display:block">Only today</p>')), 0);
+});
+
+test('the page is left as it was where its policy forbids style attributes set as text', async () => {
+  const rule = rules.find((r) => r.id === TEXT);
+  let states;
+  const watched = {
+    ...rule,
+    check: async (p, ctx) => {
+      const state = () =>
+        p.evaluate(() =>
+          [...document.querySelectorAll('p, span')].map((e) => [e.getAttribute('style'), getComputedStyle(e).color, e.style.cssText]),
+        );
+      states = [await state()];
+      const result = await rule.check(p, ctx);
+      states.push(await state());
+      return result;
+    },
+  };
+  const file = join(dir, `${files++}.html`);
+  writeFileSync(
+    file,
+    '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="style-src \'nonce-x\'; script-src \'nonce-x\'">' +
+      '<meta name="playstyle-mode" content="piece"><meta name="playstyle:size" content="1080x1350">' +
+      `<style nonce="x">body{margin:0;font:700 80px sans-serif}div{width:1000px;height:600px;background:${ground('#eee')}}</style>` +
+      '<div><p id="a">Adopt <span>a friend</span></p></div><script nonce="x">document.getElementById("a").style.color = "rgb(255, 255, 255)"</script>',
+  );
+  const result = await checkUrls([pathToFileURL(file).href], { settleMs: 0, browser, rules: [watched] });
+  assert.equal(result.findings.length, 2);
+  assert.deepEqual(states[1], states[0]);
 });
 
 test('the page is left as it was', async () => {
@@ -252,10 +354,24 @@ test('a picture that nobody marked, and that only speaks of a code, is not taken
   // A small code that the picture shows.
   const engraved = `<g transform="translate(20 20) scale(2)"><rect width="33" height="33" fill="#fff"/><path d="${path}"/></g>`;
   assert.equal(await count(CODE, photo('aria-label="A tag with its QR code engraved"', engraved), white), 0);
-  assert.equal(await count(CODE, photo('class="qr"'), white), 2);
+  // Nor is one with a name for a code and none in it: an icon, a frame drawn around one.
+  assert.equal(await count(CODE, photo('class="lucide lucide-qr-code"'), white), 0);
+  assert.equal(await count(CODE, photo('id="qr-frame"'), white), 0);
   assert.equal(await count(CODE, photo('data-code="0.3m"'), white), 1);
   // One that fills its picture is a code, marked or not.
   assert.equal(await count(CODE, qr({ mark: 'aria-label="QR code"' }), white), 1);
+});
+
+test('a code marked on an inline wrapper is read in what it holds', async () => {
+  const white = { style: 'body{background:#fff}' };
+  const image = `<img src="${pathToFileURL(join(fixtureDir, CODE, 'qr.svg')).href}" style="width:264px;height:264px;margin:100px">`;
+  for (const [open, close] of [
+    ['<picture data-code="0.3m">', '</picture>'],
+    ['<a href="#x" data-code="0.3m">', '</a>'],
+    ['<p><span data-code="0.3m">', '</span></p>'],
+  ]) {
+    assert.deepEqual(await found(CODE, `${open}${image}${close}`, white), [], open);
+  }
 });
 
 // A picture of the size wanted, drawn in the page that shows it.
@@ -319,6 +435,38 @@ test('pictures of a pseudo-element, a border, an SVG and a canvas are looked at'
   assert.equal(await count(SHARP, svg(600, 600)), 0);
   assert.equal(await count(SHARP, '<canvas width="400" height="200" style="width:400px"></canvas>'), 0);
   assert.equal(await count(SHARP, '<canvas width="400" height="200" style="width:600px"></canvas>'), 1);
+});
+
+test('the blur and the transform of a pseudo-element are read', async () => {
+  const wide = await picture(400, 200);
+  const before = (width, more) =>
+    `.a::before{content:"";display:block;width:${width}px;height:${width / 2}px;background:url(${wide}) center/cover;${more}}`;
+  const of = (width, more) => count(SHARP, '<div class="a"></div>', { style: before(width, more) });
+  assert.equal(await of(600, 'filter:blur(30px)'), 0);
+  assert.equal(await of(400, 'transform:scale(2)'), 1);
+  assert.equal(await of(400, 'scale:2'), 1);
+});
+
+test('a pixelated picture enlarged a whole number of times keeps its edges', async () => {
+  const wide = await picture(400, 200);
+  const img = (width, rendering) => `<img src="${wide}" style="width:${width}px;image-rendering:${rendering}">`;
+  assert.equal(await count(SHARP, img(1200, 'pixelated')), 0);
+  assert.equal(await count(SHARP, img(800, 'crisp-edges')), 0);
+  assert.equal(await count(SHARP, img(1000, 'pixelated')), 1);
+});
+
+test('a background sized with calc() and a photo in a pattern are measured', async () => {
+  const wide = await picture(400, 200);
+  const ground = (size) => `<div style="width:600px;height:600px;background:url(${wide});background-size:${size}"></div>`;
+  assert.equal(await count(SHARP, ground('calc(100% - 200px) auto')), 0);
+  assert.equal(await count(SHARP, ground('calc(100% + 200px) auto')), 1);
+  // As design tools export a photo that fills a shape.
+  const filled = (width) =>
+    `<svg width="${width}" height="${width / 2}" viewBox="0 0 400 200"><defs><pattern id="p" patternContentUnits="objectBoundingBox" width="1" height="1">` +
+    `<use href="#i" transform="scale(0.0025 0.005)"/></pattern><image id="i" width="400" height="200" href="${wide}"/></defs>` +
+    '<rect width="400" height="200" fill="url(#p)"/></svg>';
+  assert.equal(await count(SHARP, filled(400)), 0);
+  assert.equal(await count(SHARP, filled(800)), 1);
 });
 
 test('a vector, a blurred picture and one that does not load are left alone', async () => {

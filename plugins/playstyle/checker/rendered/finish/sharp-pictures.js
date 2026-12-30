@@ -2,14 +2,18 @@
 // paper at least 200 for each inch (rules-pieces.md of local-design).
 //
 // It looks at img (and so picture), the url() pictures of background-image and border-image, of
-// elements and of ::before and ::after, the <image> of an inline SVG, and canvas. What counts is
-// the part shown at its real scale: object-fit, background-size and transforms. A vector passes; a
-// picture that does not load is another rule's. A picture blurred by a filter at least as wide as
-// one of its own pixels drawn is left alone, since its pixels are not seen.
+// elements and of ::before and ::after, the <image> of an inline SVG, drawn or as the fill of a
+// pattern, and canvas. What counts is the part shown at its real scale: object-fit,
+// background-size and transforms. A vector passes; a picture that does not load is another rule's.
+// Left alone too: a picture blurred by a filter at least as wide as one of its own pixels drawn,
+// since its pixels are not seen, and one enlarged a whole number of times with image-rendering
+// pixelated or crisp-edges, which keeps its edges.
 //
 // Known limits, which pass in silence: a bitmap inside an SVG file or data URL used as a picture;
 // image-set() backgrounds; a canvas filled with a small picture; the background of a pseudo-element
-// with no size in px; the stretched sides of a border-image (only its width is compared).
+// with no size in px; a background-size with min(), max() or clamp(); a pattern with a viewBox or a
+// patternTransform, or one that paints a stroke; the stretched sides of a border-image (only its
+// width is compared).
 export const id = 'finish/sharp-pictures';
 export const modes = ['piece'];
 
@@ -46,19 +50,37 @@ export async function check(page, ctx) {
         }
         return blur;
       };
+      const whole = (times) => Math.round(times) >= 1 && Math.abs(times - Math.round(times)) < 0.005;
       // `own`: its pixels. `drawn`: the px of the piece the whole of it takes.
       const report = (el, pseudo, own, drawn) => {
         const short = own.width + 1 < drawn.width * need || own.height + 1 < drawn.height * need;
-        if (!short || blurOf(el) >= Math.max(drawn.width / own.width, drawn.height / own.height)) return;
+        if (!short) return;
+        const [x, y] = [drawn.width / own.width, drawn.height / own.height];
+        const cs = getComputedStyle(el, pseudo || null);
+        if (/pixelated|crisp-edges/.test(cs.imageRendering) && whole(x) && whole(y)) return;
+        const own2 = pseudo ? Number(/blur\(([\d.]+)px\)/.exec(cs.filter)?.[1] ?? 0) : 0;
+        if (Math.max(blurOf(el), own2) >= Math.max(x, y)) return;
         const size = (w, h) => `${Math.round(w)}x${Math.round(h)}`;
         found.push({
           selector: ps.selectorOf(el) + pseudo,
-          message: `The picture has ${size(own.width, own.height)} px, is drawn at ${size(drawn.width, drawn.height)} and needs ${size(Math.ceil(drawn.width * need), Math.ceil(drawn.height * need))}`,
+          message: `The picture has ${size(own.width, own.height)} px, is drawn at ${size(drawn.width, drawn.height)} and needs ${size(Math.ceil(drawn.width * need - 0.01), Math.ceil(drawn.height * need - 0.01))}`,
         });
       };
       const times = (size, k) => ({ width: size.width * k, height: size.height * k });
 
-      const px = (value, total) => (value.endsWith('%') ? (parseFloat(value) / 100) * total : parseFloat(value));
+      // A length, a share of `total`, or the calc() of both that a browser computes.
+      const px = (value, total) => {
+        const sum = /^calc\((-?[\d.]+)% ([+-]) ([\d.]+)px\)$/.exec(value);
+        if (sum) return (Number(sum[1]) / 100) * total + (sum[2] === '-' ? -1 : 1) * Number(sum[3]);
+        return value.endsWith('%') ? (parseFloat(value) / 100) * total : parseFloat(value);
+      };
+      // How much `transform` and `scale` of a pseudo-element enlarge it. An inline one takes neither.
+      const pseudoScale = (cs) => {
+        if (cs.display === 'inline') return 1;
+        const m = cs.transform === 'none' ? null : new DOMMatrix(cs.transform);
+        const [x, y = x] = cs.scale === 'none' ? [1] : cs.scale.split(' ').map(Number);
+        return (m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : 1) * Math.sqrt(Math.abs(x * y));
+      };
       const number = (value) => parseFloat(value) || 0;
 
       // The content, padding and border boxes of an element or pseudo-element, in its own CSS px.
@@ -124,6 +146,42 @@ export async function check(page, ctx) {
         return r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
       };
 
+      // An <image> of an SVG taking `scale` px for each unit of its own coordinates.
+      const image = async (el, on, scale) => {
+        const own = await sizeOf(el.href.baseVal && new URL(el.href.baseVal, el.baseURI).href);
+        if (!own) return;
+        const given = (name) => (el.hasAttribute(name) ? el[name].baseVal.value : 0);
+        const [w, h] = [given('width'), given('height')];
+        const box = { width: w || (h ? (h * own.width) / own.height : own.width), height: h || (w ? (w * own.height) / own.width : own.height) };
+        const ratio = el.getAttribute('preserveAspectRatio') ?? '';
+        const fit = ratio.startsWith('none') ? 'fill' : ratio.includes('slice') ? 'cover' : 'contain';
+        report(on, '', own, times(fitted(fit, box, own), scale));
+      };
+      // The pictures a pattern fills a shape with, as design tools export a photo: drawn inside
+      // the pattern or through a <use>, in units of the shape or of the drawing.
+      const patternFill = async (shape) => {
+        const ref = /url\(["']?#([^"')]+)/.exec(getComputedStyle(shape).fill)?.[1];
+        const pattern = ref && document.getElementById(ref);
+        if (!(pattern instanceof SVGPatternElement)) return;
+        if (pattern.hasAttribute('viewBox') || pattern.hasAttribute('patternTransform')) return;
+        const bbox = shape.getBBox();
+        const units =
+          pattern.patternContentUnits.baseVal === 2 ? { x: bbox.width, y: bbox.height } : { x: 1, y: 1 };
+        for (const child of pattern.querySelectorAll('image, use')) {
+          let target = child;
+          let m = new DOMMatrix();
+          if (child.localName === 'use') {
+            target = document.getElementById(child.href.baseVal.slice(1));
+            m = child.transform.baseVal.consolidate()?.matrix ?? m;
+          }
+          if (!(target instanceof SVGImageElement)) continue;
+          const own = target.transform.baseVal.consolidate()?.matrix ?? new DOMMatrix();
+          const x = Math.hypot(m.a, m.b) * Math.hypot(own.a, own.b) * units.x;
+          const y = Math.hypot(m.c, m.d) * Math.hypot(own.c, own.d) * units.y;
+          await image(target, shape, Math.sqrt(x * y) * ps.drawnScale(shape));
+        }
+      };
+
       const root = document.documentElement;
       for (const el of [root, ...document.querySelectorAll('body, body *')]) {
         if (!visible(el)) continue;
@@ -143,17 +201,8 @@ export async function check(page, ctx) {
           }
         }
 
-        if (el instanceof SVGImageElement && onPiece(el)) {
-          const own = await sizeOf(el.href.baseVal && new URL(el.href.baseVal, el.baseURI).href);
-          if (own) {
-            const given = (name) => (el.hasAttribute(name) ? el[name].baseVal.value : 0);
-            const [w, h] = [given('width'), given('height')];
-            const box = { width: w || (h ? (h * own.width) / own.height : own.width), height: h || (w ? (w * own.height) / own.width : own.height) };
-            const ratio = el.getAttribute('preserveAspectRatio') ?? '';
-            const fit = ratio.startsWith('none') ? 'fill' : ratio.includes('slice') ? 'cover' : 'contain';
-            report(el, '', own, times(fitted(fit, box, own), scale));
-          }
-        }
+        if (el instanceof SVGImageElement && onPiece(el) && !el.closest('pattern')) await image(el, el, scale);
+        if (el instanceof SVGGeometryElement && onPiece(el) && !el.closest('defs, pattern')) await patternFill(el);
 
         for (const pseudo of ['', '::before', '::after']) {
           const cs = getComputedStyle(el, pseudo || null);
@@ -182,7 +231,7 @@ export async function check(page, ctx) {
             let drawn;
             if (size === 'cover' || size === 'contain') drawn = fitted(size, box, own);
             else {
-              const [a, b = 'auto'] = size.split(' ');
+              const [a, b = 'auto'] = size.match(/[a-z-]+\((?:[^()]|\([^()]*\))*\)|[^\s]+/g);
               const width = a === 'auto' ? null : px(a, box.width);
               const height = b === 'auto' ? null : px(b, box.height);
               drawn = {
@@ -190,7 +239,7 @@ export async function check(page, ctx) {
                 height: height ?? (width === null ? own.height : (width * own.height) / own.width),
               };
             }
-            report(el, pseudo, own, times(drawn, scale));
+            report(el, pseudo, own, times(drawn, scale * (pseudo ? pseudoScale(cs) : 1)));
           }
 
           const own = source ? await sizeOf(source) : null;
@@ -213,7 +262,7 @@ export async function check(page, ctx) {
               : value.endsWith('px') ? parseFloat(value) : Number(value) * border;
             if (slice > 0) worst = Math.max(worst, width / slice);
           }
-          if (worst > 0) report(el, pseudo, own, times(own, worst * scale));
+          if (worst > 0) report(el, pseudo, own, times(own, worst * scale * (pseudo ? pseudoScale(cs) : 1)));
         }
       }
       return found;

@@ -17,7 +17,8 @@
 // modules elsewhere are not seen; something thin in a corner of the margin, past both sides, is
 // not seen; the margin of a code tilted in 3D is not measured. A finder drawn as separate dots is
 // not read, and is reported. A picture that nobody marked with data-code is left alone when the
-// code in it is under half its side, or when only its description speaks of a code and none is read.
+// code in it is under half its side, or when none is read: so an unmarked code too damaged to be
+// read passes.
 import { installDecoder, shoot } from '../pixels.js';
 
 export const id = 'floor/scannable-code';
@@ -264,24 +265,25 @@ export async function check(page, ctx) {
   const codes = await page.evaluate(() => {
     window.scrollTo(0, 0);
     return window.__playstyle.codes().map(({ el, distance }) => {
-      const { x, y, width, height } = el.getBoundingClientRect();
+      // The box of an inline wrapper is as tall as a line of text, so what it holds counts too.
+      const rects = [el, ...el.querySelectorAll('*')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+      const x = Math.min(...rects.map((r) => r.left));
+      const y = Math.min(...rects.map((r) => r.top));
+      const width = Math.max(...rects.map((r) => r.right)) - x;
+      const height = Math.max(...rects.map((r) => r.bottom)) - y;
       let tilted = false;
       for (let e = el; e; e = window.__playstyle.parentOf(e)) {
         tilted ||= getComputedStyle(e).transform.startsWith('matrix3d');
       }
-      // One found by its description alone may be a photo that only speaks of a code.
-      const file = (el.getAttribute('src') ?? el.getAttribute('href') ?? '').replace(/^data:.*/s, '').split(/[?#]/)[0].split('/').pop();
-      const names = [file, el.id, el.getAttribute('class'), el.querySelector(':scope > title')?.textContent];
       const marked = el.hasAttribute('data-code');
-      const named = marked || names.some((text) => /(^|[^a-z])qr(-?codes?)?([^a-z]|$)/i.test(text ?? ''));
-      return { selector: window.__playstyle.selectorOf(el), distance, marked, named, tilted, box: { x, y, width, height } };
+      return { selector: window.__playstyle.selectorOf(el), distance, marked, tilted, box: { x, y, width, height } };
     });
   });
   if (codes.length === 0) return [];
   await installDecoder(page);
   const findings = [];
   const paper = piece.seen.on === 'paper';
-  for (const { selector, distance, marked, named, tilted, box } of codes) {
+  for (const { selector, distance, marked, tilted, box } of codes) {
     const report = (message) => findings.push({ selector, message });
     // What is around it: a margin of four modules is under a fifth of the smallest code.
     const around = 0.35 * Math.max(box.width, box.height) + 8;
@@ -299,8 +301,9 @@ export async function check(page, ctx) {
       clip.width > 0 && clip.height > 0
         ? await page.evaluate(read, { shot: await shoot(page, clip, zoom), box, clip, zoom, piece })
         : null;
-    // Not marked as a code: a small one inside a picture is part of what the picture shows.
-    if (!marked && (code ? code.size < 0.5 * Math.min(box.width, box.height) : !named)) continue;
+    // Not marked as a code: an icon or a frame may only be named after one, and a small one inside
+    // a picture is part of what the picture shows.
+    if (!marked && (!code || code.size < 0.5 * Math.min(box.width, box.height))) continue;
     if (paper && distance === null) {
       report('The code does not say from how far it is scanned: write data-code="0.3m" on it (the distance in metres)');
     }
