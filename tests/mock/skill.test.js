@@ -3,9 +3,21 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
 
+import { checkUrls } from '../../plugins/playstyle/checker/rendered/index.js';
 import { openFolder, readGroups } from '../../plugins/playstyle/design/read.js';
+import { tokenize } from '../../plugins/playstyle/mock/html.js';
+import { declaresPiece } from '../../plugins/playstyle/mock/plain.js';
+import {
+  FORMATS,
+  PAPER_DISTANCE,
+  RUNNING_TEXT_MIN,
+  SHORT_TEXT_MIN,
+  TITLE_MIN,
+  resolvePiece,
+} from '../../plugins/playstyle/pieces/formats.js';
 
 const plugin = resolve(dirname(fileURLToPath(import.meta.url)), '../../plugins/playstyle');
 const read = (path) => readFileSync(join(plugin, path), 'utf8');
@@ -13,11 +25,13 @@ const skill = read('skills/mock/SKILL.md');
 const approve = read('skills/mock/references/approve.md');
 const identity = read('skills/mock/references/identity.md');
 const landing = read('skills/mock/references/landing.md');
+const piece = read('skills/mock/references/piece.md');
 const all = [
   skill,
   approve,
   identity,
   landing,
+  piece,
   read('skills/mock/references/components.md'),
   read('skills/mock/references/screen-example.md'),
 ];
@@ -53,6 +67,7 @@ test('every reference file the skill sends to exists', () => {
   const named = [...skill.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/(skills\/[\w./-]+\.md)/g)].map((found) => found[1]);
   assert.ok(named.includes('skills/mock/references/identity.md'));
   assert.ok(named.includes('skills/mock/references/landing.md'));
+  assert.ok(named.includes('skills/mock/references/piece.md'));
   for (const path of named) assert.ok(existsSync(join(plugin, path)), path);
 });
 
@@ -130,4 +145,112 @@ test('the example landing has one h1 and uses the classes its CSS defines', () =
   assert.ok(used.length > 0);
   for (const name of used) assert.ok(defined.has(name), `no style for .${name}`);
   assert.equal(html.match(/<h1\b/g).length, 1);
+});
+
+test('the rules piece.md names exist, and the critic ones are those of a piece', () => {
+  const rules = JSON.parse(read('rules/rules.json'));
+  const byId = new Map(rules.map((rule) => [rule.id, rule]));
+  const named = new Set(piece.match(/\b(?:floor|reflex|finish)\/[a-z0-9-]+/g));
+  for (const id of named) assert.ok(byId.has(id), `no rule ${id}`);
+  const critic = (rule) => rule.checks.includes('critic');
+  const holds = (rule) => (rule.modes ? rule.modes.includes('piece') : !rule.except?.includes('piece'));
+  assert.deepEqual(
+    [...named].filter((id) => critic(byId.get(id))).sort(),
+    rules.filter((rule) => holds(rule) && critic(rule)).map((rule) => rule.id).sort(),
+  );
+});
+
+test('the table of formats of piece.md is what formats.js gives', () => {
+  // The smallest size that passes, a seen size being rounded to a tenth: whole px on a phone,
+  // half points on paper.
+  const least = (min, scale, paper) => {
+    const px = (min - 0.05) / scale;
+    return paper ? `${Math.ceil(px * 1.5) / 2} pt` : `${Math.ceil(px)} px`;
+  };
+  const measure = (text) => text.replace(/(px|mm)$/, ' $1');
+  const expected = FORMATS.map((format) => {
+    const { scale, titleScale, seen } = resolvePiece(format.size);
+    const paper = seen.on === 'paper';
+    const where = !paper
+      ? 'phone'
+      : seen.distance === PAPER_DISTANCE
+        ? 'in the hand'
+        : `${seen.distance} m, title ${seen.titleDistance} m`;
+    const { top, right, bottom, left } = format.margins;
+    assert.equal(left, right);
+    const margins = new Set([top, right, bottom, left]).size === 1 ? measure(top) : `${top} above, ${bottom} below, ${left} at the sides`;
+    return [
+      `\`${format.id}\``,
+      format.size.endsWith('mm') ? measure(format.size) : `${format.size} px`,
+      where,
+      least(RUNNING_TEXT_MIN, scale, paper),
+      least(SHORT_TEXT_MIN, scale, paper),
+      least(TITLE_MIN, titleScale, paper),
+      margins,
+      String(format.words),
+    ];
+  });
+  const rows = piece
+    .split('\n')
+    .filter((line) => line.startsWith('| `'))
+    .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  assert.deepEqual(rows, expected);
+});
+
+test('the README template of a piece gives the page its title and status', () => {
+  const template = blockOf(piece, 'markdown').replaceAll('<Piece title>', 'Autumn post');
+  const root = mkdtempSync(join(tmpdir(), 'playstyle-piece-'));
+  try {
+    const folder = join(root, 'pieces/autumn');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'README.md'), template);
+    writeFileSync(join(folder, 'post.html'), '<title>Post</title>');
+    const [found] = readGroups(openFolder(root)).find((group) => group.kind === 'pieces').folders;
+    assert.equal(found.title, 'Autumn post');
+    assert.equal(found.status, 'Draft');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the example piece declares itself, has one h1 and uses the classes its CSS defines', () => {
+  const html = blockOf(piece, 'html');
+  const css = blockOf(piece, 'css');
+  const { elements } = tokenize(html);
+  assert.ok(declaresPiece(elements));
+  const meta = (name) => elements.find((e) => e.name === 'meta' && e.attrs.get('name')?.text === name)?.attrs.get('content').text;
+  assert.equal(resolvePiece(meta('playstyle:size'), meta('playstyle:seen')).format, 'post');
+  const defined = new Set([...css.matchAll(/\.([a-z][\w-]*)/g)].map((found) => found[1]));
+  const used = [...html.matchAll(/class="([^"]*)"/g)].flatMap((found) => found[1].split(/\s+/));
+  assert.ok(used.length > 0);
+  for (const name of used) assert.ok(defined.has(name), `no style for .${name}`);
+  assert.equal(html.match(/<h1\b/g).length, 1);
+  assert.doesNotMatch(css, /html\s*>\s*body/);
+});
+
+test('the example piece passes the rendered checks with no finding', async (t) => {
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch (error) {
+    t.skip(`Chromium is not available: ${String(error.message).split('\n')[0]}`);
+    return;
+  }
+  const root = mkdtempSync(join(tmpdir(), 'playstyle-piece-example-'));
+  try {
+    const folder = join(root, 'pieces/at-work');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(
+      join(root, 'tokens.css'),
+      ':root { --primary: #1f5c4a; --on-primary: #fff7e8; --font-text: system-ui, sans-serif; }\n',
+    );
+    writeFileSync(join(folder, 'piece.css'), blockOf(piece, 'css'));
+    writeFileSync(join(folder, 'post.html'), blockOf(piece, 'html'));
+    const { findings, errors } = await checkUrls([pathToFileURL(join(folder, 'post.html')).href], { browser });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(findings, []);
+  } finally {
+    await browser.close();
+    rmSync(root, { recursive: true, force: true });
+  }
 });
