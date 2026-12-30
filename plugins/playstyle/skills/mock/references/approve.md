@@ -1,10 +1,10 @@
 # The approval of a screen
 
-The approval of a drawing in `docs/playbook/design/screens/<screen>/`, or `docs/playbook/design/pages/<page>/` for a landing, where `landing.md` says what differs, is saved beside it: `Status: Approved`, a picture of each approved state and a README from which another agent builds the screen. A session that knows only the repository can do all of this. `<plugin>`, `<scratch>` and the step numbers are those of `SKILL.md`.
+The approval of a drawing in `docs/playbook/design/screens/<screen>/`, in `docs/playbook/design/pages/<page>/` for a landing, where `landing.md` says what differs, or in `docs/playbook/design/pieces/<piece>/` for a graphic piece, where `piece.md` does, is saved beside it: `Status: Approved`, a picture of each approved state and a README from which another agent builds the screen. A session that knows only the repository can do all of this. `<plugin>`, `<scratch>` and the step numbers are those of `SKILL.md`.
 
 ## 1. Find what is approved
 
-It is the drawing this session made, or the folder whose README has the title and the route that the owner's words mean, in `design/screens/*/` or `design/pages/*/`. Ask which when it is not clear. Read its README whole.
+It is the drawing this session made, or the folder whose README has the title and the route that the owner's words mean, in `design/screens/*/`, `design/pages/*/` or `design/pieces/*/`. Ask which when it is not clear. Read its README whole.
 
 - **`Status: Approved` already:** see whether its pictures still show it, as "When a shared sheet changes an approved screen" says. When they do, say so with the decision's id and stop. When the screen now looks different, or the owner means states marked "not approved", this is a new approval.
 - **A cut approval:** a row of a `decisions.md` approves this folder, is not replaced, and its id is neither in `Status` nor in `Approved before:`. Once the owner has confirmed the pictures, go on with that row and write no other.
@@ -138,7 +138,7 @@ A project that has this line for fewer places, such as only `docs/playbook/works
 
 Every screen links `tokens.css` and `components.css`, so a change there reaches approved ones.
 
-**Which screens:** those whose README says `Status: Approved` and whose HTML uses the class whose block changed; for a changed value, all of them. The landing pages in `design/pages/` count too: for each, compare each picture that its README lists, rendered at the Size of its row, so `screens/<screen>` below is `pages/<page>`.
+**Which screens:** those whose README says `Status: Approved` and whose HTML uses the class whose block changed; for a changed value, all of them. The landing pages in `design/pages/` count too: for each, compare each picture that its README lists, rendered at the Size of its row, so `screens/<screen>` below is `pages/<page>`. So do the graphic pieces in `design/pieces/`, which link `tokens.css` alone, so only a changed value reaches them: for each, render its approved formats with `render-piece.js`, as `piece.md` says, and compare each `<format>.png`, as below; the PDF is not compared byte by byte.
 
 **Compare.** Render each approved state now, at the size of its `playstyle:size` and in the theme of its picture:
 

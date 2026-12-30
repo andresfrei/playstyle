@@ -85,6 +85,8 @@ Status: Draft
 ## Still open
 ```
 
+The picture of "When the link is shared" can be a graphic piece of format `link`, drawn with `piece.md`.
+
 The two rows of `default.html` go in once the file exists. Proofs go in "Where each value and action comes from". "Pictures to provide" with no row says none.
 
 ## Step 8: draw
