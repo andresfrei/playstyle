@@ -196,7 +196,7 @@ export function readGroups(folder) {
         const { title, status } = readme(folder, entries.find((e) => e.isFile && e.name === 'README.md'));
         const drawings = drawingsIn(folder, dir.rel, entries);
         const approved = status?.startsWith('Approved') ?? false;
-        const pictures = approved ? entries.filter((e) => e.isFile && /\.png$/i.test(e.name)) : [];
+        const pictures = approved ? entries.filter((e) => e.isFile && /\.(png|pdf)$/i.test(e.name)) : [];
         return { title: title ?? dir.name, status, drawings, pictures: pictures.map(({ name, rel }) => ({ name, rel })) };
       })
       .filter((f) => f.drawings.length > 0),

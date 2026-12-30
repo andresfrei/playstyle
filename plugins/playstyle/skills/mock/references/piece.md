@@ -171,13 +171,14 @@ Follow `approve.md`, with these differences:
 - A piece with a marked space, or with a code that the owner has not scanned, is not approved: ask for that first.
 - Every format is rendered with `render-piece.js`, as in the check of step 8, also where `approve.md` renders again to `cmp`, which compares the PNGs only.
 - Saved are `<format>.png` and, on paper, `<format>.pdf`, never the `-seen` or `-quarter` ones.
-- The question names the formats and where each PNG and PDF is. When nothing says that `/playstyle:critique` judged this draft, say so in it.
+- What section 3 of `approve.md` settles is, here: a fact with no row or with a source since replaced, a weekday that is not that of its date, a text of "Published beside it" that says something else than its format, and what is under "Still open". A piece goes public as it is, so nothing is "saved as drawn and not to be built" nor "kept as work to define": the drawing is corrected, or the decision changed. Only what has to be built before it goes public stays under "Still open".
+- When section 4 asks, the question names the formats, `design/index.html` and, in place of each state's file, the PNG and the PDF of each, which are still in `<scratch>`. When nothing says that `/playstyle:critique` judged this draft, say so in it; approving is still what is recommended.
 - The approved README is that of step 6, its lines and sections in their order, with `Status: Approved (<decision id>)`, the `Approved by` line under it, a fifth column Picture in "Formats" (`post.png`, or `poster-a3.png` and `poster-a3.pdf`, or "not approved"), and last the section below. It takes nothing else from the template of `approve.md`.
 
   ```text
   ## How to use it
 
-  <which file is published or printed, the text and the description of "Published beside it" that go with it and, as each applies: the PDF is RGB with 3 mm of bleed on each side, is printed at its real size and cut, never "fit to page", and a printer that asks for CMYK gets a conversion made apart; the PNG of a link is the page's `og:image`>
+  <which file is published or printed, the text and the description of "Published beside it" that go with it and, as each applies: the PDF is RGB with 3 mm of bleed on each side, is printed at its real size and cut to <W>x<H> mm, which the file does not mark, never "fit to page", and a printer that asks for CMYK gets a conversion made apart; the PNG of a link is the page's `og:image`>
   ```
 
 - The line for `CLAUDE.md` is not offered.
