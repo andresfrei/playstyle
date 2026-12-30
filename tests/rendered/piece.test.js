@@ -91,6 +91,7 @@ test('a piece runs no rule of use or movement, and a screen none of a piece', as
     'reflex/no-card-trio',
     'reflex/no-false-steps',
     'reflex/no-pattern-ground',
+    'reflex/no-tracked-caps',
   ]);
   const screen = await ran(page(PLAIN, { mode: null }));
   assert.ok(screen.includes('floor/tap-target') && screen.includes('floor/no-sideways-scroll'));
