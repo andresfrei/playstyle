@@ -21,6 +21,9 @@ import * as noSidewaysScroll from './floor/no-sideways-scroll.js';
 import * as textOverflow from './floor/text-overflow.js';
 import * as visibleAtRest from './floor/visible-at-rest.js';
 import * as noLoadErrors from './floor/no-load-errors.js';
+import * as liveLinks from './floor/live-links.js';
+import * as pageIdentity from './finish/page-identity.js';
+import * as steadyPictures from './finish/steady-pictures.js';
 import * as minTextSize from './floor/min-text-size.js';
 import * as lineLength from './reflex/line-length.js';
 import * as firstScreen from './reflex/first-screen.js';
@@ -41,14 +44,18 @@ const here = dirname(fileURLToPath(import.meta.url));
 const catalog = JSON.parse(readFileSync(resolve(here, '../../rules/rules.json'), 'utf8'));
 const entryOf = new Map(catalog.map((rule) => [rule.id, rule]));
 
+// steady-pictures is first: it reads the page at rest, and the rules after it scroll and reveal.
 // focus-visible is last: it moves the focus and adds a style to the page.
 const modules = [
+  steadyPictures,
   contrast,
   tapTarget,
   noSidewaysScroll,
   textOverflow,
   visibleAtRest,
   noLoadErrors,
+  liveLinks,
+  pageIdentity,
   minTextSize,
   lineLength,
   firstScreen,

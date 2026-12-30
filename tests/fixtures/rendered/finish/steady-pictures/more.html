@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="playstyle-mode" content="landing">
+  <title>More pictures that move the page</title>
+  <style>
+    body { margin: 0 }
+    img { max-width: 100% }
+  </style>
+</head>
+<body>
+  <section>
+    <img id="far-bare" src="square.svg?far" alt="" loading="lazy" style="display:block; margin-top:9000px">
+    <div style="display:flex"><img id="row-short" src="photo.svg" alt="" style="width:50%"><div>Text</div></div>
+    <div style="display:flex"><img id="pair-a" src="photo.svg" alt="" style="width:50%"><img id="pair-b" src="photo.svg" alt="" style="width:50%"></div>
+    <img id="svg-no-size" src="missing.svg" alt="An SVG of which nothing can be told, not even that it is broken" style="display:inline-block; width:100px">
+    <div style="display:grid; grid-template-rows:auto"><img id="auto-row" src="photo.svg" alt="" style="width:100%"></div>
+    <div style="display:grid; grid-template-rows:100px"><p>One</p><img id="implicit-row" src="photo.svg" alt="" style="width:100%"></div>
+  </section>
+  <section style="display:flex; flex-direction:column; height:100px">
+    <img id="grow-content" src="photo.svg" alt="" style="flex:1; width:100%">
+  </section>
+</body>
+</html>

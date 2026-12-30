@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="playstyle-mode" content="landing">
+  <title>Parts inside components</title>
+</head>
+<body>
+  <a id="inside" href="#plans">Plans</a>
+  <a id="nested" href="#deep">Deep</a>
+  <a id="anchor" href="#old">An anchor inside</a>
+  <a id="other" href="#nowhere">Not in any of them</a>
+  <a id="hash" href="#">Get started</a>
+  <x-plans></x-plans>
+  <script>
+    customElements.define('x-plans', class extends HTMLElement {
+      connectedCallback() {
+        const root = this.attachShadow({ mode: 'open' });
+        root.innerHTML = '<h2 id="plans">Plans, shown large</h2><a name="old"></a><div></div>';
+        root.querySelector('div').attachShadow({ mode: 'open' }).innerHTML = '<h3 id="deep">Deep</h3>';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -68,6 +68,9 @@ WCAG makes no exception for movement that is only decoration. This rule covers w
 | finish/same-on-phone | What the desktop says the phone says too: at most 40 words are missing, menus and pictures of the product not counted | rendered | Hallmark F25 |
 | finish/steady-pictures | Pictures keep their place while they load, and the ones of the first screen do not load late | rendered | unslop-ui 46; Hallmark 28a |
 
+- `finish/label-on-one-line`, measured when it was built: a button of coopera.ar wraps at 390 and 1440 px, and two labels of playbook.neuralmind.lat at 820.
+- `finish/page-identity` and `finish/steady-pictures`, measured when they were built: nothing on the four.
+
 In a drawing, `<title>` names the state, so the texts of `finish/page-identity` are written in the `README.md` of the page and the rule runs on the built page.
 
 ## Left out on purpose

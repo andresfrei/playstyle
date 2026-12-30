@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="playstyle-mode" content="landing">
+  <title>Links that lead somewhere</title>
+</head>
+<body>
+  <a href="#price">A part by its id</a>
+  <a href="#old">A part by the name of an anchor</a>
+  <a href="#caf%C3%A9">A part with an accent, encoded</a>
+  <a href="#café">A part with an accent</a>
+  <a href="#100%off">A part with a lone percent sign</a>
+  <a href="#top">Back to the top</a>
+  <a href="#TOP">Back to the top, in capitals</a>
+  <a href="pass.html#price">The same page by its file name</a>
+  <a href="pass.html">The same page with no part</a>
+  <a href="#:~:text=Price">A text fragment</a>
+  <a href="#price:~:text=Price">A part and a text fragment</a>
+  <a href="#/pricing">A router with a slash</a>
+  <a href="#!about">A router with a mark</a>
+  <a href="#tab=price">A router with a value</a>
+  <a href="#" role="button">A button</a>
+  <a href="#" role="tab">A tab</a>
+  <div role="menu"><a href="javascript:void(0)" role="menuitem">A menu item</a></div>
+  <a href="javascript:history.back()">A script that does something</a>
+  <a>No href</a>
+  <a href="pass.html?page=2#nothing">Another query of this page</a>
+  <a href="other.html#nothing">Another page</a>
+  <a href="https://example.com/#nothing">Another site</a>
+  <a href="mailto:hello@example.com">Mail</a>
+  <h2 id="price">Price</h2>
+  <a name="old"></a>
+  <h2 id="café">Café</h2>
+  <h2 id="100%off">Offer</h2>
+  <a href="#a%20b">An id written with its escape</a>
+  <a href="#slide">A part of a full page script</a>
+  <div data-anchor="slide">Slide</div>
+  <a href="#m1" data-bs-toggle="modal">Opens by a library</a>
+  <a href="#m2" data-toggle="modal">Opens by an older one</a>
+  <a href="#m3" data-bs-target="#dialog">Opens a target</a>
+  <a href="#m4" popovertarget="dialog">Opens a popover</a>
+  <a href="#m5" commandfor="dialog">Sends a command</a>
+  <a href="#m6" aria-controls="dialog">Controls a part</a>
+  <div id="dialog">Part</div>
+  <a href="#" role="switch">A switch</a>
+  <a href="#" role="checkbox">A checkbox</a>
+  <a href="#" role="radio">A radio</a>
+  <a href="#" role="option">An option</a>
+  <a href="#" role="menuitemcheckbox">A menu checkbox</a>
+  <a href="#" role="menuitemradio">A menu radio</a>
+  <a href="#closed">A part not shown at this width</a>
+  <div id="closed" style="display:none">Closed</div>
+  <a href="mailto:?subject=Look">A mail with no one yet</a>
+  <a href="tel:+5491100000000">A phone</a>
+  <svg width="50" height="20"><a xlink:href="#price"><text y="15">Drawn</text></a></svg>
+  <h2 id="a%20b">Escaped</h2>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="playstyle-mode" content="landing">
+  <title>Pictures that keep their place</title>
+  <style>
+    body { margin: 0 }
+    img, video { max-width: 100% }
+    .fluid { width: 100%; height: auto }
+  </style>
+</head>
+<body>
+  <section>
+    <img id="attrs" src="photo.svg" alt="" width="800" height="600" class="fluid">
+    <img id="ratio" src="photo.svg" alt="" class="fluid" style="aspect-ratio: 4 / 3">
+    <div style="display:flex; flex-direction:column"><img id="column" src="photo.svg" alt="" style="aspect-ratio: 4 / 3"></div>
+    <div style="display:flex; align-items:flex-start"><img id="grown" src="photo.svg" alt="" style="aspect-ratio: 4 / 3; flex: 1; min-width: 0"></div>
+    <img id="css-height" src="photo.svg" alt="" style="height: 200px">
+    <img id="attr-height" src="photo.svg" alt="" height="200">
+    <div style="height:200px"><img id="percent" src="photo.svg" alt="" style="height:100%"></div>
+    <div style="display:flex"><div style="flex:1"><img id="percent-stretched" src="photo.svg" alt="" style="height:100%; width:100%"></div><div style="height:300px">Text</div></div>
+    <img id="absolute" src="photo.svg" alt="" style="position:absolute; width:100px">
+    <div style="height:200px; overflow:hidden"><img id="in-height" src="photo.svg" alt="" class="fluid"></div>
+    <div style="aspect-ratio: 2 / 1; overflow:hidden"><img id="in-ratio" src="photo.svg" alt="" class="fluid"></div>
+    <div style="position:relative"><div style="position:absolute; top:0; width:100px"><img id="in-absolute" src="photo.svg" alt="" class="fluid"></div></div>
+    <div style="display:grid; grid-auto-rows:200px"><img id="in-rows" src="photo.svg" alt="" class="fluid" style="min-height:0"></div>
+    <div style="display:flex"><img id="row-stretched" src="photo.svg" alt="" style="width:200px"><div style="height:400px">Text</div></div>
+    <img id="small" src="square.svg" alt="" style="width:39px">
+    <img id="small-waiting" src="square.svg?later" alt="" loading="lazy" style="display:block; margin-top:9000px; width:99px">
+    <img id="hidden" src="photo.svg" alt="" style="visibility:hidden">
+    <img id="data" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60'/%3E">
+    <img id="no-source" alt="" style="display:block; width:200px; min-height:100px">
+    <img id="blob" alt="" style="display:block; width:200px; min-height:100px">
+    <script>
+      document.getElementById('blob').src = URL.createObjectURL(
+        new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/>'], { type: 'image/svg+xml' }));
+    </script>
+    <div style="display:grid; grid-template-columns:1fr 1fr"><div><img id="percent-grid" src="photo.svg" alt="" style="height:100%; width:100%"></div><div style="height:300px">Text</div></div>
+    <div style="display:flex"><img id="row-content" src="photo.svg" alt="" style="width:200px"><div><p style="height:300px">Text</p></div></div>
+    <div style="display:flex"><img id="row-waiting" src="square.svg?row" alt="" loading="lazy" style="margin-top:0; position:relative; top:9000px"><div style="height:60px">Text</div></div>
+    <div style="margin-top:9500px; max-width:1px; max-height:1px; overflow:hidden"><img id="sr-waiting" src="square.svg?sr" alt="" loading="lazy"></div>
+    <img id="none-waiting" src="square.svg?none" alt="" loading="lazy" style="display:none">
+    <img id="unseen-waiting" src="square.svg?unseen" alt="" loading="lazy" style="visibility:hidden; position:relative; top:9700px">
+    <img id="broken" src="missing.png" alt="A long description of a picture that is not there, so that it takes several lines" style="display:inline-block; width:100px">
+    <video id="video-attrs" src="clip.webm" width="800" height="600" class="fluid"></video>
+    <video id="video-height" src="clip.webm" style="width:100%; height:200px"></video>
+    <video id="video-waits" src="clip.webm" preload="none" style="width:100%"></video>
+    <video id="video-empty" style="width:100%"></video>
+  </section>
+  <section style="display:flex; flex-direction:column; height:300px">
+    <img id="grow-min0" src="photo.svg" alt="" style="flex:1; min-height:0; width:100%">
+  </section>
+  <section style="display:flex; flex-direction:column; height:600px">
+    <img id="grow-room" src="photo.svg" alt="" style="flex:1; width:200px">
+  </section>
+  <section style="display:flex; flex-direction:column; height:100px">
+    <div style="flex:1; min-height:0"><img id="in-grow" src="photo.svg" alt="" class="fluid"></div>
+  </section>
+  <section style="display:grid; grid-template-rows:100px">
+    <img id="in-template" src="photo.svg" alt="" class="fluid">
+  </section>
+  <div style="height:200px"><img id="in-top-height" src="photo.svg" alt="" class="fluid"></div>
+  <div style="aspect-ratio:2 / 1"><img id="in-top-ratio" src="photo.svg" alt="" class="fluid"></div>
+  <div style="position:absolute; top:6000px; width:200px"><img id="in-top-absolute" src="photo.svg" alt="" class="fluid"></div>
+  <section style="position:absolute; top:6500px; width:200px"><img id="in-section-absolute" src="photo.svg" alt="" class="fluid"></section>
+  <img id="far" src="photo.svg" alt="" width="800" height="600" loading="lazy" style="position:absolute; top:5000px">
+  <img id="aside" src="photo.svg" alt="" width="200" height="150" loading="lazy" style="position:absolute; top:0; left:-200px">
+  <div style="position:absolute; top:0; left:0; width:300px; height:30px; overflow:hidden">
+    <img id="clipped" src="photo.svg" alt="" width="200" height="150" loading="lazy">
+  </div>
+  <img id="waiting-slide" src="photo.svg" alt="" width="200" height="150" loading="lazy" style="position:absolute; top:0; opacity:0">
+  <img id="icon" src="square.svg" alt="" width="39" height="39" loading="lazy" style="position:absolute; top:0">
+  <img id="below-a-third" src="photo.svg" alt="" width="200" height="150" loading="lazy" style="position:absolute; top:851px">
+  <img id="below-100" src="photo.svg" alt="" width="200" height="600" loading="lazy" style="position:absolute; top:801px">
+</body>
+</html>
