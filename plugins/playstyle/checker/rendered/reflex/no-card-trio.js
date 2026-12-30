@@ -17,13 +17,19 @@
 // Known limits: a small square photo counts as an icon. An icon drawn by a background image is
 // not seen. A heading only told apart by its colour or typeface is not seen. A tile whose text
 // is under four words is not seen.
+//
+// The sizes above are sizes a person sees: on a graphic piece they are taken at its seen size.
 export const id = 'reflex/no-card-trio';
 
-export async function check(page) {
-  return page.evaluate(() => {
+export async function check(page, ctx) {
+  return page.evaluate((scale) => {
     const ps = window.__playstyle;
-    const ICON = 96;
-    const SAME = 4;
+    const ICON = 96 / scale;
+    const SMALLEST_ICON = 8 / scale;
+    const SMALLEST_TILE = 40 / scale;
+    const SAME = 4 / scale;
+    // How far a text may reach over the icon and still be above or below it.
+    const SLACK = 2 / scale;
 
     const shown = (el) => ps.isRendered(el) && !ps.isSrOnly(el);
     const box = (el) => el.getBoundingClientRect();
@@ -51,7 +57,7 @@ export async function check(page) {
         const r = box(el);
         const media = el.matches('svg, img, video, canvas, iframe');
         if (media && (r.width > ICON + 1 || r.height > ICON + 1)) picture = true;
-        if (r.width > ICON + 1 || r.height > ICON + 1 || r.width < 8 || r.height < 8) continue;
+        if (r.width > ICON + 1 || r.height > ICON + 1 || r.width < SMALLEST_ICON || r.height < SMALLEST_ICON) continue;
         if (el.matches('svg')) icons.push(r);
         else if (el.matches('img')) {
           const round = parseFloat(getComputedStyle(el).borderTopLeftRadius);
@@ -119,10 +125,10 @@ export async function check(page) {
       const { icons, picture, texts } = look(el);
       if (picture || icons.length === 0) return false;
       return icons.some((icon) => {
-        const below = texts.filter((t) => t.top >= icon.bottom - 2);
-        const above = texts.filter((t) => t.top < icon.bottom - 2);
+        const below = texts.filter((t) => t.top >= icon.bottom - SLACK);
+        const above = texts.filter((t) => t.top < icon.bottom - SLACK);
         // Nothing but a short label over the icon, and no text beside it.
-        if (above.some((t) => t.heading || words(t.text) >= 4 || t.bottom > icon.top + 2)) return false;
+        if (above.some((t) => t.heading || words(t.text) >= 4 || t.bottom > icon.top + SLACK)) return false;
         return below.some((head, i) => {
           if (i > 0) return false;
           const next = below[1];
@@ -139,7 +145,7 @@ export async function check(page) {
     for (const parent of [document.body, ...document.body.querySelectorAll('*')]) {
       if (parent.children.length < 3 || parent.closest('svg, table, select')) continue;
       // Layout sizes, so that a reveal that moves each tile does not break the row.
-      const sized = [...parent.children].filter((c) => c.offsetWidth >= 40 && c.offsetHeight >= 40);
+      const sized = [...parent.children].filter((c) => c.offsetWidth >= SMALLEST_TILE && c.offsetHeight >= SMALLEST_TILE);
       if (sized.length < 3) continue;
       const rows = [];
       for (const el of sized) {
@@ -162,5 +168,5 @@ export async function check(page) {
       }
     }
     return found;
-  });
+  }, ctx.piece?.scale ?? 1);
 }

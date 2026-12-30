@@ -65,7 +65,7 @@ test('a rule that listens to the load is left out of the other modes too', async
 });
 
 test('the rules take their modes from rules.json', () => {
-  assert.deepEqual(rules.find((r) => r.id === LINE).modes, ['read', 'landing']);
+  assert.deepEqual(rules.find((r) => r.id === LINE).modes, ['read', 'landing', 'piece']);
   assert.equal(rules.find((r) => r.id === 'floor/contrast').modes, undefined);
 });
 

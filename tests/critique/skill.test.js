@@ -67,6 +67,16 @@ test('the critic names the critic rules of rules.json, those of a landing apart'
   assert.deepEqual(idsIn(landing), idsWhere((r) => r.modes?.includes('landing')));
 });
 
+test('the critic names the critic rules of a piece, and leaves out what rules.json excepts', () => {
+  const rules = JSON.parse(read('rules/rules.json')).filter((r) => r.checks.includes('critic'));
+  const listed = /On a Piece the critic rules are these: (.*?) There:/.exec(agent)?.[1];
+  assert.ok(listed, 'the list of a piece is not there');
+  const named = [...listed.matchAll(/`((?:floor|reflex|finish)\/[a-z0-9-]+)`/g)].map((m) => m[1]).sort();
+  const holds = (r) => (r.modes ? r.modes.includes('piece') : !r.except?.includes('piece'));
+  assert.deepEqual(named, rules.filter(holds).map((r) => r.id).sort());
+  assert.ok(agent.includes('one with `except` that does list it'));
+});
+
 test('the skill looks for a drawing of a landing too, and renders it at three widths', () => {
   assert.match(skill, /docs\/playbook\/design\/screens\/\*\/README\.md/);
   assert.match(skill, /docs\/playbook\/design\/pages\/\*\/README\.md/);

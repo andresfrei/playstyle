@@ -3,10 +3,12 @@
 export const TIERS = ['floor', 'reflex', 'finish'];
 export const CHECKS = ['static', 'rendered', 'critic'];
 export const PLATFORMS = ['web', 'native'];
-// The kinds of screen a rule can be for; a rule without `modes` is for every screen.
-export const MODES = ['operate', 'read', 'landing'];
+// The kinds of screen, and the graphic piece, which is looked at and not used. A rule with `modes`
+// is for those alone and one with `except` for every other page; with neither it is for all.
+export const SCREEN_MODES = ['operate', 'read', 'landing'];
+export const MODES = [...SCREEN_MODES, 'piece'];
 
-const FIELDS = ['id', 'tier', 'requires', 'why', 'checks', 'platforms', 'sources', 'modes'];
+const FIELDS = ['id', 'tier', 'requires', 'why', 'checks', 'platforms', 'sources', 'modes', 'except'];
 const ID_PATTERN = /^[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
@@ -47,6 +49,8 @@ export function validateRule(rule) {
   checkSet(rule, 'checks', CHECKS, errors);
   checkSet(rule, 'platforms', PLATFORMS, errors);
   if ('modes' in rule) checkSet(rule, 'modes', MODES, errors);
+  if ('except' in rule) checkSet(rule, 'except', MODES, errors);
+  if ('modes' in rule && 'except' in rule) errors.push('a rule has modes or except, not both');
 
   if (!Array.isArray(rule.sources) || rule.sources.length === 0) {
     errors.push('sources must be a non-empty array');

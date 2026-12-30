@@ -16,18 +16,23 @@
 // wide stripes, smooth gradients, glows, noise, patterns inside small boxes and pictures,
 // image files and canvas (they cannot be read).
 //
-// Left alone too: no h1, and a page whose opening cannot be told.
+// Left alone too, on a screen: no h1, and a page whose opening cannot be told.
 // Known limits: a grid drawn with conic gradients, with one element for each line, or with a
 // curved path is not seen; nor is one whose tile is sized in percent.
+//
+// A graphic piece has no sections: all of it is looked at, so any box of 60% by half of the piece
+// is its ground, positioned or not. The px above are taken at the seen size.
 export const id = 'reflex/no-pattern-ground';
 
-export async function check(page) {
-  return page.evaluate(() => {
+export async function check(page, ctx) {
+  return page.evaluate(({ piece, scale }) => {
     const ps = window.__playstyle;
-    const opening = ps.opening();
+    const opening = piece ? document.body : ps.opening();
     if (!opening) return [];
-    const TILE = 120;
-    const THIN = 4;
+    const TILE = 120 / scale;
+    const THIN = 4 / scale;
+    // Where a hard edge of a dot may end, past its radius.
+    const EDGE = 1 / scale;
 
     // Splits at the commas, or the spaces, that are outside brackets and quotes.
     const split = (text, at) => {
@@ -205,7 +210,7 @@ export async function check(page) {
           const end = stops.findIndex((s) => s.key !== stops[0].key);
           if (end < 1) continue;
           const radius = stops[end - 1].at;
-          if (radius > 0 && radius <= THIN && stops[end].at - radius <= 1 && stops[end].key === 'clear' &&
+          if (radius > 0 && radius <= THIN && stops[end].at - radius <= EDGE && stops[end].key === 'clear' &&
               stops.slice(end).every((s) => s.key === 'clear') && Math.min(width, height || width) >= 4 * radius) {
             return { kind: 'dots', tile: width };
           }
@@ -240,7 +245,8 @@ export async function check(page) {
       return null;
     };
 
-    const frame = opening.getBoundingClientRect();
+    // The body of a piece can be of no height when everything in it is placed by hand.
+    const frame = piece ? { width: innerWidth, height: innerHeight } : opening.getBoundingClientRect();
     const large = (width, height) =>
       width >= 0.6 * Math.min(frame.width, innerWidth) && height >= 0.5 * Math.min(frame.height, innerHeight);
     const seen = (el) => ps.isRendered(el) && ps.opacityOf(el) > 0.05 && !el.closest('figure, [role="img"]');
@@ -249,7 +255,7 @@ export async function check(page) {
     // The wrappers and the opening, then what may be a large layer.
     const wrappers = [];
     for (let e = opening; e; e = e.parentElement) wrappers.unshift(e);
-    for (let e = ps.mainHeading().parentElement; e && e !== opening; e = e.parentElement) {
+    for (let e = piece ? null : ps.mainHeading().parentElement; e && e !== opening; e = e.parentElement) {
       const r = e.getBoundingClientRect();
       if (large(r.width, r.height)) wrappers.push(e);
     }
@@ -261,7 +267,7 @@ export async function check(page) {
     const report = (el, pseudo, found) => [
       {
         selector: ps.selectorOf(el) + pseudo,
-        message: `A grid of ${found.kind} (${Math.round(found.tile)} px tile) lies behind the first section; leave a plain ground or one soft gradient`,
+        message: `A grid of ${found.kind} (${Math.round(found.tile)} px tile) lies behind the ${piece ? 'piece' : 'first section'}; leave a plain ground or one soft gradient`,
       },
     ];
 
@@ -275,11 +281,11 @@ export async function check(page) {
           if (Number(cs.opacity) <= 0.05 || cs.visibility === 'hidden') continue;
           // A pseudo-element of a wrapper is judged by its own size too, when it is a layer.
           const sized = positioned(cs) ? large(parseFloat(cs.width), parseFloat(cs.height)) : false;
-          const flows = wrapper && !positioned(cs) && large(parseFloat(cs.width), parseFloat(cs.height));
+          const flows = (wrapper || piece) && !positioned(cs) && large(parseFloat(cs.width), parseFloat(cs.height));
           if (!sized && !flows) continue;
         } else if (!wrapper) {
           const r = el.getBoundingClientRect();
-          if (!positioned(cs) || !large(r.width, r.height)) continue;
+          if (!(piece || positioned(cs)) || !large(r.width, r.height)) continue;
         }
         const found = patternOf(cs);
         if (found) return report(el, pseudo, found);
@@ -294,5 +300,5 @@ export async function check(page) {
       }
     }
     return [];
-  });
+  }, { piece: !!ctx.piece, scale: ctx.piece?.scale ?? 1 });
 }

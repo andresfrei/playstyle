@@ -12,7 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { loadChromium } from '../lib/deps.js';
 import { DEFAULT_WIDTHS } from '../checker/rendered/widths.js';
-import { MODES } from '../rules/schema.js';
+import { SCREEN_MODES } from '../rules/schema.js';
 
 export const DESIGN = join('docs', 'playbook', 'design.md');
 export const PROBE_TIMEOUT_MS = 2000;
@@ -91,7 +91,7 @@ export function parseScreenModes(text) {
     const cell = clean(cells[routeAt] ?? '');
     if (cell === '') continue;
     const word = modeAt < 0 ? '' : clean(cells[modeAt] ?? '').toLowerCase();
-    found.rows.push({ cell, mode: MODES.includes(word) ? word : undefined });
+    found.rows.push({ cell, mode: SCREEN_MODES.includes(word) ? word : undefined });
   }
   return found;
 }

@@ -23,16 +23,17 @@ test('every rule in rules.json validates', () => {
   assert.deepEqual(validateRules(rules), []);
 });
 
-test('the set has 17 floor, 26 reflex and 13 finish rules', () => {
+test('the set has 17 floor, 30 reflex and 14 finish rules', () => {
   const count = (tier) => rules.filter((r) => r.tier === tier).length;
   assert.equal(count('floor'), 17);
-  assert.equal(count('reflex'), 26);
-  assert.equal(count('finish'), 13);
-  assert.equal(rules.length, 56);
+  assert.equal(count('reflex'), 30);
+  assert.equal(count('finish'), 14);
+  assert.equal(rules.length, 61);
 });
 
 test('the rules for a landing alone', () => {
-  const landing = rules.filter((r) => r.modes?.join() === 'landing').map((r) => r.id);
+  // Some hold for a piece too; reflex/line-length, also for a Read screen, is not one of these.
+  const landing = rules.filter((r) => r.modes?.includes('landing') && !r.modes.includes('read')).map((r) => r.id);
   assert.deepEqual(landing, [
     'floor/moving-content',
     'floor/live-links',
@@ -53,8 +54,60 @@ test('the rules for a landing alone', () => {
   ]);
 });
 
+test('the rules that hold for a piece too, those for a piece alone and those that leave it out', () => {
+  const ids = (keep) => rules.filter(keep).map((r) => r.id);
+  assert.deepEqual(ids((r) => r.modes?.includes('piece') && r.modes.length > 1), [
+    'reflex/no-card-trio',
+    'reflex/no-false-steps',
+    'reflex/line-length',
+    'reflex/no-pattern-ground',
+    'reflex/sourced-proof',
+    'reflex/real-picture',
+  ]);
+  assert.deepEqual(ids((r) => r.modes?.join() === 'piece'), [
+    'reflex/one-focus',
+    'reflex/own-idea',
+    'reflex/doable-ask',
+    'reflex/complete-facts',
+    'finish/same-family',
+  ]);
+  assert.deepEqual(ids((r) => r.except?.join() === 'piece'), [
+    'floor/focus-visible',
+    'floor/accessible-name',
+    'floor/tap-target',
+    'floor/no-sideways-scroll',
+    'floor/viewport-height',
+    'floor/reduced-motion',
+    'floor/visible-at-rest',
+    'floor/no-layout-transition',
+    'floor/spacing-token',
+    'reflex/no-bounce',
+    'reflex/off-scale',
+    'reflex/heading-order',
+    'reflex/screen-states',
+    'reflex/honest-feedback',
+    'finish/one-primary',
+    'finish/reserved-helper',
+    'finish/button-labels',
+  ]);
+});
+
 test('the validator accepts the modes of a rule', () => {
   assert.deepEqual(validateRule({ ...valid(), modes: ['operate', 'read', 'landing'] }), []);
+  assert.deepEqual(validateRule({ ...valid(), modes: ['piece'] }), []);
+});
+
+test('the validator takes except as it takes modes, and never both', () => {
+  assert.deepEqual(validateRule({ ...valid(), except: ['piece'] }), []);
+  for (const [rule, message] of [
+    [{ except: [] }, /except must be a non-empty array/],
+    [{ except: ['print'] }, /except has unknown value "print"/],
+    [{ except: ['read', 'read'] }, /except has duplicate values/],
+    [{ modes: ['read'], except: ['piece'] }, /modes or except, not both/],
+  ]) {
+    const errors = validateRule({ ...valid(), ...rule });
+    assert.ok(errors.some((e) => message.test(e)), `${JSON.stringify(rule)}: ${errors}`);
+  }
 });
 
 test('the validator rejects modes that are empty, unknown, duplicated or not an array', () => {
