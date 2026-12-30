@@ -1,6 +1,6 @@
 # Rules for graphic pieces
 
-Status: Proposed, waiting for the owner. Nothing of this page is built.
+Status: Decided (local-design-19).
 
 A graphic piece is one picture of a fixed size that is looked at and not used: a social post, a story, an ad, a poster, an invitation, the picture of a shared link. Nobody scrolls it, presses it or resizes it. This page says which of the 40 rules of [playstyle](../playstyle/rules.md) and of the 16 of [landing pages](rules-landing.md) hold for a piece, what changes, and the 12 rules to add.
 
@@ -118,6 +118,6 @@ Five of the landing rules hold too: `reflex/sourced-proof`, `real-picture`, `no-
 - The `README.md` keeps the text to publish beside it and the text that describes it for who cannot see it.
 - A photo the project lacks is a marked space, as in a landing. A piece with one is not approved.
 
-## Open
+## Bleed
 
-- Bleed. The accepted spec leaves it out, "Colour profiles and bleed for a professional printer: the PDF is RGB". The only printed piece of the owner needed 3 mm on each side and a CMYK file (afiche-revendedores-10). Proposed: add the 3 mm, which cost a larger page, and leave CMYK out.
+Decided (local-design-20). The PDF of a piece for paper is 3 mm larger than the cut on each side, with the ground carried to its edge, so an A3 is 303x426 mm. Every size and margin of this page is measured from the cut. It stays in RGB: a printer that asks for CMYK gets a conversion made apart, as for the poster of Huellitas ID (afiche-revendedores-10).
