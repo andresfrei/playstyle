@@ -289,7 +289,7 @@
   {
     "id": "floor/min-text-size",
     "tier": "floor",
-    "requires": "Running text at least 13 px, functional text at least 11 px",
+    "requires": "Running text at least 13 px, functional text at least 11 px (on a graphic piece, at the size it is seen)",
     "why": "Text that is too small cannot be read without zooming.",
     "checks": [
       "static",
@@ -346,10 +346,11 @@
   {
     "id": "reflex/no-tracked-caps",
     "tier": "reflex",
-    "requires": "No tracked-capital labels at 15 px or under",
+    "requires": "No tracked-capital labels at 15 px or under (on a graphic piece, at the size it is seen)",
     "why": "Small spaced-out capitals are slower to read and look like a template.",
     "checks": [
-      "static"
+      "static",
+      "rendered"
     ],
     "platforms": [
       "web",
@@ -589,7 +590,7 @@
   {
     "id": "reflex/line-length",
     "tier": "reflex",
-    "requires": "Prose on Read and Landing screens within 45 to 75 characters a line; at phone width only the maximum counts",
+    "requires": "Prose on Read and Landing screens within 45 to 75 characters a line; at phone width and on a graphic piece (any text that wraps) only the maximum counts",
     "why": "Lines that are too long or too short tire the eye and lose the reader.",
     "checks": [
       "rendered"

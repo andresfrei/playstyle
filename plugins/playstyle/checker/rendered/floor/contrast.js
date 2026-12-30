@@ -6,7 +6,10 @@
 // thing is skipped. The page's canvas colour is white, or dark under color-scheme: dark.
 //
 // - Text: every visible text node, with the opacity of its ancestors applied. Disabled
-//   controls are exempt.
+//   controls are exempt. On a graphic piece, large text is decided with its seen size, and
+//   the text of an SVG takes its fill, over the solid shapes behind it (dom.js). Text with no
+//   one colour or an unknown background is skipped, and so are ornaments (dom.js) and the
+//   text of a logo (`data-logo`), which WCAG exempts. The text of ::before and ::after is not seen.
 // - Icons: only an <svg> with no text that is the only content of a button or link
 //   (an icon next to a label is decoration). Skipped when the icon uses more than one
 //   colour, because then the glyph may sit on a shape of its own.
@@ -20,8 +23,8 @@ import { tabThrough } from '../tab.js';
 
 export const id = 'floor/contrast';
 
-export async function check(page) {
-  const findings = await page.evaluate(() => {
+export async function check(page, ctx) {
+  const findings = await page.evaluate((scale) => {
     const ps = window.__playstyle;
     const style = document.createElement('style');
     // Animations are left alone: switching them off and on again would restart them,
@@ -38,8 +41,10 @@ export async function check(page) {
       if (seen.has(el)) continue;
       seen.add(el);
       if (el.closest('[disabled], [aria-disabled="true"]')) continue;
+      if (scale !== null && (ps.isOrnament(el) || el.closest('[data-logo]'))) continue;
       const cs = getComputedStyle(el);
-      const fg = ps.parseColor(cs.webkitTextFillColor || cs.color);
+      const fg = scale === null ? ps.parseColor(cs.webkitTextFillColor || cs.color) : ps.textColor(el);
+      if (!fg) continue;
       const alpha = fg[3] * ps.opacityOf(el);
       if (fg[3] === 0 || alpha === 0) continue;
       const point = ps.pointOf(node, el);
@@ -47,13 +52,15 @@ export async function check(page) {
       const bg = ps.backgroundBehind(el, point.x, point.y, true);
       if (!bg) continue;
       const ratio = ps.contrast(ps.blend(fg, bg, alpha), bg);
-      const size = parseFloat(cs.fontSize);
+      // The same rounding as `seenSize` of pieces/formats.js, which the page cannot import.
+      const size = scale === null ? parseFloat(cs.fontSize) : Math.round(ps.drawnTextSize(el) * scale * 10) / 10;
       const bold = Number(cs.fontWeight) >= 700;
       const need = size >= 24 || (size >= 18.66 && bold) ? 3 : 4.5;
       if (ratio < need - 0.005) {
+        const color = scale !== null && el instanceof SVGElement ? cs.fill : cs.color;
         found.push({
           selector: ps.selectorOf(el),
-          message: `Text contrast is ${ratio.toFixed(2)}:1, below ${need}:1 (${cs.color} on rgb(${bg.map(Math.round).join(', ')}))`,
+          message: `Text contrast is ${ratio.toFixed(2)}:1, below ${need}:1 (${color} on rgb(${bg.map(Math.round).join(', ')}))`,
         });
       }
     }
@@ -145,7 +152,7 @@ export async function check(page) {
     }
     window.scrollTo(0, 0);
     return found;
-  });
+  }, ctx?.piece?.scale ?? null);
 
   // Focus rings.
   await tabThrough(page, () => {

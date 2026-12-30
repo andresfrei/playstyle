@@ -39,6 +39,7 @@ import * as noCardTrio from './reflex/no-card-trio.js';
 import * as noFalseSteps from './reflex/no-false-steps.js';
 import * as labelOnOneLine from './finish/label-on-one-line.js';
 import * as reservedHelper from './finish/reserved-helper.js';
+import * as noTrackedCaps from './reflex/no-tracked-caps.js';
 import * as clearMargins from './reflex/clear-margins.js';
 import * as titleFromAfar from './reflex/title-from-afar.js';
 import * as fewWords from './reflex/few-words.js';
@@ -82,6 +83,7 @@ const modules = [
   noFalseSteps,
   labelOnOneLine,
   reservedHelper,
+  noTrackedCaps,
   clearMargins,
   titleFromAfar,
   fewWords,
@@ -217,6 +219,9 @@ async function runPage(context, url, width, options, piece, findings, errors, is
     if (!isOver()) errors.push({ url, width, message: `The mode of the page could not be read: ${error.message.split('\n')[0]}` });
     return;
   }
+
+  // What the helpers cannot tell from the page: a piece may be one by the --mode option alone.
+  if (piece) await page.evaluate(() => (window.__playstyle.onPiece = true)).catch(() => {});
 
   for (const rule of active) {
     if (isOver()) return;

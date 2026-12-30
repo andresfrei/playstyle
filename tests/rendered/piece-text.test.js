@@ -123,7 +123,9 @@ test('margins: an inline child that is out, and a gradient that paints the lette
 
 test('margins: what is not seen and what is decoration', async () => {
   const at = 'class="at" style="left:0;top:300px';
-  assert.equal(await count(MARGINS, `<p aria-hidden="true" ${at}">Adopt</p>`), 0);
+  // An ornament says what the piece says too; one that says something new is text.
+  assert.equal(await count(MARGINS, `<p aria-hidden="true" ${at}">Adopt</p><p class="at" style="left:200px;top:700px">Adopt</p>`), 0);
+  assert.equal(await count(MARGINS, `<p aria-hidden="true" ${at}">Adopt</p><p class="at" style="left:200px;top:700px">Today</p>`), 1);
   assert.equal(await count(MARGINS, `<div style="opacity:0"><p ${at}">Adopt</p></div>`), 0);
   assert.equal(await count(MARGINS, `<p ${at};color:#fff">Adopt</p>`), 0);
   assert.equal(await count(MARGINS, `<p ${at}">Adopt</p><div style="position:absolute;left:0;top:250px;width:300px;height:150px;background:#eee"></div>`), 0);
@@ -159,7 +161,7 @@ test('title: with no h1, the largest text; with no text, or a drawn title, nothi
   assert.equal(await count(TITLE, '<p style="font-size:90px">Adopt</p><p>Today</p>'), 0);
   assert.equal(await count(TITLE, '<p>Adopt</p><p style="font-size:30px">Today</p>'), 1);
   // Decoration and a lone mark are no title.
-  assert.equal(await count(TITLE, '<p aria-hidden="true" style="font-size:200px">ADOPT</p><p style="font-size:200px">&mdash;</p><p>Today</p>'), 1);
+  assert.equal(await count(TITLE, '<p aria-hidden="true" style="font-size:200px">ADOPT</p><p style="font-size:200px">&mdash;</p><p>Adopt today</p>'), 1);
   assert.equal(await count(TITLE, box(100, 100)), 0);
   assert.equal(await count(TITLE, '<h1><svg width="500" height="100"><rect width="500" height="100"/></svg></h1><p>Today</p>'), 0);
 });
@@ -187,7 +189,8 @@ test('words: what joins, what parts and what is no word', async () => {
   assert.equal(await said('<div style="display:flex"><span>one</span><span>two</span></div>'), 2);
   assert.equal(await said('<svg><text y="30">one</text><text y="80">two</text></svg>'), 2);
   assert.equal(await said('<p>&mdash; &middot; | $ ! 5 000</p>'), 2);
-  assert.equal(await said('<p aria-hidden="true">one two</p><p hidden>three</p><p style="opacity:0">four</p>'), 0);
+  assert.equal(await said('<p aria-hidden="true">W1 W2</p><p hidden>three</p><p style="opacity:0">four</p>'), 0);
+  assert.equal(await said('<p aria-hidden="true">one two</p>'), 2);
   assert.equal(await said('<p style="position:absolute;left:-9999px">one</p><p style="font-size:0">two</p>'), 0);
 });
 
@@ -207,7 +210,7 @@ test('sizes: what a rounding tells apart, decoration and lone marks', async () =
   assert.equal(await count(SIZES, sized(90, 89.2, 60, 40, 30, 29.6)), 0);
   assert.equal(await count(SIZES, sized(90, 88, 60, 40, 30)), 1);
   assert.equal(await count(SIZES, sized(90, 60, 40, 30, 29)), 1);
-  const extra = '<p style="font-size:200px" aria-hidden="true">ADOPT</p><p style="font-size:120px">&middot;</p>';
+  const extra = '<p style="font-size:200px" aria-hidden="true">TEXT</p><p style="font-size:120px">&middot;</p>';
   assert.equal(await count(SIZES, sized(90, 60, 40, 30) + extra), 0);
   // As drawn: the viewBox of an SVG scales its text.
   const svg = '<svg width="200" height="200" viewBox="0 0 400 400"><text y="100" font-size="40">Seal</text></svg>';

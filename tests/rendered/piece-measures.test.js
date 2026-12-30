@@ -96,6 +96,18 @@ test('the codes, marked or by their name, with the distance they are scanned fro
   ]);
 });
 
+test('a description names a code or a logo when it starts with the name or is short', async () => {
+  await load(
+    `<img id="photo" alt="Tres medallas con su código QR grabado" ${box}><img id="shop" alt="Código QR de la tienda de la esquina" ${box}>` +
+      `<img id="en" alt="QR code of the shop at the corner" ${box}><img id="short" aria-label="Scan this QR" ${box}>` +
+      `<img id="logo" alt="Logo de Huellitas, la medalla para perros" ${box}><img id="mark" alt="Huellitas ID logo" ${box}>` +
+      `<img id="shirt" alt="A dog wearing a shirt with our logo" ${box}>`,
+  );
+  const ids = (name) => page.evaluate((n) => window.__playstyle[n]().map((c) => (c.el ?? c).id), name);
+  assert.deepEqual(await ids('codes'), ['shop', 'en', 'short']);
+  assert.deepEqual(await ids('logos'), ['logo', 'mark']);
+});
+
 test('the logos, marked or by their name, and not an ornament', async () => {
   await load(
     `<p id="marked" data-logo>Huellitas</p><img id="file" src="../../assets/logo-white.svg" ${box}><svg id="b" class="brand wordmark" ${box}></svg>` +
