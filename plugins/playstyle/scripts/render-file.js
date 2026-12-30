@@ -3,7 +3,7 @@
 // headless Chromium that reaches no network.
 //
 //   render-file.js --size <W>x<H>[px|mm|in] --out <file.png|file.pdf> [--out ...]
-//                  [--bleed <n>[px|mm|in]] [--theme <id>] [--timeout ms] <file.html>
+//                  [--bleed <n>[px|mm|in]] [--scale 1..4] [--theme <id>] [--timeout ms] <file.html>
 //
 // --size applies its unit to both sides, px when none is given; only mm and in take decimals.
 // Each side is at most 20000 px. --out is repeated for a PNG and a PDF of the same page; the
@@ -11,11 +11,16 @@
 // dark colour scheme when <id> is `dark`, the light one otherwise; without it the page is as it
 // is, in the light scheme. --timeout (30000 ms) is the budget of the whole render.
 //
-// The PNG is the frame at device scale 1: mm and in become CSS px at 96 per inch, rounded. The
-// PDF is one page of the size asked, no margins, backgrounds printed, colours not adjusted, as
-// the screen shows it; the page's own @page does not change it. Animations are taken at their
-// end, and an endless one is stopped, which leaves what it moved at its own style. Nothing is
-// scaled down to fit: content larger than the frame is cut, and `warnings` says both sizes.
+// The PNG is the frame at device scale 1, unless --scale says another: mm and in become CSS px at
+// 96 per inch, rounded. The PDF is one page of the size asked, no margins, backgrounds printed,
+// colours not adjusted, as the screen shows it; the page's own @page does not change it.
+// Animations are taken at their end, and an endless one is stopped, which leaves what it moved at
+// its own style. Nothing is scaled down to fit: content larger than the frame is cut, and
+// `warnings` says both sizes.
+//
+// --scale gives a PNG with that many pixels for each px (a whole number up to 4, 1 when none is
+// given; no side over 20000), with the same layout: for a picture of a screen that is shown larger
+// than it is drawn, in a poster or a post. It is not taken with a PDF, which has no pixels.
 //
 // --bleed is for a piece printed on paper: the PDF's page is larger than the cut (--size) by
 // that much on each side, up to 25 mm, so a cut slightly off leaves no white line. It needs a
@@ -63,7 +68,7 @@ import { clearOutputs, LAUNCH, renderFile } from '../render/file.js';
 
 const USAGE =
   'usage: render-file.js --size <W>x<H>[px|mm|in] --out <file.png|file.pdf> [--out ...] ' +
-  '[--bleed <n>[px|mm|in]] [--theme <id>] [--timeout ms] <file.html>';
+  '[--bleed <n>[px|mm|in]] [--scale 1..4] [--theme <id>] [--timeout ms] <file.html>';
 
 const PX = { px: 1, mm: 96 / 25.4, in: 96 };
 // Printers ask for 2 to 5 mm, large formats for a little more.
@@ -96,7 +101,7 @@ function parseBleed(text) {
 }
 
 export function parseArgs(argv) {
-  const options = { html: undefined, outs: [], size: undefined, theme: undefined, timeout: 30000 };
+  const options = { html: undefined, outs: [], size: undefined, scale: 1, theme: undefined, timeout: 30000 };
   const value = (i, flag) => {
     if (i + 1 >= argv.length) throw new UsageError(`${flag} needs a value`);
     return argv[i + 1];
@@ -113,6 +118,10 @@ export function parseArgs(argv) {
       const format = /\.(png|pdf)$/i.exec(path)?.[1].toLowerCase();
       if (!format) throw new UsageError(`--out takes a .png or a .pdf file: ${path}`);
       if (!options.outs.some((out) => out.path === path)) options.outs.push({ path, format });
+    } else if (arg === '--scale') {
+      const scale = value(i++, arg);
+      if (!/^[1-4]$/.test(scale)) throw new UsageError('--scale takes a whole number from 1 to 4');
+      options.scale = Number(scale);
     } else if (arg === '--theme') {
       const theme = value(i++, arg);
       if (!/^[A-Za-z0-9_-]+$/.test(theme)) throw new UsageError('--theme takes letters, digits, - and _');
@@ -134,6 +143,12 @@ export function parseArgs(argv) {
   if (options.html === undefined) throw new UsageError('give the .html file');
   if (options.bleed && !options.outs.some((out) => out.format === 'pdf')) {
     throw new UsageError('--bleed is for a PDF: give an --out <file.pdf>');
+  }
+  if (options.scale > 1) {
+    if (options.outs.some((out) => out.format === 'pdf')) throw new UsageError('--scale is for a PNG alone');
+    if (Object.values(options.size.px).some((side) => side * options.scale > MAX_SIDE)) {
+      throw new UsageError(`--scale ${options.scale} gives a side over ${MAX_SIDE} px`);
+    }
   }
   return options;
 }
