@@ -1,6 +1,6 @@
-# The values of a project with no code
+# The values that no code holds yet
 
-`SKILL.md` step 8 says when to write them. This file says how `docs/playbook/design.md` becomes `docs/playbook/design/tokens.json`. The drawings use these values through `tokens.css`, which a script writes from the JSON.
+`SKILL.md` step 8 says when to write them, in a project with no code or in an app whose code lacks some of them. This file says how `docs/playbook/design.md` becomes `docs/playbook/design/tokens.json`. The drawings use these values through `tokens.css`, which a script writes from the JSON.
 
 ## Shape
 
@@ -53,4 +53,6 @@
 - Leave `fonts` as you find it, empty in a new file: `sync`, or `mock` when it draws a logo, fills it with the files of `design/fonts/`. A family that is not installed on the machine is drawn with the next one of its list, so name it in the report. End each list with a generic family.
 - Name in the report the values of Shape that have no place here, such as a border width: the drawings do not get them from `tokens.css`.
 - Sizes, spacing and radius carry their unit. Colours are hex, `rgb()`, `hsl()` or `oklch()`, not a name such as `white`.
+- With a single family, `families` has one key, `text`.
 - `"source": "design"` says that `design.md` decides these values. `"code"` says that the app does.
+- In a file whose source is `code`, each token added goes in `meta.unbuilt` too, a list of names, or `sync` asks the owner whether to remove it: `"unbuilt": ["surface", "space-1", "type:Text/body", "type:family/title"]`. A colour, a spacing, a radius and a shadow go by their name, a text style as `type:<group>/<style>`, a family as `type:family/<key>`. In a file whose source is `design` there is no list: `sync` writes it.
