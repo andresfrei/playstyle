@@ -4,6 +4,12 @@
 - The poster of Huellitas ID (`marcas/huellitas/afiche-revendedores/` in `neuralmind-social-huellitas`) is a real piece to try the rules of unit 14 on. Its HTML asks Google Fonts for Inter, so a render with no network shows another typeface.
 - `ps.opening()` and `ps.mainHeading()` usually give null on a piece, so a rule built on them says nothing there: it looks at `document.body`, and has a test on a piece with no `h1`.
 - Only the rendered checker and the critic read `modes` and `except` of `rules.json`; the static checker runs every rule, and leaves `design/` out as a whole.
+- For unit 14f: a drawing for paper lays out its body with `body`, never `html > body`, or the PDF with bleed is an error; and each layer that covers the piece goes 3 mm beyond its edge (`inset: -3mm`), a dark veil over the photo included, or the bleed shows the layer below, which `render-file.js` warns of.
+- In print, Chromium takes `vw` and `vh` from the first page and the media queries from the paper of `page.pdf`; with `preferCSSPageSize`, a later named page can be larger. Hence the two pages of the PDF with bleed.
+- Nothing paints in the margin of an `@page`, and any overflow to the right, 30 px too, makes `page.pdf` shrink the page. A root with size or paint containment does not break across pages, so a named page inside it never starts; `all: initial` inline undoes the `page` of a sheet.
+- Mirrored copies that only touch leave a white hairline in the PDF at 300 dpi: they overlap 1 px. `left` and `top` snap a fraction of a px, and `transform: translate` keeps it.
+- What changes the page to print it compares its picture with the one taken before, or a rule of the page that stops matching breaks the print in silence: the first version of the bleed did so with `html > body`, and its tests passed.
+- `afiche-v8.html` draws a grey table around the poster on screen: at the size of an A3 its edge is that grey and not the poster's ground.
 
 - `critique` also depends on claude.ai (canvas render and `read_artifact`), not only `sync` and `mock`.
 - The theme of a drawing is `data-theme="<id>"` on the root element: `tokens-css.js` writes one block per theme for it, and `render-file.js --theme` sets it. Without the attribute, light and dark follow the system.

@@ -63,6 +63,20 @@ test('parseArgs refuses bad input', () => {
   ]) assert.throws(() => parseArgs(argv), UsageError, JSON.stringify(argv));
 });
 
+test('parseArgs reads --bleed, and refuses it without a PDF or out of its limits', () => {
+  const base = ['--size', '297x420mm', '--out', 'a.pdf', 'p.html'];
+  assert.equal(parseArgs(base).bleed, undefined);
+  const { bleed } = parseArgs([...base, '--bleed', '3mm']);
+  assert.deepEqual([bleed.text, Math.round(bleed.px * 100) / 100], ['3mm', 11.34]);
+  assert.deepEqual(parseArgs([...base, '--bleed', '12']).bleed, { px: 12, text: '12px' });
+  assert.equal(parseArgs([...base, '--bleed', '0.125in']).bleed.px, 12);
+  for (const value of ['0', '0mm', '-3mm', '26mm', '2in', '1.5', '1.5px', '3cm', '3x3', '']) {
+    assert.throws(() => parseArgs([...base, '--bleed', value]), UsageError, value);
+  }
+  assert.throws(() => parseArgs([...base, '--bleed']), UsageError);
+  assert.throws(() => parseArgs(['--size', '10x10', '--out', 'a.png', '--bleed', '3mm', 'p.html']), UsageError);
+});
+
 describe('render of a local file', { concurrency: true }, () => {
   let browser;
   let reason;
@@ -104,10 +118,168 @@ describe('render of a local file', { concurrency: true }, () => {
     }
   }
 
-  const rasterize = (pdf) => {
-    execFileSync('pdftoppm', ['-r', '96', '-png', '-singlefile', pdf, `${pdf}-seen`]);
+  const rasterize = (pdf, dpi = 96) => {
+    execFileSync('pdftoppm', ['-r', String(dpi), '-png', '-singlefile', pdf, `${pdf}-seen`]);
     return `${pdf}-seen.png`;
   };
+
+  // How many pixels of `inner` differ by more than `by` in a channel from those of `outer` that
+  // are `offset` px in from its corner.
+  async function differing(inner, outer, offset, [width, height], by) {
+    const page = await browser.newPage();
+    try {
+      return await page.evaluate(
+        async ([a, b, o, w, h, limit]) => {
+          const read = async (base64) => {
+            const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+            const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+            const paint = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+            paint.drawImage(bitmap, 0, 0);
+            return paint;
+          };
+          const [one, two] = [await read(a), await read(b)];
+          const x = one.getImageData(0, 0, w, h).data;
+          const y = two.getImageData(o, o, w, h).data;
+          let count = 0;
+          for (let i = 0; i < x.length; i += 4) {
+            if ([0, 1, 2].some((c) => Math.abs(x[i + c] - y[i + c]) > limit)) count++;
+          }
+          return count / (w * h);
+        },
+        [readFileSync(inner).toString('base64'), readFileSync(outer).toString('base64'), offset, width, height, by],
+      );
+    } finally {
+      await page.close();
+    }
+  }
+
+  // The corners and the middle of each side of the rasterized page, one px in.
+  async function edges(png) {
+    const [width, height] = sizeOf(png);
+    const at = [];
+    for (const x of [1, Math.floor(width / 2), width - 2]) {
+      for (const y of [1, Math.floor(height / 2), height - 2]) {
+        if (x !== Math.floor(width / 2) || y !== Math.floor(height / 2)) at.push([x, y]);
+      }
+    }
+    const colours = [];
+    for (const [x, y] of at) colours.push({ x, y, colour: await pixel(png, x, y) });
+    return colours;
+  }
+
+  const close = (colour, expected, by = 12) => colour.every((v, i) => Math.abs(v - expected[i]) <= by);
+  const sidesWarned = (warnings) => warnings.map((w) => /^the ground does not reach the bleed on the (\w+):/.exec(w)?.[1]);
+
+  it('makes an A3 with 3 mm of bleed, one page of 303x426 mm, and leaves the PNG as it is', async () => {
+    const plain = await render('bleed-layout.html', { size: '297x420mm', names: ['o.png', 'o.pdf'] });
+    const bled = await render('bleed-layout.html', { size: '297x420mm', names: ['o.png', 'o.pdf'], args: ['--bleed', '3mm'] });
+    assert.deepEqual([plain.errors, bled.errors], [[], []]);
+    // Its green band ends at the top left corner of the cut, and that is said.
+    assert.deepEqual(sidesWarned(bled.warnings), ['left', 'top']);
+    assert.deepEqual(bled.outputs, [
+      { path: bled.paths[0], format: 'png', width: 1123, height: 1587, unit: 'px' },
+      { path: bled.paths[1], format: 'pdf', width: 303, height: 426, unit: 'mm', bleed: '3mm' },
+    ]);
+    assertPdf(bled.paths[1], 858.9, 1207.56);
+    assert.ok(readFileSync(plain.paths[0]).equals(readFileSync(bled.paths[0])), 'the same PNG');
+  });
+
+  it('moves nothing inside the cut: vw, vh, %, fixed, media queries and text', async (t) => {
+    if (!hasPdftoppm) return t.diagnostic('pdftoppm is not here: the inside was not compared');
+    const size = '297x420mm';
+    const plain = await render('bleed-layout.html', { size, names: ['o.pdf'] });
+    const bled = await render('bleed-layout.html', { size, names: ['o.pdf'], args: ['--bleed', '3mm'] });
+    // At 127 dpi the 3 mm are 15 px exactly.
+    const [a, b] = [rasterize(plain.paths[0], 127), rasterize(bled.paths[0], 127)];
+    // pdftoppm rounds a page up, so there may be 1 px more, left out of the comparison.
+    const near = (size, expected) => size.every((side, i) => side - expected[i] >= 0 && side - expected[i] <= 2);
+    assert.ok(near(sizeOf(a), [1485, 2100]) && near(sizeOf(b), [1515, 2130]), `${sizeOf(a)} ${sizeOf(b)}`);
+    // Antialias only: under 1 px in 1000 may differ by more than 8 of 255.
+    const share = await differing(a, b, 15, [1485, 2100], 8);
+    assert.ok(share < 0.001, `${share} of the pixels differ`);
+  });
+
+  it('covers the bleed with a ground of one colour, and with a gradient mirrored at the edges', async (t) => {
+    for (const html of ['bleed-solid.html', 'bleed-gradient.html']) {
+      const { errors, warnings, paths } = await render(html, { names: ['o.pdf'], args: ['--bleed', '12px'] });
+      assert.deepEqual([errors, warnings], [[], []], html);
+      assertPdf(paths[0], 243, 168);
+      if (!hasPdftoppm) {
+        t.diagnostic('pdftoppm is not here: the bleed was not looked at');
+        continue;
+      }
+      const seen = rasterize(paths[0]);
+      assert.deepEqual(sizeOf(seen), [324, 224]);
+      for (const { x, y, colour } of await edges(seen)) {
+        const expected =
+          html === 'bleed-solid.html' ? [51, 102, 153] : x < 12 ? [255, 0, 0] : x > 312 ? [0, 0, 255] : [128, 0, 128];
+        assert.ok(close(colour, expected), `${html} at ${x},${y}: ${colour}`);
+      }
+    }
+  });
+
+  it('shows in the bleed a photo placed beyond the frame, though the body hides its overflow', async (t) => {
+    // Stretched over an A3, the photo's grain is some px wide: it is not a ground that stops.
+    const large = await render('bleed-photo.html', { size: '297x420mm', names: ['o.pdf'], args: ['--bleed', '12px'] });
+    assert.deepEqual([large.errors, large.warnings], [[], []]);
+    const { errors, warnings, paths } = await render('bleed-photo.html', { names: ['o.pdf'], args: ['--bleed', '12px'] });
+    assert.deepEqual([errors, warnings], [[], []]);
+    if (!hasPdftoppm) return t.diagnostic('pdftoppm is not here: the bleed was not looked at');
+    for (const { x, y, colour } of await edges(rasterize(paths[0]))) {
+      assert.ok(!close(colour, [255, 255, 255], 30), `white at ${x},${y}`);
+    }
+  });
+
+  it('warns on the sides where a photo does not reach the bleed', async () => {
+    const sides = async (theme) => {
+      const { errors, warnings, paths } = await render('bleed-photo.html', {
+        names: ['o.pdf'], args: ['--bleed', '12px', '--theme', theme],
+      });
+      assert.deepEqual(errors, []);
+      assert.equal(existsSync(paths[0]), true, 'a warning, not an error');
+      return sidesWarned(warnings);
+    };
+    assert.deepEqual(await sides('flush'), ['left', 'top', 'right', 'bottom']);
+    assert.deepEqual(await sides('short'), ['right']);
+  });
+
+  it('refuses a drawing that the bleed would change, however little of it, and leaves no file', async () => {
+    for (const [html, size] of [['bleed-child.html', '300x200'], ['bleed-moved.html', '297x420mm']]) {
+      const dir = temp();
+      const outs = [join(dir, 'o.png'), join(dir, 'o.pdf')];
+      for (const out of outs) writeFileSync(out, 'an earlier run');
+      const argv = ['--size', size, '--out', outs[0], '--out', outs[1], '--bleed', '12px', join(fixtures, html)];
+      const { outputs, errors, warnings } = await renderFile(parseArgs(argv), browser);
+      assert.deepEqual([outputs, warnings, errors.length], [[], [], 1], html);
+      assert.match(errors[0].message, /^the bleed would change the drawing inside the cut: \d+ px .*html > body/, html);
+      assert.deepEqual(outs.map(existsSync), [false, false], html);
+    }
+  });
+
+  it('cuts at the bleed what is larger than the frame, shrinking nothing', async (t) => {
+    const { errors, warnings, paths } = await render('overflow.html', { names: ['o.pdf'], args: ['--bleed', '12px'] });
+    assert.deepEqual(errors, []);
+    assert.equal(warnings[0], 'the content is 600x600, larger than the 300x200 frame');
+    assertPdf(paths[0], 243, 168);
+    if (!hasPdftoppm) return t.diagnostic('pdftoppm is not here: the picture of the PDF was not looked at');
+    const seen = rasterize(paths[0]);
+    // The blue band ends 100 px into the frame, and both colours go to the right edge of the page.
+    assert.deepEqual(await pixel(seen, 320, 102), [0, 0, 255]);
+    assert.deepEqual(await pixel(seen, 320, 122), [0, 255, 0]);
+  });
+
+  it('keeps the colours, the sheet, the theme and the failures with bleed', async (t) => {
+    const atpage = await render('atpage.html', { names: ['o.pdf'], args: ['--bleed', '12px'] });
+    assert.deepEqual(atpage.errors, []);
+    assertPdf(atpage.paths[0], 243, 168);
+    const themed = await render('screen.html', { names: ['o.pdf'], args: ['--bleed', '12px', '--theme', 'dark'] });
+    assert.deepEqual(themed.errors, []);
+    if (hasPdftoppm) assert.deepEqual(await pixel(rasterize(themed.paths[0]), 1, 1), [0, 0, 128]);
+    else t.diagnostic('pdftoppm is not here: the colour was not looked at');
+    const broken = await render('broken.html', { names: ['o.pdf'], args: ['--bleed', '12px'] });
+    assert.match(broken.messages, /font not loaded: gone/);
+    assert.equal(existsSync(broken.paths[0]), false);
+  });
 
   it('writes a PNG and a PDF of exactly the size in px', async () => {
     const { outputs, errors, warnings, paths } = await render('screen.html', { names: ['o.png', 'o.pdf'] });

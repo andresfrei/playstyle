@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 13 and 15 are done. Next: unit 14 (graphic pieces: posts, posters, ads, invitations): its rules are accepted, in [rules-pieces.md](works/local-design/rules-pieces.md) (local-design-19, -20), and it is split in seven (local-design-21). Build 14a and 14e at the same time, each in its own worktree; then 14b, 14c and 14d; then 14f and 14g. Then 16, the pilot. Read `learned.md` of the work first.
+[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 13, 14a, 14e and 15 are done. Unit 14 is graphic pieces (posts, posters, ads, invitations): its rules are accepted, in [rules-pieces.md](works/local-design/rules-pieces.md) (local-design-19, -20), and it is split in seven (local-design-21). Next: build 14b, 14c and 14d at the same time, each in its own worktree, on `ctx.piece`, whose shape is at the top of `plugins/playstyle/pieces/formats.js`; then 14f and 14g. Then 16, the pilot. Read `learned.md` of the work first.
 
 Request from "Novedades de Claude Code" (playbook): the gate does not see files written through Bash. Answered for now with a rule in `~/.claude/CLAUDE.md` (local-design-8); the count that says whether the gate changes too is done before unit 16, see [request.md](works/gate-bash-writes/request.md). Send that session one result then, and remove this line.
 

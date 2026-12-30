@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13 and 15 are done. Next: 14a and 14e, at the same time; the rules of 14 are accepted (local-design-19). 16 comes last.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a, 14e and 15 are done. Next: 14b, 14c and 14d, at the same time; then 14f and 14g. 16 comes last.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -113,7 +113,7 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 14b | The six rules that change on a piece: contrast, smallest text and tracked capitals at the seen size, text cut by the edge, families without sizes, and the longest line | A passing and a failing fixture for each, a post with text of 24 px among the failing ones; every fixture of a screen gives what it gave | Pending |
 | 14c | Its text: `reflex/clear-margins`, `reflex/title-from-afar`, `reflex/few-words`, `finish/few-sizes` | A passing and a failing fixture for each, and a run on the poster of Huellitas ID, looked at by hand | Pending |
 | 14d | Its pictures and codes: `floor/text-on-picture`, `floor/scannable-code`, `finish/sharp-pictures` | As 14c, with real photos behind the text | Pending |
-| 14e | `render-file.js` exports a PDF with bleed | Fixtures: the page of an A3 is 303x426 mm, the ground reaches its edge, and nothing inside the cut moves | Pending |
+| 14e | `render-file.js` exports a PDF with bleed | Fixtures: the page of an A3 is 303x426 mm, the ground reaches its edge, and nothing inside the cut moves | Done |
 | 14f | `mock` draws a piece in `design/pieces/<piece>/`, up to its approval and its export | A trial with a post and a poster, in an app and in an empty project, with a fact that has no source | Pending |
 | 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f | Pending |
 | 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
