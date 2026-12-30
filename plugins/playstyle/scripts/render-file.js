@@ -26,6 +26,7 @@
 // that much on each side, up to 25 mm, so a cut slightly off leaves no white line. It needs a
 // .pdf among the --out; a PNG of the same run is the cut, as without it. Units and decimals as
 // in --size. Inside the cut the PDF is the same as without it: the layout is that of the cut.
+// The PDF marks the cut as its TrimBox and the sheet as its BleedBox, or a warning says it does not.
 // The bleed shows what the drawing places beyond its own edge (a photo with `inset: -3mm`), and
 // the page's background, the root's or the body's: a colour as it is, a gradient or an image
 // mirrored at each edge, so nothing inside is stretched. Where the ground does not reach, a

@@ -11,7 +11,7 @@
 //   <name>.png          the frame at 1:1, as render-file.js writes it
 //   <name>-seen.png     that picture reduced to the size it is seen at (the same one at scale 1)
 //   <name>-quarter.png  reduced to a quarter of the size it is seen at
-//   <name>.pdf          only for paper, with 3 mm of bleed on each side
+//   <name>.pdf          only for paper, with 3 mm of bleed on each side and the cut as its TrimBox
 // --timeout (30000 ms) is the budget of the render of each file.
 //
 // A file that fails leaves none of its four outputs, also none of an earlier run, and the others

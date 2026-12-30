@@ -4,6 +4,7 @@ import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspect, isBlank, oneLine, settle, watch } from '../mock/render.js';
+import { withTrimBox } from './pdf-boxes.js';
 
 // Chromium reaches nothing: every connection, loopback included, goes to a proxy that is not
 // there. Launch arguments, since request routing does not see sockets or WebRTC.
@@ -350,7 +351,14 @@ async function toPdf(page, size, content, bleed, browser, before) {
     preferCSSPageSize: Boolean(bleed),
     pageRanges: bleed ? '2' : '1',
   });
-  return { data, warnings };
+  if (!bleed) return { data, warnings };
+  try {
+    return { data: withTrimBox(data, { bleed: bleed.px, ...exact }), warnings };
+  } catch (error) {
+    // A Chromium that writes its PDFs another way: the print is right, only its mark is missing.
+    warnings.push(`the PDF does not mark its cut, so tell the printer that it is ${value.width}x${value.height} ${unit}: ${oneLine(error)}`);
+    return { data, warnings };
+  }
 }
 
 async function shoot(context, { browser, url, size, bleed, theme, outs, timeout }, watchers) {
