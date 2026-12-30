@@ -82,10 +82,13 @@ test('a piece runs no rule of use or movement, and a screen none of a piece', as
   const ran = async (url) => (await check(url, { widths: [390], rules: probe })).findings.map((f) => f.rule).sort();
   assert.deepEqual(await ran(page(PLAIN)), [
     'finish/heading-rhythm',
+    'finish/sharp-pictures',
     'finish/straggler',
     'floor/contrast',
     'floor/min-text-size',
     'floor/no-load-errors',
+    'floor/scannable-code',
+    'floor/text-on-picture',
     'floor/text-overflow',
     'reflex/line-length',
     'reflex/no-card-trio',

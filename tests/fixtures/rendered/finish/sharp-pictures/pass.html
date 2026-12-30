@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="piece">
+<meta name="playstyle:size" content="1080x1350">
+<title>Pictures with pixels enough</title>
+<style>
+  body { margin: 0; width: 1080px; height: 1350px; }
+  img, div { display: block; }
+  .shown { width: 400px; height: 300px; }
+  .ground { width: 320px; height: 240px; background: url("400x300.png") center / cover; }
+</style>
+</head>
+<body>
+  <img class="shown" src="400x300.png" alt="">
+  <div class="ground"></div>
+  <!-- A vector is sharp at any size. -->
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Ccircle cx='5' cy='5' r='5'/%3E%3C/svg%3E" style="width: 600px; height: 600px" alt="">
+</body>
+</html>

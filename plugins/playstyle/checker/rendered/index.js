@@ -42,6 +42,9 @@ import * as reservedHelper from './finish/reserved-helper.js';
 import * as focusVisible from './floor/focus-visible.js';
 import * as movingContent from './floor/moving-content.js';
 import * as sameOnPhone from './finish/same-on-phone.js';
+import * as textOnPicture from './floor/text-on-picture.js';
+import * as scannableCode from './floor/scannable-code.js';
+import * as sharpPictures from './finish/sharp-pictures.js';
 
 export { DEFAULT_WIDTHS };
 const HEIGHT = 900;
@@ -66,6 +69,12 @@ const modules = [
   noLoadErrors,
   liveLinks,
   pageIdentity,
+  // The rules of a piece that read its pixels want it as it arrives: contrast has left it at the
+  // top and without its style. They leave it so too, and come after no-load-errors, since
+  // sharp-pictures asks for the pictures again.
+  textOnPicture,
+  scannableCode,
+  sharpPictures,
   minTextSize,
   lineLength,
   firstScreen,

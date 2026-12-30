@@ -369,7 +369,9 @@ export function installHelpers() {
     let e = el;
     for (; e && !(e instanceof SVGGraphicsElement); e = parentOf(e)) {
       const cs = getComputedStyle(e);
-      if (cs.display === 'inline' || cs.display === 'contents') continue; // no transform applies
+      // No transform applies to an inline box, unless it is a picture of its own.
+      const boxed = e.matches('img, canvas, video, iframe, object, embed');
+      if ((cs.display === 'inline' && !boxed) || cs.display === 'contents') continue;
       if (cs.transform !== 'none') scale *= scaleOf(new DOMMatrix(cs.transform));
       if (cs.scale !== 'none') {
         const [x, y = x] = cs.scale.split(' ').map(Number);
