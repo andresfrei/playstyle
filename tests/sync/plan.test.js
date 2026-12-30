@@ -250,7 +250,33 @@ test('partial: what a token keeps because the code lacks it, a property or a the
   const skipped = [{ name: 'line-height-base', value: 'calc(1em)', reason: 'not a value', location: 'a.css:3' }];
   const unread = planSync({ tokens: c, skipped }, current, { synced: SYNCED });
   assert.deepEqual(unread.unreadable.map((e) => e.name), ['type:Text/base']);
-  assert.deepEqual(unread.partial, [{ name: 'ground', lacks: 'sepia', value: '#f4ecd8' }]);
+  assert.deepEqual(unread.partial, [
+    { name: 'ground', lacks: 'sepia', value: '#f4ecd8' },
+    { name: 'type:Text/base', lacks: 'lineHeight', value: '24px', unread: true },
+    { name: 'type:Text/base', lacks: 'fontWeight', value: 400, unread: true },
+  ]);
+});
+
+test('partial: a theme that inherits the colour of the first one is not named', () => {
+  const current = first().tokens;
+  current.color.themes.push({ id: 'dark', name: 'Dark' });
+  current.color.tokens[0].value = { light: '#ffffff', dark: '#FFFFFF' };
+  assert.deepEqual(planSync(code(), current, { synced: SYNCED }).partial, []);
+  const c = code();
+  c.color.tokens[0].value = { light: '#fafafa' };
+  assert.deepEqual(planSync(c, current, { synced: SYNCED }).partial, [{ name: 'ground', lacks: 'dark', value: '#FFFFFF' }]);
+});
+
+test('renamed: an unbuilt token built under another name; a kept one is not asked about again', () => {
+  const c = code();
+  c.color.tokens.push({ name: 'primary', value: '#1f6b3a', usage: '' });
+  for (const [list, expected] of [['unbuilt', [{ from: 'brand', to: 'primary', value: '#1F6B3A' }]], ['kept', []]]) {
+    const current = first().tokens;
+    current.color.tokens.push({ name: 'brand', value: '#1F6B3A', usage: '' });
+    current.meta[list] = ['brand'];
+    const r = planSync(c, current, { synced: SYNCED });
+    assert.deepEqual([r.renamed, r[list]], [expected, ['brand']], list);
+  }
 });
 
 test('a theme renamed on the page keeps its name', () => {

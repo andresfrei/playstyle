@@ -216,18 +216,23 @@ function lacks(codeTokens, key, was, firstTheme) {
 }
 
 // The values that stay from the file in a token the code does have. A letter spacing is left out:
-// the reader never gives one, so nothing says that the code lacks it.
+// the reader never gives one, so nothing says that the code lacks it. So is a theme that holds the
+// colour the code gives for the first one: a sheet does not write again what the theme inherits.
+// `unread` marks a token in `unreadable` too: the code may have the value, written in a way the
+// reader does not take.
 function partialOf(code, current, unread) {
   const codeTokens = listed(code);
   const firstTheme = code.color?.themes?.[0]?.id;
   const out = [];
   for (const [name, was] of listed(current)) {
     const now = codeTokens.get(name);
-    if (!now || unread.has(name)) continue;
-    for (const lacksIt of missingIn(now, was, firstTheme)) {
-      if (lacksIt === 'letterSpacing') continue;
-      const held = was.kind === 'style' ? was.token : was.token.value;
-      out.push({ name, lacks: lacksIt, value: held[lacksIt] });
+    if (!now) continue;
+    const held = was.kind === 'style' ? was.token : was.token.value;
+    const base = was.kind === 'color' ? (isObject(now.token.value) ? now.token.value[firstTheme] : now.token.value) : undefined;
+    for (const missing of missingIn(now, was, firstTheme)) {
+      const value = held[missing];
+      if (missing === 'letterSpacing' || (typeof base === 'string' && String(value).toLowerCase() === base.toLowerCase())) continue;
+      out.push({ name, lacks: missing, value, ...(unread.has(name) ? { unread: true } : {}) });
     }
   }
   return out;
@@ -364,7 +369,8 @@ export function planSync(codeInput, currentInput, { synced, remove = [], keep = 
     if (!dropped.includes(name)) throw new Error(`\`${name}\` is not a token the code dropped (see removed, kept and unbuilt)`);
     if (remove.includes(name) && keep.includes(name)) throw new Error(`\`${name}\` is both kept and removed`);
   }
-  const renamed = renamedOf(report.removed, report.added, current, code);
+  // What was decided and not built is often built under another name.
+  const renamed = renamedOf([...report.removed, ...unbuilt], report.added, current, code);
   const inCode = listed(code);
   const record = (key, names) => {
     const list = [...new Set(names)].filter((n) => !inCode.has(n) && !remove.includes(n));
