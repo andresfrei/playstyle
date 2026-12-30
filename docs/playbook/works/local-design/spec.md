@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14g and 15 are done. Next: 16, the last one.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14g and 15 are done. Next: 16a to 16h, the last ones (local-design-24).
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -122,6 +122,13 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f3 | Done |
 | 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Done |
-| 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
+| 16a | `render-piece.js`: the PDF for paper says where it is cut (its TrimBox), and the warning on the bleed is not given when the ground does reach it | Fixtures: the TrimBox of an A3; a slanted and a rounded edge that cross the cut, with and without the ground behind | Pending |
+| 16b | `design-page.js`: a piece for paper with its size in mm, the default state of a screen first, and the states of an approved screen that are not approved, named | Fixtures for the three | Pending |
+| 16c | `capture.js` warns when a page overflows sideways, and the `.button` of the example of `components.md` has its `box-sizing` | Fixtures: a page that overflows at 390 and one that does not; the example's link is 44 px high | Pending |
+| 16d | `sync` says what it does not compare: a colour of the code outside `meta.paths.tokens`, a token kept that no code has yet, and a line height or weight that the code lacks | Fixtures for each notice, and one with nothing to say | Pending |
+| 16e | The pilot in an app with code | Step 2 of the Check | Pending |
+| 16f | The pilot in an empty project | Step 3 of the Check | Pending |
+| 16g | The pilot from another Claude account, which the owner opens | Step 4 of the Check | Pending |
+| 16h | `README.md`, `product.md` and `technology.md` say what is built | Read against the skills and the decisions; `npm test` | Pending |
 
-1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 14a and 14e are built at the same time, then 14b1, 14b2, 14c and 14d, which use 14a, then 14f and 14g, which use them all (local-design-21, -22): 14f1 and 14f2 at the same time, then 14f3 and 14g at the same time (local-design-23); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
+1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 14a and 14e are built at the same time, then 14b1, 14b2, 14c and 14d, which use 14a, then 14f and 14g, which use them all (local-design-21, -22): 14f1 and 14f2 at the same time, then 14f3 and 14g at the same time (local-design-23); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last: 16a to 16d at the same time, then 16e and 16f, which try them, then 16g, which goes on with the project of 16f, and 16h (local-design-24). After unit 11 the screens of an app are designed without claude.ai.
