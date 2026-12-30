@@ -186,6 +186,8 @@ test('the table of formats of piece.md is what formats.js gives', () => {
       least(RUNNING_TEXT_MIN, scale, paper),
       least(SHORT_TEXT_MIN, scale, paper),
       least(TITLE_MIN, titleScale, paper),
+      // Large text as floor/contrast takes it: 24 px, or 18.66 bold (18.7 once rounded).
+      `${least(24, scale, paper)}, bold ${least(18.7, scale, paper)}`,
       margins,
       String(format.words),
     ];

@@ -185,25 +185,7 @@ export async function check(page, ctx) {
     const range = document.createRange();
     const canvas = document.createElement('canvas').getContext('2d');
 
-    // How far the text of an element is turned, in radians.
-    const angleOf = (el) => {
-      const cs = getComputedStyle(el);
-      let angle = 0;
-      if (/^(vertical|sideways-rl)/.test(cs.writingMode)) angle += Math.PI / 2;
-      if (cs.writingMode === 'sideways-lr') angle -= Math.PI / 2;
-      let e = el;
-      for (; e && !(e instanceof SVGGraphicsElement); e = ps.parentOf(e)) {
-        const s = getComputedStyle(e);
-        if (s.display === 'inline' || s.display === 'contents') continue;
-        if (s.transform !== 'none') {
-          const m = new DOMMatrix(s.transform);
-          angle += Math.atan2(m.b, m.a);
-        }
-        if (s.rotate !== 'none') angle += (parseFloat(s.rotate.split(' ').at(-1)) * Math.PI) / 180;
-      }
-      const m = e?.getScreenCTM();
-      return m ? angle + Math.atan2(m.b, m.a) : angle;
-    };
+    const angleOf = ps.textAngle;
 
     // The box of the letters of one word, from the box the browser gives for it.
     const inkOf = (el, word, r, angle) => {
