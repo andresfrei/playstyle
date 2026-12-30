@@ -7,7 +7,8 @@
 //
 // On a graphic piece the size is the one at which the text is seen (pieces/formats.js), from the
 // size as drawn, transforms and viewBox included; the text of an SVG counts, each <text> a block.
-// Decoration (`aria-hidden`) counts too.
+// The characters of a block are those shown, the white space of the source collapsed. Ornaments
+// (dom.js) are left out. Known limit: the text of ::before and ::after is not seen.
 import { RUNNING_TEXT_MIN, SHORT_TEXT_MIN, seenSize } from '../../../pieces/formats.js';
 
 export const id = 'floor/min-text-size';
@@ -28,12 +29,17 @@ export async function check(page, ctx) {
         return document.body;
       };
       const range = document.createRange();
+      const lengthOf = (block) => {
+        const text = drawnSizes ? ps.textNodes(block).map(({ node }) => node.nodeValue).join('') : block.textContent;
+        return (drawnSizes ? text.replace(/\s+/g, ' ') : text).trim().length;
+      };
       const found = [];
       const seen = new Set();
       for (const { node, el } of ps.textNodes(document.body)) {
         if (seen.has(el)) continue;
         if (!drawnSizes && el.closest('svg')) continue;
         if (drawnSizes) {
+          if (ps.isOrnament(el)) continue;
           // Text that is not painted, as in the <defs> of an SVG, has no box.
           range.selectNodeContents(node);
           if (![...range.getClientRects()].some((r) => r.width > 0 && r.height > 0)) continue;
@@ -42,7 +48,7 @@ export async function check(page, ctx) {
         const own = parseFloat(getComputedStyle(el).fontSize);
         const size = drawnSizes ? ps.drawnTextSize(el) : own;
         if (!drawnSizes && size >= runningMin) continue;
-        const functional = !!el.closest(FUNCTIONAL) || blockOf(el).textContent.trim().length < 60;
+        const functional = !!el.closest(FUNCTIONAL) || lengthOf(blockOf(el)) < 60;
         const min = functional ? shortMin : runningMin;
         if (drawnSizes || size < min) found.push({ selector: ps.selectorOf(el), size, own, min, functional });
       }

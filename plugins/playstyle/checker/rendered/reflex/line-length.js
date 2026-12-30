@@ -9,7 +9,8 @@
 //
 // A graphic piece counts only the maximum, on any block of its body that wraps, decoration
 // apart. There the lines are read as drawn: the average of all but the last one.
-// Known limits: rotated text and the text of an SVG are not counted.
+// Known limits: rotated text, the text of an SVG and the text of ::before and ::after are not
+// counted.
 export const id = 'reflex/line-length';
 export const elements = true; // it looks for the elements marked with data-mode itself
 
@@ -78,7 +79,13 @@ function checkPiece(page) {
     const range = document.createRange();
     const found = [];
     for (const [block, nodes] of blocks) {
-      const lines = []; // { top, left, chars }
+      const lines = []; // { last: the box of its last word, chars }
+      const backwards = getComputedStyle(block).direction === 'rtl';
+      // A word of another size has another top: it is on the line while the two boxes overlap
+      // by more than half the lower one, and it goes on in the direction of reading.
+      const follows = (a, b) =>
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2 &&
+        (backwards ? b.left <= a.left : b.left >= a.left);
       for (const node of nodes) {
         for (const word of node.nodeValue.matchAll(/\S+/g)) {
           range.setStart(node, word.index);
@@ -86,8 +93,10 @@ function checkPiece(page) {
           const r = range.getClientRects()[0];
           if (!r) continue;
           const line = lines.at(-1);
-          if (line && Math.abs(r.top - line.top) <= r.height / 2) line.chars += word[0].length + 1;
-          else lines.push({ top: r.top, chars: word[0].length });
+          if (line && follows(line.last, r)) {
+            line.chars += word[0].length + 1;
+            line.last = r;
+          } else lines.push({ last: r, chars: word[0].length });
         }
       }
       if (lines.length < 2) continue; // does not wrap

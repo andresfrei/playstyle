@@ -3,7 +3,8 @@
 // Capitals are `text-transform: uppercase`, or letters written so (two or more with a case), with a
 // positive letter-spacing; the text of an SVG counts.
 // Known limits: `font-variant: small-caps` and capitals drawn by the typeface itself are not seen;
-// an acronym alone in an element of a spaced sentence counts as a label.
+// an acronym alone in an element of a spaced sentence counts as a label; the text of ::before and
+// ::after is not seen. Ornaments (dom.js) are left out.
 import { seenSize } from '../../../pieces/formats.js';
 
 export const id = 'reflex/no-tracked-caps';
@@ -18,7 +19,9 @@ export async function check(page, { piece }) {
   const tracked = await page.evaluate(() => {
     const ps = window.__playstyle;
     const own = new Map();
-    for (const { node, el } of ps.textNodes(document.body)) own.set(el, `${own.get(el) ?? ''} ${node.nodeValue}`);
+    for (const { node, el } of ps.textNodes(document.body)) {
+      if (!ps.isOrnament(el)) own.set(el, `${own.get(el) ?? ''} ${node.nodeValue}`);
+    }
     const found = [];
     for (const [el, text] of own) {
       const cs = getComputedStyle(el);

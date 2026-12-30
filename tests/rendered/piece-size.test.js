@@ -236,6 +236,152 @@ test('text-overflow passes decoration cut on purpose when it says nothing of its
   await none(CUT, deco('***'));
 });
 
+const spread = (words) => [...words].map((c) => `<span>${c}</span>`).join('');
+
+test('decoration that says something new is text for every rule', async () => {
+  const faint = (words, more = '') => `<div aria-hidden="true" style="color:#aaa;font-size:24px;${more}">${words}</div>`;
+  const said = '<h1 style="margin:80px">Adopt at neural<b>mind</b>, Ado&shy;pción</h1><img alt="Benji the dog" width="50" height="50">';
+  const tracked = 'text-transform:uppercase;letter-spacing:2px';
+  for (const ids of [CONTRAST, SIZE, CAPS]) {
+    const style = ids === CAPS ? tracked : '';
+    await none(ids, said + faint('neuralmind adopcion', style));
+    await none(ids, said + faint('BENJI', style));
+    await none(ids, said + faint(spread('adopt'), style));
+    await count(1, ids, said + faint('Free food', style));
+    await count(ids === CAPS ? 5 : 5, ids, said + faint(spread('gatos'), style));
+  }
+  // Letters of an icon font name a picture.
+  await none(SIZE, faint('pets', "font-family:'Material Icons'"));
+  await count(1, SIZE, faint('pets'));
+});
+
+test('contrast leaves out the text of a logo', async () => {
+  await count(1, CONTRAST, '<p style="color:#aaa">Huellitas</p>');
+  await none(CONTRAST, '<p data-logo style="color:#aaa">Huellitas</p>');
+});
+
+test('contrast gives no colour for a ground it cannot tell', async () => {
+  const over = (ground, color = '#fff') =>
+    `${ground}<p style="position:absolute;left:100px;top:100px;margin:0;color:${color}">Adopt a friend</p>`;
+  const box = (more) => `<div style="position:absolute;left:0;top:0;width:900px;height:400px;${more}"></div>`;
+  const wrap = (more, inside) => `<div style="${more}">${inside}</div>`;
+  const dark = 'linear-gradient(#000,#111)';
+  for (const [what, body, style] of [
+    ['body gradient, no height', over(''), `body{background-image:${dark};height:0}`],
+    ['html gradient', over(''), `html{background-image:${dark}}body{height:0}`],
+    ['group over the ground', over(wrap('opacity:.08', box('background:#29734c')), '#111'), 'body{}'],
+    ['filter', over(box('background:#000;filter:brightness(2)'), '#111')],
+    ['clip path', over(box('background:#000;clip-path:inset(0)'), '#111')],
+    ['mask', over(box('background:#000;mask-image:linear-gradient(#000,transparent)'), '#111')],
+    ['backdrop filter', over(box('background:rgba(0,0,0,.5);backdrop-filter:blur(2px)'), '#333')],
+    ['filtered wrapper', over(wrap('filter:invert(1)', box('background:#000')), '#111')],
+    ['blob beside', over('<div style="position:absolute;left:100px;top:200px;width:300px;height:300px;background:#000;filter:blur(80px)"></div>', '#aaa')],
+    ['group of text and ground', wrap('opacity:.5', over(box('background:#000'), '#444'))],
+    ['group of svg text and circle', svg(`<g opacity="0.5"><circle cx="300" cy="300" r="290" fill="#000"/>${label('#444')}</g>`)],
+    ['two shapes in a group', svg(`<g opacity="0.5">${rect('#000')}${rect('#000')}</g>${label('#444')}`)],
+    ['nested svg', svg(`<svg width="50" height="50">${rect('#000')}</svg>${label('#222')}`)],
+    [
+      'markers',
+      svg(`<defs><marker id="m" markerWidth="20" markerHeight="20"><rect width="20" height="20"/></marker></defs><line x1="0" y1="330" x2="1080" y2="330" stroke="#000" stroke-width="4" marker-end="url(#m)"/>${label('#aaa')}`),
+    ],
+  ]) {
+    assert.deepEqual(await messages(CONTRAST, body, { style }), [], what);
+  }
+  // Still known: one translucent ground, and an opaque one over a blob or a gradient of the body.
+  await count(1, CONTRAST, over(wrap('opacity:.5', box('background:#000'))));
+  await count(1, CONTRAST, over(box('background:#000'), '#222'), { style: `body{background-image:${dark};height:0}` });
+  await count(1, CONTRAST, svg(`<g opacity="0.5">${rect('#000')}</g>${label('#fff')}`));
+});
+
+test('text-overflow follows the boxes that clip, and judges them by the ink', async () => {
+  // A box with overflow hidden that is not positioned lets its absolute child out.
+  const short = (more) => `<div style="overflow:hidden;width:100px;height:90px;${more}">${at(30, 5, 'Adopt')}</div>`;
+  await none(CUT, short(''));
+  await count(1, CUT, short('position:relative;'));
+  await count(1, CUT, short('transform:translateX(0);'));
+  // SVG text cut sideways by its own <svg>, inside the piece.
+  const [message] = await count(1, CUT, '<svg width="300" height="200"><text x="100" y="100" font-size="80">Adopt today</text></svg>');
+  assert.match(message, /cut off on the right by/);
+  // Whole letters whose font box crosses the box.
+  await none(CUT, '<svg width="600" height="110" viewBox="0 0 600 110" style="display:block;margin:100px"><text y="100" font-size="130">HOME</text></svg>');
+  await none(CUT, '<div style="overflow:hidden;margin:100px;font-size:200px;line-height:0.8">HOME</div>');
+  await count(1, CUT, '<div style="overflow:hidden;margin:100px;font-size:200px;line-height:0.5">HOME</div>');
+  // A font whose box is far taller than its letters.
+  const tall = '@font-face{font-family:tall;src:local("DejaVu Sans"),local("Liberation Sans"),local("Arial");ascent-override:150%;descent-override:60%}';
+  await none(CUT, '<div style="overflow:hidden;margin:100px;font:200px/1 tall">HOME</div>', { style: tall });
+});
+
+// A frame: nothing in its middle.
+const FRAME = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='108' height='135'><rect width='108' height='135' fill='none' stroke='red' stroke-width='4'/></svg>";
+
+test('text-overflow confirms by pixels that a covered line is hidden', async () => {
+  const text = at(100, 100);
+  const over = (more) => `${text}<div style="position:absolute;left:0;top:0;width:1080px;height:400px;${more}"></div>`;
+  const [message] = await count(1, CUT, over('background:#000'));
+  assert.match(message, /^Text is covered by /);
+  // An empty drawing, a transparent picture and a grain hide nothing.
+  await none(CUT, `${text}<svg style="position:absolute;left:0;top:0" width="1080" height="1350"></svg>`);
+  await none(CUT, `${text}<img src="${FRAME}" style="position:absolute;left:0;top:0;width:1080px;height:1350px">`);
+  await none(CUT, over('background:rgba(0,0,0,.95)'));
+});
+
+test('text-overflow reports one covered word, or a clear part of it', async () => {
+  const title = at(100, 100, 'Adopt <span id="w">today</span>');
+  // The box of the word, from the page itself.
+  const box = await (async () => {
+    const probe = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
+    await probe.goto(page(title));
+    const r = await probe.evaluate(() => document.getElementById('w').getBoundingClientRect().toJSON());
+    await probe.close();
+    return r;
+  })();
+  const patch = (left, width, more = 'background:#000', top = box.y - 10, height = box.height + 20) =>
+    `<div style="position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${height}px;${more}"></div>`;
+  const [half] = await count(1, CUT, title + patch(box.x + box.width / 2, 600));
+  assert.match(half, /part of "today" cannot be seen/);
+  const photo = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9' fill='green'/></svg>`;
+  const [whole] = await count(1, CUT, `${title}<img src="${photo}" style="position:absolute;left:${box.x - 5}px;top:${box.y}px;width:${box.width + 10}px;height:${box.height}px;object-fit:fill">`);
+  assert.match(whole, /covered by .*img.*: "today" cannot be seen/);
+  // A frame line across or down a word, and a grain over it, hide no clear part of it.
+  await none(CUT, title + patch(box.x, box.width, 'background:#000', box.y + box.height / 2, 4));
+  await none(CUT, title + patch(box.x + box.width / 2, 4));
+  const grain = 'background:radial-gradient(circle,rgba(0,0,0,.6) 1px,transparent 2px) 0 0/6px 6px';
+  await none(CUT, title + patch(0, 1080, grain, 0, 600));
+  await none(CUT, title + patch(0, 1080, `${grain};pointer-events:none`, 0, 600));
+  // White on white is not painted to the eye, and is not covered.
+  const white = at(100, 100, 'Adopt a friend', 'color:#fff');
+  await none(CUT, white + patch(0, 1080, grain, 0, 600));
+});
+
+test('text-overflow reports what covers the text of an SVG', async () => {
+  const drawing = `<svg width="1080" height="400" style="display:block">${label('#111', 'style="font-size:80px"')}</svg>`;
+  const div = '<div style="position:absolute;left:0;top:0;width:1080px;height:400px;background:#000"></div>';
+  await none(CUT, drawing);
+  await count(1, CUT, drawing + div);
+  await count(1, CUT, `<svg width="1080" height="400" style="display:block">${label('#111', 'style="font-size:80px"')}<rect x="0" y="0" width="1080" height="400" fill="#000"/></svg>`);
+});
+
+test('text-overflow leaves every box scrolled as it found it', async () => {
+  const body = '<div id="box" style="overflow:hidden;height:200px;margin:100px"><div style="height:1500px"></div><p>Adopt</p></div><script>document.getElementById("box").scrollTop = 30</script>';
+  const spy = { id: 'reflex/example', tier: 'reflex', check: async (p) => [{ selector: 'body', message: `${await p.evaluate(() => document.getElementById('box').scrollTop)}` }] };
+  const chosen = [rules.find((r) => r.id === CUT), spy];
+  const result = await checkUrls([page(body)], { widths: [390], settleMs: 0, browser, rules: chosen });
+  assert.equal(result.findings.find((f) => f.rule === spy.id).message, '30');
+});
+
+test('min-text-size counts the characters shown, not the indentation of the source', async () => {
+  const indented = `<p style="font-size:31px">We rescue dogs\n${' '.repeat(30)}and cats every week</p>`;
+  await none(SIZE, indented);
+  await none(SIZE, `<p style="font-size:31px">We rescue dogs and cats<span style="display:none">${RUNNING}</span></p>`);
+});
+
+test('a wrapper of no size around what is placed by hand hides nothing', async () => {
+  const wrapper = (more) => `<div style="width:0;height:0;${more}">${at(100, 100, 'Adopt a friend', 'font-size:20px')}</div>`;
+  await count(1, SIZE, wrapper(''));
+  await none(SIZE, wrapper('overflow:hidden;position:relative'));
+  await none(SIZE, '<span style="position:absolute;width:1px;height:1px;overflow:hidden;font-size:10px">Read aloud</span>');
+});
+
 const LENGTH = 'reflex/line-length';
 const long = 'we rescue dogs and cats in the city and we look for a home for each of them '.repeat(4);
 
@@ -248,7 +394,10 @@ test('line-length counts the maximum on any block of a piece that wraps', async 
   await none(LENGTH, block(200));
   await none(LENGTH, block(1000, 24, 'white-space:nowrap'));
   await none(LENGTH, `<div style="width:1000px;font-size:24px">Dogs<br>Cats<br>${'A home for each. '.repeat(3)}</div>`);
-  await none(LENGTH, `<div aria-hidden="true">${block(1000)}</div>`);
+  await none(LENGTH, `<div aria-hidden="true">${block(1000)}</div><div style="width:600px">${long}</div>`);
+  // A larger word inside a line does not split it.
+  const big = long.replaceAll('look', '<span style="font-size:44px">look</span>');
+  await count(1, LENGTH, `<div style="width:1100px;font-size:24px;line-height:2">${big}</div>`);
   await count(1, LENGTH, block(1000, 18), { size: A3 });
   await none(LENGTH, block(1000), { size: null });
 });

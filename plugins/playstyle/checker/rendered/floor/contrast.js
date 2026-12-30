@@ -8,7 +8,8 @@
 // - Text: every visible text node, with the opacity of its ancestors applied. Disabled
 //   controls are exempt. On a graphic piece, large text is decided with its seen size, and
 //   the text of an SVG takes its fill, over the solid shapes behind it (dom.js). Text with no
-//   one colour or an unknown background is skipped.
+//   one colour or an unknown background is skipped, and so are ornaments (dom.js) and the
+//   text of a logo (`data-logo`), which WCAG exempts. The text of ::before and ::after is not seen.
 // - Icons: only an <svg> with no text that is the only content of a button or link
 //   (an icon next to a label is decoration). Skipped when the icon uses more than one
 //   colour, because then the glyph may sit on a shape of its own.
@@ -40,6 +41,7 @@ export async function check(page, ctx) {
       if (seen.has(el)) continue;
       seen.add(el);
       if (el.closest('[disabled], [aria-disabled="true"]')) continue;
+      if (scale !== null && (ps.isOrnament(el) || el.closest('[data-logo]'))) continue;
       const cs = getComputedStyle(el);
       const fg = scale === null ? ps.parseColor(cs.webkitTextFillColor || cs.color) : ps.textColor(el);
       if (!fg) continue;
