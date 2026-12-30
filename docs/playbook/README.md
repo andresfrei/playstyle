@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 15 are done, graphic pieces (posts, posters, invitations) the last of them (local-design-19 to -23). Next: 16a to 16d, small corrections that the trials left, built at the same time; then the pilot, 16e to 16g, and the pages, 16h (local-design-24). Read `learned.md` of the work first: its lines with "unit 16" say what each of them has to look at.
+[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 15 are done, and 16a to 16d, the corrections that the trials left (local-design-25). Next: the pilot, 16e (puntoverde, on a new worktree of it from its `main`: `../puntoverde-pilot` is of the work mocks) and 16f (an empty project), then 16g, which the owner opens from another account, and the pages, 16h (local-design-24). Read `learned.md` of the work first: its lines with "unit 16" say what each of them has to look at.
 
 Open, for the owner: whether `plugin.json` declares playbook in `dependencies`, a suggestion of the closed request [gate-bash-writes](works/gate-bash-writes/request.md), whose result waits there for the session "Novedades de Claude Code" (playbook), which was not open on 2026-12-30.
 
