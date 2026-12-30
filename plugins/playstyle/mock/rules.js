@@ -74,7 +74,10 @@ const nearestBy = (entries, score) => {
 
 const named = (nearest) => (nearest ? `; nearest: ${nearest.name} (${nearest.value})` : '');
 
-export function judge(decl, { system, vars, where, report }) {
+// The kinds that come from the scales of an app, which a graphic piece does not have.
+export const APP_SCALES = new Set(['font-size', 'spacing', 'radius']);
+
+export function judge(decl, { system, vars, where, piece, report }) {
   const { prop } = decl;
   const property = decl.label ?? prop;
   const raw = decl.value.replace(/!\s*important\s*$/i, '').trim();
@@ -89,6 +92,13 @@ export function judge(decl, { system, vars, where, report }) {
     spacing: system.spacing.length > 0,
     radius: system.radius.length > 0,
     shadow: system.shadows.length > 0,
+  };
+
+  // On a piece such a kind is not compared, and that it was left out is said.
+  const leftOut = (kind) => {
+    if (!piece || !APP_SCALES.has(kind)) return false;
+    if (has[kind]) report.left(kind);
+    return true;
   };
 
   // A var() that stays unresolved passes when it names a token.
@@ -193,7 +203,7 @@ export function judge(decl, { system, vars, where, report }) {
   // ---- type
 
   const fontSize = (node) => {
-    if (!has['font-size']) return;
+    if (leftOut('font-size') || !has['font-size']) return;
     if (node.type === 'word' && SIZE_KEYWORD.test(node.value)) skip(node.value, 'a size keyword is not compared');
     else length(node, 'font-size');
   };
@@ -301,7 +311,7 @@ export function judge(decl, { system, vars, where, report }) {
       return;
     }
     if (kind === 'spacing' || kind === 'radius') {
-      if (has[kind]) for (const node of nodes) length(node, kind);
+      if (!leftOut(kind) && has[kind]) for (const node of nodes) length(node, kind);
     } else if (kind === 'font-size') {
       for (const node of nodes) fontSize(node);
     } else if (kind === 'font-family') family(nodes);
@@ -323,7 +333,7 @@ export function judge(decl, { system, vars, where, report }) {
   else {
     const cut = {};
     for (const nodes of expand(parsed, vars, system, cut)) reading(nodes);
-    if (cut.done) skip(raw, CUT_REASON);
+    if (cut.done && !(piece && APP_SCALES.has(kindOf(prop)))) skip(raw, CUT_REASON);
   }
 }
 

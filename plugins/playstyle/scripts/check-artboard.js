@@ -30,6 +30,17 @@
 // included; <iframe>,
 // <object> and <embed>; and a page with <base href> has none of its sheets read.
 //
+// A plain page is a graphic piece (a post, a poster) when it declares the mode `piece` as the
+// rendered checker reads it: <meta name="playstyle-mode" content="piece">, or data-mode="piece" on
+// <html> or <body>, in that order. Its sizes belong to the piece, so it is compared in color,
+// font-family (that of the `font` shorthand too) and shadow, and not in font-size, spacing or
+// radius: no finding, nothing in notChecked and nothing in summary.checked of those, and one note
+// says which files and kinds were left out. A sheet is judged in the mode of each page that brings
+// it in, so one a piece and a screen share is judged for the screen whole. A sheet with no page,
+// and an artboard, have no mode. With --before, each earlier version is read in the mode it
+// declared, so a page that stopped being a piece has all its sizes listed as added; and so has a
+// sheet that only pieces brought in and a screen now does.
+//
 // Output (stdout): { findings: [{ file, line, column, kind, property, value, nearest, message }],
 // notChecked: [{ file, line, property, value, reason }], existing: [{ kind, value, nearest, count,
 // files }], notes, summary: { files, checked, total, byKind, existing: { findings, notChecked },

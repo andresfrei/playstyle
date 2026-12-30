@@ -49,11 +49,15 @@ export function positions(source) {
   return position;
 }
 
-// { elements: [{ name, attrs: Map name -> piece, offset, inSvg, body: piece|null }], broken: [{ offset, what }] }
+// What a browser with scripts does not take as elements of the page.
+const INERT = new Set(['template', 'noscript', 'iframe', 'noembed', 'noframes', 'xmp', 'plaintext']);
+
+// { elements: [{ name, attrs: Map name -> piece, offset, inSvg, inert, body: piece|null }], broken: [{ offset, what }] }
 export function tokenize(source) {
   const elements = [];
   const broken = [];
   let svg = 0;
+  let inert = 0;
   let i = 0;
   const skipTo = (mark, from, what) => {
     const end = source.indexOf(mark, from);
@@ -65,6 +69,8 @@ export function tokenize(source) {
     else if (source[i + 1] === '!' || source[i + 1] === '?') i = skipTo('>', i, 'a declaration that does not end');
     else if (source[i + 1] === '/') {
       if (/^<\/svg[\s>]/i.test(source.slice(i, i + 6)) && svg > 0) svg -= 1;
+      const closed = /^<\/([a-z]+)[\s/>]/i.exec(source.slice(i, i + 12))?.[1].toLowerCase();
+      if (INERT.has(closed) && inert > 0) inert -= 1;
       i = skipTo('>', i, 'a tag that does not end');
     } else if (!/[a-z]/i.test(source[i + 1] ?? '')) i += 1;
     else i = startTag(i);
@@ -120,7 +126,8 @@ export function tokenize(source) {
       if (!attrs.has(attr.toLowerCase())) attrs.set(attr.toLowerCase(), value);
     }
     if (name === 'svg' && !selfClosing) svg += 1;
-    const element = { name, attrs, offset: from, inSvg: svg > 0 || name === 'svg', body: null };
+    const element = { name, attrs, offset: from, inSvg: svg > 0 || name === 'svg', inert: inert > 0, body: null };
+    if (INERT.has(name)) inert += 1;
     elements.push(element);
     if (RAW.has(name) && !VOID.has(name)) {
       const close = new RegExp(`</${name}(?=[\\s/>])`, 'ig');
