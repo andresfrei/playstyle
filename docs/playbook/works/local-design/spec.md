@@ -139,8 +139,8 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 16e5 | The pilot in puntoverde: that screen built and compared | Step 2 of the Check | Pending |
 | 16e6 | The pilot in puntoverde: a colour changed in the code | Step 2 of the Check: it reaches `design.md`, the values and the page | Pending |
 | 16f1 | The pilot in an empty project: the design defined | Step 3 of the Check | Done |
-| 16f2 | The pilot in an empty project: the logo | Step 3 of the Check | In progress |
-| 16f3 | The pilot in an empty project: a screen, and a second one left as a draft for 16g | Step 3 of the Check | Pending |
+| 16f2 | The pilot in an empty project: the logo | Step 3 of the Check | Done |
+| 16f3 | The pilot in an empty project: a screen, and a second one left as a draft for 16g | Step 3 of the Check | In progress |
 | 16f4 | The pilot in an empty project: a landing page | Step 3 of the Check | Pending |
 | 16f5 | The pilot in an empty project: a post and a piece for paper | Step 3 of the Check | Pending |
 | 16g | The pilot from another Claude account, which the owner opens | Step 4 of the Check | Pending |
