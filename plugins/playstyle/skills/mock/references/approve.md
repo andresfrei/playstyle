@@ -1,10 +1,10 @@
 # The approval of a screen
 
-The approval of a drawing in `docs/playbook/design/screens/<screen>/` is saved beside it: `Status: Approved`, a picture of each approved state and a README from which another agent builds the screen. A session that knows only the repository can do all of this. `<plugin>`, `<scratch>` and the step numbers are those of `SKILL.md`.
+The approval of a drawing in `docs/playbook/design/screens/<screen>/`, or `docs/playbook/design/pages/<page>/` for a landing, where `landing.md` says what differs, is saved beside it: `Status: Approved`, a picture of each approved state and a README from which another agent builds the screen. A session that knows only the repository can do all of this. `<plugin>`, `<scratch>` and the step numbers are those of `SKILL.md`.
 
 ## 1. Find what is approved
 
-It is the drawing this session made, or the folder whose README has the title and the route that the owner's words mean, in `design/screens/*/`. Ask which when it is not clear. Read its README whole.
+It is the drawing this session made, or the folder whose README has the title and the route that the owner's words mean, in `design/screens/*/` or `design/pages/*/`. Ask which when it is not clear. Read its README whole.
 
 - **`Status: Approved` already:** see whether its pictures still show it, as "When a shared sheet changes an approved screen" says. When they do, say so with the decision's id and stop. When the screen now looks different, or the owner means states marked "not approved", this is a new approval.
 - **A cut approval:** a row of a `decisions.md` approves this folder, is not replaced, and its id is neither in `Status` nor in `Approved before:`. Once the owner has confirmed the pictures, go on with that row and write no other.
@@ -73,7 +73,7 @@ Status: Approved (<decision id>)
 Approved by [<decision id>](../../../works/<work>/decisions.md) on <date>.
 
 - Job: <what a person does here>
-- Route: <route, or none> - Mode: <Operate or Read> - Device: <device and size> - Scheme: <light, dark or both>
+- Route: <route, or none> - Mode: <Operate, Read or Landing> - Device: <device and size> - Scheme: <light, dark or both>
 - Reached from: <each screen and the link or button in it that opens this one, or "to define">
 
 Drawn, but not to be built: <each part, what is built in its place, and the id of the decision that says so, or none>
@@ -127,10 +127,10 @@ Report its `warnings`. Verify that every file and picture the README names exist
 **The line for CLAUDE.md.** The agent that builds sees only its brief, so the brief has to name the drawing. When neither the project's `CLAUDE.md` nor `.claude/rules/` says so yet, and no decision turned it down, offer with `AskUserQuestion` to add this line, shown in the question, and say why:
 
 ```text
-- A brief for a screen with an approved drawing in `docs/playbook/design/screens/` names that folder, and the screen is done only after `/playstyle:compare`.
+- A brief for a screen or a landing page with an approved drawing in `docs/playbook/design/screens/` or `docs/playbook/design/pages/` names that folder, and it is done only after `/playstyle:compare`.
 ```
 
-A project that has this line only for `docs/playbook/works/*/mocks/` is offered, on one yes, a single line that names both places in its stead. On a yes, write it in `CLAUDE.md`, creating it when missing; on a no, record a decision.
+A project that has this line for fewer places, such as only `docs/playbook/works/*/mocks/` or only `design/screens/`, is offered, on one yes, a single line that names them all in its stead. On a yes, write it in `CLAUDE.md`, creating it when missing; on a no, record a decision.
 
 **Report,** briefly, in the owner's language: the folder, the decision's id, the states not approved or not drawn, and what is left to define. Do not commit unless the project's own instructions say so; with nothing committed, say that another account does not see the approval until it is. A unit or a page of the wiki that waits for this approval is named and left to the owner: the screen may be only a part of it.
 
@@ -138,7 +138,7 @@ A project that has this line only for `docs/playbook/works/*/mocks/` is offered,
 
 Every screen links `tokens.css` and `components.css`, so a change there reaches approved ones.
 
-**Which screens:** those whose README says `Status: Approved` and whose HTML uses the class whose block changed; for a changed value, all of them.
+**Which screens:** those whose README says `Status: Approved` and whose HTML uses the class whose block changed; for a changed value, all of them. The landing pages in `design/pages/` count too: for each, compare each picture that its README lists, rendered at the Size of its row, so `screens/<screen>` below is `pages/<page>`.
 
 **Compare.** Render each approved state now, at the size of its `playstyle:size` and in the theme of its picture:
 

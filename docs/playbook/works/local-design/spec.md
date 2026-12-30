@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 12, 13a, 13b1 to 13b5, 15a and 15b are done. Next: 13c, from the rules the owner accepted (local-design-15); then 14, whose rules the owner accepts first; then 16.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 12, 13a, 13b1 to 13b5, 15a and 15b are done. Next: 13c1 and 13c2, from the rules the owner accepted (local-design-15); then 14, whose rules the owner accepts first; then 16.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -107,10 +107,11 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 13b3 | Its parts: `reflex/no-card-trio`, `reflex/no-false-steps`, `finish/label-on-one-line` | As 13b2 | Done |
 | 13b4 | Its page: `floor/live-links`, `finish/page-identity`, `finish/steady-pictures` | As 13b2 | Done |
 | 13b5 | Its movement and its phone: `floor/moving-content`, `finish/same-on-phone` | As 13b2 | Done |
-| 13c | `mock` draws a landing in `design/pages/<page>/` | A trial in an app and in an empty project, with a proof that has no source | Pending |
+| 13c1 | `mock` draws a landing in `design/pages/<page>/`, up to its approval | A trial in an app and in an empty project, with a proof that has no source | Done |
+| 13c2 | `critique`, `compare` and `sync` find a drawing in `design/pages/` too | A trial of `critique` and of `compare` on a landing drawn in the trials of 13c1 | Pending |
 | 14 | Graphic pieces: their rules, formats and export | The rules accepted by the owner, their fixtures, and a trial with a post and a poster | Pending |
 | 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Done |
 | 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
 
-1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c uses them all (local-design-16); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
+1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last. After unit 11 the screens of an app are designed without claude.ai.

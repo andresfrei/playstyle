@@ -12,10 +12,12 @@ const read = (path) => readFileSync(join(plugin, path), 'utf8');
 const skill = read('skills/mock/SKILL.md');
 const approve = read('skills/mock/references/approve.md');
 const identity = read('skills/mock/references/identity.md');
+const landing = read('skills/mock/references/landing.md');
 const all = [
   skill,
   approve,
   identity,
+  landing,
   read('skills/mock/references/components.md'),
   read('skills/mock/references/screen-example.md'),
 ];
@@ -50,6 +52,7 @@ test('every script the skill runs exists, and takes the flags it is given', () =
 test('every reference file the skill sends to exists', () => {
   const named = [...skill.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/(skills\/[\w./-]+\.md)/g)].map((found) => found[1]);
   assert.ok(named.includes('skills/mock/references/identity.md'));
+  assert.ok(named.includes('skills/mock/references/landing.md'));
   for (const path of named) assert.ok(existsSync(join(plugin, path)), path);
 });
 
@@ -87,4 +90,44 @@ test('the README template of an approval gives the page its status and picture',
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+const blockOf = (text, kind) => new RegExp(`^\`\`\`${kind}\\n([\\s\\S]*?)^\`\`\`$`, 'm').exec(text)[1];
+
+test('the rules landing.md names exist, and the critic ones are those of a landing', () => {
+  const rules = JSON.parse(read('rules/rules.json'));
+  const byId = new Map(rules.map((rule) => [rule.id, rule]));
+  const named = new Set(landing.match(/\b(?:floor|reflex|finish)\/[a-z0-9-]+/g));
+  for (const id of named) assert.ok(byId.has(id), `no rule ${id}`);
+  const critic = (rule) => rule.checks.includes('critic');
+  assert.deepEqual(
+    [...named].filter((id) => critic(byId.get(id))).sort(),
+    rules.filter((rule) => rule.modes?.includes('landing') && critic(rule)).map((rule) => rule.id).sort(),
+  );
+});
+
+test('the README template of a landing gives the page its title and status', () => {
+  const template = blockOf(landing, 'markdown').replaceAll('<Page title>', 'Home');
+  const root = mkdtempSync(join(tmpdir(), 'playstyle-landing-'));
+  try {
+    const page = join(root, 'pages/home');
+    mkdirSync(page, { recursive: true });
+    writeFileSync(join(page, 'README.md'), template);
+    writeFileSync(join(page, 'default.html'), '<title>Default</title>');
+    const [folder] = readGroups(openFolder(root)).find((group) => group.kind === 'pages').folders;
+    assert.equal(folder.title, 'Home');
+    assert.equal(folder.status, 'Draft');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the example landing has one h1 and uses the classes its CSS defines', () => {
+  const html = blockOf(landing, 'html');
+  const defined = new Set([...blockOf(landing, 'css').matchAll(/\.([a-z][\w-]*)/g)].map((found) => found[1]));
+  defined.add('button');
+  const used = [...html.matchAll(/class="([^"]*)"/g)].flatMap((found) => found[1].split(/\s+/));
+  assert.ok(used.length > 0);
+  for (const name of used) assert.ok(defined.has(name), `no style for .${name}`);
+  assert.equal(html.match(/<h1\b/g).length, 1);
 });
