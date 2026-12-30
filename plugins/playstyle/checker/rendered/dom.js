@@ -358,6 +358,76 @@ export function installHelpers() {
     return opacity;
   };
 
+  // What the rules of a graphic piece share.
+
+  const scaleOf = (m) => Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+
+  // How many px of the window one px of the element's own CSS takes: what `transform`, `scale`,
+  // `zoom` and the viewBox of an SVG do to it. 1 for a plain element.
+  ps.drawnScale = (el) => {
+    let scale = 1;
+    let e = el;
+    for (; e && !(e instanceof SVGGraphicsElement); e = parentOf(e)) {
+      const cs = getComputedStyle(e);
+      if (cs.display === 'inline' || cs.display === 'contents') continue; // no transform applies
+      if (cs.transform !== 'none') scale *= scaleOf(new DOMMatrix(cs.transform));
+      if (cs.scale !== 'none') {
+        const [x, y = x] = cs.scale.split(' ').map(Number);
+        scale *= Math.sqrt(Math.abs(x * y));
+      }
+    }
+    const zoom = (n) => n?.currentCSSZoom ?? 1;
+    // The matrix of an SVG element already holds everything around it, its zoom too.
+    const around = e?.getScreenCTM();
+    return around ? scale * scaleOf(around) * (zoom(el) / zoom(e)) : scale * zoom(el);
+  };
+
+  // The size of the text of an element as drawn, in px of the window. A rule about size gives it
+  // to `seenSize` of pieces/formats.js.
+  ps.drawnTextSize = (el) => parseFloat(getComputedStyle(el).fontSize) * ps.drawnScale(el);
+
+  // The colour of the letters of an element, [r, g, b, a], without the opacity around it. Null
+  // when it is not one colour (a gradient or a pattern in an SVG) or the letters have no fill.
+  ps.textColor = (el) => {
+    const cs = getComputedStyle(el);
+    if (!(el instanceof SVGElement)) return ps.parseColor(cs.webkitTextFillColor || cs.color);
+    if (cs.fill === 'none' || cs.fill.includes('url(')) return null;
+    const [r, g, b, a] = ps.parseColor(cs.fill);
+    return [r, g, b, a * Number(cs.fillOpacity)];
+  };
+
+  // The text nodes that say something: decoration, marked `aria-hidden`, is left out.
+  ps.spokenText = (root = document.body) => ps.textNodes(root).filter(({ el }) => !ps.isInert(el));
+
+  // The pictures marked with an attribute, and those whose file, id, class or description has a
+  // name for it, so that one nobody marked does not pass in silence.
+  const pictures = (attribute, name) =>
+    [...document.querySelectorAll(`[${attribute}], img, svg, canvas, object, embed, image`)].filter((el) => {
+      if (!ps.isRendered(el) || ps.isSrOnly(el)) return false;
+      if (el.hasAttribute(attribute)) return true;
+      if (el.closest(`[${attribute}]`)) return false;
+      const link = el.getAttribute('src') ?? el.getAttribute('data') ?? el.getAttribute('href') ?? '';
+      const file = link.startsWith('data:') ? '' : link.split(/[?#]/)[0].split('/').pop();
+      const title = el.localName === 'svg' ? el.querySelector(':scope > title')?.textContent : '';
+      const words = [file, el.id, el.getAttribute('class'), el.getAttribute('alt'), el.getAttribute('aria-label'), title];
+      return words.some((text) => text && name.test(text));
+    });
+
+  // The QR codes of a piece: [{ el, distance }]. `data-code="0.3m"` marks one and says from how
+  // far it is scanned, in metres; `distance` is null when that is not said or cannot be read.
+  // One marked as decoration counts too, since a phone scans it all the same.
+  ps.codes = () =>
+    pictures('data-code', /(^|[^a-z])qr(-?codes?)?([^a-z]|$)/i).map((el) => {
+      const found = /^\s*(\d+(?:\.\d+)?)m\s*$/.exec(el.getAttribute('data-code') ?? '');
+      return { el, distance: Number(found?.[1]) || null };
+    });
+
+  // The logos of a piece: `data-logo`, or a name for one. A logo marked `aria-hidden` is an ornament.
+  ps.logos = () =>
+    pictures('data-logo', /(^|[^a-z])(logo(type|tipo|mark)?s?|wordmark|isotipo|isologo)([^a-z]|$)/i).filter(
+      (el) => !ps.isInert(el),
+    );
+
   // The centre of the first line box of a node, scrolled into the middle of the
   // viewport when it is outside it. Null when it has no box in the viewport.
   ps.pointOf = (node, el) => {
