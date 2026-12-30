@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -110,6 +110,59 @@ test('capture reports a source that cannot load, without a shot', async (t) => {
     assert.deepEqual(shots, []);
     assert.equal(errors.length, 1);
     assert.equal(errors[0].width, 390);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('capture warns when the picture is wider than the window, and says why', async (t) => {
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch {
+    t.skip('Chromium is not available');
+    return;
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'playstyle-capture-'));
+  const shoot = async (name, body, ...args) => {
+    const file = join(dir, `${name}.html`);
+    writeFileSync(file, `<!doctype html><style>body{margin:0}</style>${body}`);
+    const { shots, errors } = await capture(parseArgs(['--out', dir, ...args, file]), browser);
+    assert.deepEqual(errors, []);
+    return shots;
+  };
+  const wide = '<div style="width:483px;height:50px;background:red"></div>';
+  const wider = 'the page is 483 px wide in a window of 390 px, so the picture is wider: ';
+  const warning = `${wider}it scrolls sideways`;
+  const cut = `${wider}the page cuts what is past the window, and a person does not see it`;
+  try {
+    const [phone, desktop] = await shoot('wide', wide, '--widths', '390,1440');
+    assert.deepEqual([phone.width, phone.warnings], [390, [warning]]);
+    assert.deepEqual(desktop.warnings, []);
+
+    const [twice] = await shoot('wide', wide, '--widths', '390', '--scale', '2');
+    assert.deepEqual(twice.warnings, [warning]);
+
+    const quiet = {
+      fits: '<p>Short</p>',
+      tall: '<div style="height:3000px"></div>',
+      inside: `<div style="overflow:hidden">${wide}</div>`,
+    };
+    for (const [name, body] of Object.entries(quiet)) {
+      const [shot] = await shoot(name, body, '--widths', '390');
+      assert.deepEqual(shot.warnings, [], name);
+    }
+
+    // The overflow cut on the root, on the body or on both: nobody can scroll to it, and the
+    // picture is wider all the same.
+    for (const at of ['html', 'body', 'html,body']) {
+      for (const how of ['hidden', 'clip']) {
+        const name = `${how}-${at.replace(',', '-')}`;
+        const [shot] = await shoot(name, `<style>${at}{overflow-x:${how}}</style>${wide}`, '--widths', '390');
+        assert.equal(readFileSync(shot.path).readUInt32BE(16), 483, name);
+        assert.deepEqual(shot.warnings, [cut], name);
+      }
+    }
   } finally {
     await browser.close();
   }
