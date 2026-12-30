@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="playstyle-mode" content="landing">
+  <title>A lazy picture in a fixed box of a page that scrolls itself</title>
+  <style>body { margin: 0; height: 4000px }</style>
+</head>
+<body>
+  <div style="position:fixed; top:700px; left:0"><img id="floating" src="photo.svg" alt="" width="200" height="150" loading="lazy"></div>
+  <script>addEventListener('load', () => scrollTo(0, 500));</script>
+</body>
+</html>

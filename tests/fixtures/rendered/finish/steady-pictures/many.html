@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="playstyle-mode" content="landing">
+  <title>Twenty five pictures with no place</title>
+</head>
+<body>
+  <section id="all"><img src="photo.svg" alt="" style="width:60px"></section>
+  <script>
+    // Lazy ones of the first screen give two findings each, so the limit falls between the two.
+    for (let i = 0; i < 24; i++) {
+      document.getElementById('all').insertAdjacentHTML('beforeend', '<img src="photo.svg" alt="" style="width:60px" loading="lazy">');
+    }
+  </script>
+</body>
+</html>

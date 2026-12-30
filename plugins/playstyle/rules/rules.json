@@ -226,6 +226,24 @@
     ]
   },
   {
+    "id": "floor/live-links",
+    "tier": "floor",
+    "requires": "Every link leads somewhere: no empty `href` or `#`, and an address inside the page names a part that exists",
+    "why": "A link that leads nowhere leaves the reader unable to get what it promised.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "playstyle spec"
+    ]
+  },
+  {
     "id": "floor/min-text-size",
     "tier": "floor",
     "requires": "Running text at least 13 px, functional text at least 11 px",
@@ -867,6 +885,43 @@
     "sources": [
       "Hallmark F14",
       "Taste Skill \"each form error sits under its own field\""
+    ]
+  },
+  {
+    "id": "finish/page-identity",
+    "tier": "finish",
+    "requires": "The page has its language, a title, a description and a picture for when its link is shared",
+    "why": "Without them a shared link shows no picture or text, and a screen reader may read the page in the wrong language.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "Hallmark F23"
+    ]
+  },
+  {
+    "id": "finish/steady-pictures",
+    "tier": "finish",
+    "requires": "Pictures keep their place while they load, and the ones of the first screen do not load late",
+    "why": "Text that jumps as pictures arrive makes the reader lose their place, and a late first picture leaves the opening empty.",
+    "checks": [
+      "rendered"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "modes": [
+      "landing"
+    ],
+    "sources": [
+      "unslop-ui 46",
+      "Hallmark 28a"
     ]
   },
   {

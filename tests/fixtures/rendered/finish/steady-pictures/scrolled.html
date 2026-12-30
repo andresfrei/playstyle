@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="playstyle-mode" content="landing">
+  <title>A picture that the first scroll reveals</title>
+  <style>body { margin: 0; height: 6000px } img, p { position: absolute; left: 0; top: 2000px }</style>
+</head>
+<body>
+  <img id="revealed" src="photo.svg" alt="" width="200" height="150" loading="lazy">
+  <p style="top:4000px">Far text, which the contrast rule scrolls to.</p>
+  <script>
+    // Far below on arrival; once the page is scrolled it comes up, and it stays there.
+    addEventListener('scroll', () => { document.getElementById('revealed').style.top = '300px'; }, { once: true });
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="playstyle-mode" content="landing">
+  <title>Pictures that move the page</title>
+  <style>
+    body { margin: 0 }
+    img, video { max-width: 100% }
+  </style>
+</head>
+<body>
+  <section>
+    <img id="bare" src="photo.svg" alt="">
+    <img id="width-only" src="photo.svg" alt="" width="300">
+    <img id="both-auto" src="photo.svg" alt="" width="800" height="600" style="width:auto; height:auto">
+    <img id="height-undone" src="photo.svg" alt="" height="200" style="height:auto">
+    <img id="ratio-no-width" src="photo.svg" alt="" style="aspect-ratio: 4 / 3">
+    <div><img id="percent" src="photo.svg" alt="" style="height:100%; width:100%"></div>
+    <div><div style="height:100%"><img id="percent-chain" src="photo.svg" alt="" style="height:100%; width:100%"></div></div>
+    <div style="min-height:100px"><img id="min-height" src="photo.svg" alt=""></div>
+    <div style="display:flex; align-items:center"><img id="row-centred" src="photo.svg" alt="" style="width:50%"><div style="height:60px">Text</div></div>
+    <img id="forty" src="square.svg" alt="" style="width:40px">
+    <img id="waiting" src="square.svg?later" alt="" loading="lazy" style="display:block; margin-top:9000px; width:100px">
+    <video id="video" src="clip.webm" style="width:100%"></video>
+    <video id="video-poster" src="clip.webm" preload="none" poster="photo.svg"></video>
+  </section>
+</body>
+</html>

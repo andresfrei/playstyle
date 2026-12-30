@@ -120,5 +120,12 @@
 - To check that each exemption of a rule has a test, copy `plugins` and `tests` to a scratch folder, link `node_modules` and take out one exemption per copy: several passing fixtures of 13b2 hid exemptions that nothing exercised.
 - `capture.js` leaves blank what a page reveals on scroll: scrolling it whole with `reducedMotion: 'reduce'` before the picture shows it.
 - coopera.ar draws its illustrations in HTML with small SVGs inside: a rule that looks for icons has to tell a drawing from an icon.
+- A rendered rule that judges the page as it arrives goes first in `modules` of `checker/rendered/index.js`: `floor/contrast` and `floor/visible-at-rest` scroll and fire the scroll reveals.
+- The rendered runner does not wait for a rule's `setup`: an `addInitScript` called there can arrive after the load.
+- Next.js adds a shadow root on every page, and `next dev` a visible one: that a page has a shadow root says nothing of where a link's target is.
+- A lazy image with no size that has not loaded has a box of 0 x 0, which `ps.isSrOnly` takes as hidden: a rule on pictures looks at `complete` first. A fixture for one needs an address of its own, since Chromium serves at once one it already loaded.
+- Chromium gives every `img` `overflow: clip`, and `getComputedStyle` lists the implicit rows in `grid-template-rows`, which `computedStyleMap` does not.
+- `floor/live-links` reports `#` and `javascript:void(0)` also with a click handler, as the rule's words say, and a hash router's `#about`: the way out is a `button` or `#/about`.
+- The tests of a rendered rule run it alone (`run` in `browser.js`), so what one rule does to the page of the next shows only in a test with all of them.
 - For 13b: on huellitasid.app and coopera.ar most of the text is hidden or moved off the page until it is scrolled to, so a rule that counts what is visible at rest counts too little there (129 words on the whole of huellitasid.app). unlink.lat hung Chromium on a screenshot and was not measured.
 - With a load average of 23, "the PNG has the frame's size from canvas.json" of `tests/mock/render-artboards.test.js` also ran out of its 10 s, beside the "120 links" test; alone it takes 1 s.
