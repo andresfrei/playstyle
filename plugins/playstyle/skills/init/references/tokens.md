@@ -41,7 +41,7 @@
 
 | Section of `design.md` | Goes to | Notes |
 |---|---|---|
-| Colours | `color.tokens` | One value as text when there is a single theme, and then `themes` holds only that one. `{name}` points to another colour |
+| Colours | `color.tokens` | One value as text when there is a single theme, and then `themes` holds only that one. A row with `-` in Dark is text too. `{name}` points to another colour |
 | Type | `type.families`, and one style per row | A style names its family by the key in `families`; with none it takes its group's |
 | Spacing | `spacing.tokens` | |
 | Shape | `radius.tokens` and `shadow.tokens` | Leave `shadow` out when there is none. A border width has no place here |

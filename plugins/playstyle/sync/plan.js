@@ -48,7 +48,19 @@ function mergeValue(before, next, firstTheme) {
       extra = true;
     }
   }
-  return extra || isObject(next) ? out : clone(next);
+  // `{ light: X }` and `X` are one value: the file keeps the form it has.
+  return extra || isObject(next) || sameJson(before, out) ? out : clone(next);
+}
+
+// The code's stack. A native theme names a family alone, with nowhere to write a fallback, so
+// the generic one that the file has after that same name stays.
+function mergeStack(before, next) {
+  if (typeof before !== 'string' || typeof next !== 'string') return next;
+  const names = (stack) => stack.split(',').map((name) => name.trim().replace(/^(["'])(.*)\1$/, '$2').toLowerCase());
+  const [first, fallback, ...rest] = names(before);
+  const code = names(next);
+  const generic = /^(?:(?:ui-)?(?:serif|sans-serif|monospace|rounded)|cursive|fantasy|system-ui)$/;
+  return code.length === 1 && code[0] === first && rest.length === 0 && generic.test(fallback ?? '') ? before : next;
 }
 
 function mergeList(codeFamily, currentFamily, report, firstTheme) {
@@ -101,7 +113,9 @@ function mergeType(code, current, report) {
   const codeType = code ?? {};
   const prev = current ?? {};
   const families = { ...clone(codeType.families ?? {}) };
-  for (const [key, stack] of Object.entries(codeType.families ?? {})) {
+  for (const [key, given] of Object.entries(codeType.families ?? {})) {
+    const stack = mergeStack(prev.families?.[key], given);
+    families[key] = stack;
     if (!(key in (prev.families ?? {}))) report.added.push(`type:family/${key}`);
     else if (prev.families[key] !== stack) report.updated.push({ name: `type:family/${key}`, from: prev.families[key], to: stack });
   }

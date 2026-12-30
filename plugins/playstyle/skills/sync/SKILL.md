@@ -35,7 +35,7 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
    node "${CLAUDE_PLUGIN_ROOT}/scripts/stray-colors.js" --tokens <scratch>/code.json <folder>...
    ```
 
-   - `outside`: colours that no token has. Open the files it names. One that defines colours for the rest of the code is a source you missed: add it and run the reader again, then this. Each colour it named must now be a token of `<scratch>/code.json`: a file listed as a source is no longer looked at here, so one the reader took nothing from is left out of the sources again, and of one it took only in part the missing colours are named in the report. Any other goes in the report by colour, with its places, as what the design does not know.
+   - `outside`: colours that no token has. Open the files it names. One that defines colours for the rest of the code is a source you missed: add it and run the reader again, then this. Each colour it named must now be a token of `<scratch>/code.json`: of a file listed as a source this looks only at the rules of a CSS sheet, not at its custom properties nor at a script, so one the reader took nothing from is left out of the sources again, and of one it took only in part the missing colours are named in the report. A token that only gives another name to a value the design already has, such as a map pin in the primary colour, is still the code's: name the pair in the report. Any other goes in the report by colour, with its places, as what the design does not know.
    - `copies`: a token's value written by hand, which will not follow when the token changes. Name them in one line.
    - `unread`: name it.
 
@@ -99,7 +99,7 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
    - `unknown`: a row whose token was not read from the code. When the reader's `skipped` names it, the code has it and its value could not be read: treat it as `unreadable` in step 4. Otherwise name it.
    - `empty`, `undocumented`: name them briefly; `init` completes them.
    - `notRead` (Layers and Motion): when the reader's `skipped` names one of them, compare with the code by eye and only report a difference.
-   - **On a first sync** (no JSON before), or where tables name no tokens, the script cannot see the values in prose or in those tables: read each colour and size they state against the code and treat it the same way.
+   - **On a first sync** (no JSON before, or one whose `meta.source` was `design`), or where tables name no tokens, the script cannot see the values in prose or in those tables: read each colour and size they state against the code and treat it the same way.
    - **Contrast,** on every run, since no script compares it: measure every pair of the Contrast column in one call, and put the true ratio in place of one that is not, followed by `(misses 4.5)` or `(misses 3)` when it misses, as `${CLAUDE_PLUGIN_ROOT}/skills/init/references/sections.md` says. A ratio is measured, never estimated. Name each pair that misses, and each the script cannot read.
 
      ```text

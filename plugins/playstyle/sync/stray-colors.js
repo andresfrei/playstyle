@@ -132,10 +132,12 @@ function literalsOf(value, names) {
 
 const linesIn = (text) => text.split('\n').length - 1;
 
-function cssColours(file, source) {
+// In a token file the custom properties are the tokens, and the rest is the app's own style.
+function cssColours(file, source, isSource) {
   const found = [];
   postcss.parse(source, { from: file }).walkDecls((decl) => {
     const prop = decl.prop.toLowerCase();
+    if (isSource && prop.startsWith('--')) return;
     const names = prop.startsWith('--') || isColorProp(unprefix(prop));
     const first = decl.source.start.line + linesIn(decl.raws.between ?? '');
     for (const { text, at } of literalsOf(decl.value, names)) {
@@ -263,7 +265,7 @@ export function strayColors(tokens, folders) {
     });
   }
   const files = [...new Set(found)]
-    .filter((file) => !isSource(file) && !inDesignDir(file))
+    .filter((file) => (!isSource(file) || extname(file).toLowerCase() === '.css') && !inDesignDir(file))
     .map((file) => ({ file, shown: posix(file) }))
     .sort((a, b) => (a.shown < b.shown ? -1 : 1));
 
@@ -274,7 +276,7 @@ export function strayColors(tokens, folders) {
     let colours;
     try {
       const source = readFileSync(file, 'utf8');
-      colours = extname(file).toLowerCase() === '.css' ? cssColours(file, source) : scriptColours(file, source);
+      colours = extname(file).toLowerCase() === '.css' ? cssColours(file, source, isSource(file)) : scriptColours(file, source);
     } catch (error) {
       unread.push({ file: shown, reason: error.message.split('\n')[0] });
       continue;
