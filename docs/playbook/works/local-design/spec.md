@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13 and 15 are done. Next: 14, whose rules the owner accepts first; then 16.
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13 and 15 are done. Next: 14a and 14e, at the same time; the rules of 14 are accepted (local-design-19). 16 comes last.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -57,7 +57,7 @@ A section that does not apply says so in one line. An existing `design.md` is ex
 - Publishing a design to claude.ai, and links to share it.
 - Editing by dragging on a canvas, and comments on the page.
 - Image generation, photo libraries and Figma (playstyle-13): photos and illustrations come from the owner. A logo or an icon drawn as SVG is not image generation.
-- Colour profiles and bleed for a professional printer: the PDF is RGB.
+- Colour profiles for a professional printer: the PDF is RGB. Its 3 mm of bleed are in scope (local-design-20).
 - Importing the existing projects: the work delivers `import`, and each project is imported when the owner asks (local-design-4).
 - Claude's artifacts for anything that is not design.
 
@@ -109,9 +109,15 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 13b5 | Its movement and its phone: `floor/moving-content`, `finish/same-on-phone` | As 13b2 | Done |
 | 13c1 | `mock` draws a landing in `design/pages/<page>/`, up to its approval | A trial in an app and in an empty project, with a proof that has no source | Done |
 | 13c2 | `critique`, `compare` and `sync` find a drawing in `design/pages/` too | A trial of `critique` and of `compare` on a landing drawn in the trials of 13c1 | Done |
-| 14 | Graphic pieces: their rules, formats and export | The rules accepted by the owner, their fixtures, and a trial with a post and a poster | Pending |
+| 14a | Graphic pieces ([rules-pieces.md](rules-pieces.md)): the table of formats as data, the seen size, and the mode of a piece in the catalogue and in `check-rendered.js`, which renders it at its own size and runs only the rules that hold; the five critic rules and the five of a landing | Fixtures: a piece gets no rule of use or movement, a screen gets none of a piece, and a size gives its seen size for a phone and for each distance | Pending |
+| 14b | The six rules that change on a piece: contrast, smallest text and tracked capitals at the seen size, text cut by the edge, families without sizes, and the longest line | A passing and a failing fixture for each, a post with text of 24 px among the failing ones; every fixture of a screen gives what it gave | Pending |
+| 14c | Its text: `reflex/clear-margins`, `reflex/title-from-afar`, `reflex/few-words`, `finish/few-sizes` | A passing and a failing fixture for each, and a run on the poster of Huellitas ID, looked at by hand | Pending |
+| 14d | Its pictures and codes: `floor/text-on-picture`, `floor/scannable-code`, `finish/sharp-pictures` | As 14c, with real photos behind the text | Pending |
+| 14e | `render-file.js` exports a PDF with bleed | Fixtures: the page of an A3 is 303x426 mm, the ground reaches its edge, and nothing inside the cut moves | Pending |
+| 14f | `mock` draws a piece in `design/pieces/<piece>/`, up to its approval and its export | A trial with a post and a poster, in an app and in an empty project, with a fact that has no source | Pending |
+| 14g | `critique`, `compare` and `sync` find a drawing in `design/pieces/` too | A trial of `critique` on a piece drawn in the trials of 14f | Pending |
 | 15a | A script saves a rendered artboard as plain HTML with its fonts and images, cleaned, and compares its picture with the canvas's | Fixtures with a script, a handler, a remote address and an embedded page, none of which is left, and one that cannot be cleaned, refused and named | Done |
 | 15b | `import`: the chosen screens of a canvas, saved in `design/` with their README | Step 5 of the Check | Done |
 | 16 | The pilot, and `README.md`, `product.md` and `technology.md` | Steps 2, 3 and 4 of the Check | Pending |
 
-1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
+1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 14a and 14e are built at the same time, then 14b, 14c and 14d, which use 14a, then 14f and 14g, which use them all (local-design-21); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last. After unit 11 the screens of an app are designed without claude.ai.
