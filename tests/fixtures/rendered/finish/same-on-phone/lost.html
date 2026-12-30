@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>Lost on the phone, one case at a time</title>
+<style>
+  .narrow { display: none; }
+  .flex { flex-wrap: wrap; }
+  .wide.flex { display: flex; }
+  @media (max-width: 600px) {
+    .wide, .wide.flex { display: none; }
+    .narrow { display: block; }
+    .narrow.flex { display: flex; }
+    .shut { height: 0; overflow: hidden; }
+  }
+</style>
+</head>
+<body>
+  <!-- Each child of body is one case: the test keeps one and removes the others. -->
+  <figure class="wide" id="testimonial"><blockquote data-words="quote 45"></blockquote><img alt="Ana" width="80" height="80" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'/%3E"></figure>
+  <div id="flex"><p class="wide flex" id="in-order"></p><p class="narrow flex" id="turned"></p></div>
+  <header class="wide" id="opening"><h1>Welcome</h1><p data-words="opening 45"></p></header>
+  <article class="wide" id="story"><header data-words="story 45"></header></article>
+  <div class="shut" id="shut" data-words="shut 45"></div>
+  <div id="margins"><p class="wide" id="boxes"></p></div>
+  <div id="split"><p class="wide" data-words="split 45"></p><p class="narrow" id="reversed"></p></div>
+  <script>
+    const words = (name, count) => Array.from({ length: count }, (_, i) => `${name}${i + 1}`);
+    for (const el of document.querySelectorAll('[data-words]')) {
+      const [name, count] = el.dataset.words.split(' ');
+      el.textContent = words(name, Number(count)).join(' ');
+    }
+    const span = (word, margin) => {
+      const el = document.createElement('span');
+      el.style.cssText = `display: inline-block; margin-right: ${margin}px`;
+      el.textContent = word;
+      return el;
+    };
+    // Set apart by a margin, with no space in the markup.
+    document.getElementById('boxes').append(...words('box', 45).map((w) => span(w, 4)));
+    // The same words on the phone, one box each, in the other order.
+    for (const word of words('split', 45).reverse()) document.getElementById('reversed').append(span(word, 0), ' ');
+    // A flex box of one span by word, with no space in the markup.
+    const spans = (id, list) =>
+      document.getElementById(id).append(...list.map((w) => Object.assign(document.createElement('span'), { textContent: w })));
+    spans('in-order', words('flex', 45));
+    spans('turned', words('flex', 45).reverse());
+  </script>
+</body>
+</html>

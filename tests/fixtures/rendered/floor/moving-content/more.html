@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>Other things that move</title>
+<style>
+  div { width: 200px; height: 40px; margin: 0 0 8px; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+  @keyframes slow { 0% { transform: translateY(40px); } 60%, 100% { transform: none; } }
+  @keyframes hops { 0%, 20% { transform: none; } 50% { transform: translateY(20px); } 80%, 100% { transform: none; } }
+  @keyframes stops { 0%, 100% { transform: none; } 30%, 60% { transform: translateX(80px); } }
+  @keyframes creep { to { transform: translateX(3px); } }
+</style>
+</head>
+<body>
+  <div id="slow" style="animation: slow 10s linear">Moves for six of ten seconds</div>
+  <div id="hops" style="animation: hops 1s linear 8">Hops eight times, with short rests</div>
+  <div id="stops" style="animation: stops 10s linear">Moves for seven of ten seconds, with one rest</div>
+  <div id="creep" style="animation: creep 30s linear">Creeps a few pixels for half a minute</div>
+  <div id="picture" role="img" aria-label="The shop front" style="background-image: url(data:image/gif;base64,R0lGODlhAQABAAAAACw=); animation: slide 8s linear infinite"></div>
+  <section><marquee id="logos"><img alt="Our partner" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="60" height="30"></marquee></section>
+  <div id="variable" style="--shift: 40px">Moved by a property of its own</div>
+  <section>
+    <div id="outer" style="height: 100px; animation: slide 8s infinite">
+      A moving card
+      <div id="inner" style="animation: slide 9s infinite reverse">with a moving line</div>
+    </div>
+  </section>
+  <script>
+    // An end delay keeps the finite ones from ending before the rule looks, on any machine.
+    for (const a of document.getAnimations()) {
+      if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.effect.updateTiming({ endDelay: 60000, fill: 'forwards' });
+    }
+    document.getElementById('variable').animate(
+      [{ transform: 'translateX(0)' }, { transform: 'translateX(var(--shift))' }],
+      { duration: 8000, iterations: Infinity },
+    );
+  </script>
+</body>
+</html>

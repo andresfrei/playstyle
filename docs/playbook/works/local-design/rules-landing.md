@@ -37,6 +37,8 @@ What the present rules already cover is not repeated below: content hidden until
 
 WCAG makes no exception for movement that is only decoration. This rule covers what carries content, since a Floor rule can never be waived; decoration still needs its reduced-motion fallback (`floor/reduced-motion`).
 
+Measured when they were built: `floor/live-links` reports nothing on the four landings. `floor/moving-content` reports one thing, the sample document that floats without end in the first section of coopera.ar, at 820 and 1440 px.
+
 ## Reflex (10)
 
 | Id | Requires | Check | Sources |
@@ -69,7 +71,7 @@ WCAG makes no exception for movement that is only decoration. This rule covers w
 | finish/steady-pictures | Pictures keep their place while they load, and the ones of the first screen do not load late | rendered | unslop-ui 46; Hallmark 28a |
 
 - `finish/label-on-one-line`, measured when it was built: a button of coopera.ar wraps at 390 and 1440 px, and two labels of playbook.neuralmind.lat at 820.
-- `finish/page-identity` and `finish/steady-pictures`, measured when they were built: nothing on the four.
+- `finish/page-identity`, `finish/steady-pictures` and `finish/same-on-phone`, measured when they were built: nothing on the four.
 
 In a drawing, `<title>` names the state, so the texts of `finish/page-identity` are written in the `README.md` of the page and the rule runs on the built page.
 

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>The phone says less</title>
+<style>
+  @media (max-width: 600px) { .wide { display: none; } }
+</style>
+</head>
+<body>
+  <main>
+    <h1>Everything for your shop</h1>
+    <p id="small" class="wide" data-words="beta 10"></p>
+    <p id="lost" class="wide" data-words="alfa 31"></p>
+  </main>
+  <script>
+    for (const el of document.querySelectorAll('[data-words]')) {
+      const [word, count] = el.dataset.words.split(' ');
+      el.textContent = Array.from({ length: Number(count) }, (_, i) => `${word}${i + 1}`).join(' ');
+    }
+  </script>
+</body>
+</html>

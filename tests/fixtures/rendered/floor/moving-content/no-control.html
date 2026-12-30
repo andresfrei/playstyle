@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>Buttons that are no control</title>
+<style>
+  @keyframes slide { to { transform: translateX(-50%); } }
+  #offers { animation: slide 8s infinite; }
+  #offers:hover { animation-play-state: paused; }
+</style>
+</head>
+<body>
+  <div id="offers">Offers of the day</div>
+  <button style="display: none">Pause</button>
+  <button aria-hidden="true">Pause</button>
+  <button disabled>Pause</button>
+  <div inert><button>Pause</button></div>
+  <button>Continue</button>
+  <button>Stopwatch</button>
+  <a href="#offers">Stop</a>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>The same words, never in a row</title>
+<style>
+  .narrow { display: none; }
+  @media (max-width: 600px) { .wide { display: none; } .narrow { display: block; } }
+</style>
+</head>
+<body>
+  <main>
+    <p id="lost" class="wide"></p>
+    <p id="other" class="narrow"></p>
+  </main>
+  <script>
+    const words = Array.from({ length: 45 }, (_, i) => `alfa${i + 1}`);
+    document.getElementById('lost').textContent = words.join(' ');
+    document.getElementById('other').textContent = words.reverse().join(' ');
+  </script>
+</body>
+</html>

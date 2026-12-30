@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>What other rules would disturb</title>
+<style>
+  body { margin: 0; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+  .bar, p { margin: 0; padding: 0 16px; }
+  .track { animation: slide 8s linear infinite; }
+  .bar:hover .track { animation-play-state: paused; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+</style>
+</head>
+<body>
+  <div class="bar"><div class="track" id="bar-track">Offers of the week</div></div>
+  <p id="once" style="animation: slide 30s linear">A long way across the page</p>
+  <p style="opacity: 0">Content waiting for a scroll</p>
+</body>
+</html>

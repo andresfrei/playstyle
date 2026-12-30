@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>Moves only under the pointer</title>
+<style>
+  body { margin: 0; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+  .box, p { margin: 0; padding: 0 16px; }
+  .box:hover { animation: slide 8s linear infinite; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+</style>
+</head>
+<body>
+  <div class="box">Point at me and I move</div>
+  <p style="opacity: 0">Content waiting for a scroll</p>
+</body>
+</html>

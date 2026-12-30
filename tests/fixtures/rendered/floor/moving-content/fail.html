@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="playstyle-mode" content="landing">
+<title>Moving content, no control</title>
+<style>
+  div, p, img, video { margin: 0 0 8px; }
+  .box { width: 200px; height: 40px; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+  @keyframes two { to { transform: translateX(2px); } }
+  @keyframes one-degree { to { rotate: 1deg; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes bounce { 50% { translate: 0 8px; } }
+  @keyframes grow { 50% { scale: 1.2; } }
+  @keyframes push { to { margin-left: 40px; } }
+  @keyframes drop { to { top: 30px; } }
+  @keyframes pan { to { background-position: 40px 0; } }
+  #track { display: flex; width: 400px; }
+  #track > span { flex: none; width: 100px; animation: slide 8s linear infinite; }
+</style>
+</head>
+<body>
+  <div class="box" id="long" style="animation: slide 5.1s linear">Just over five seconds</div>
+  <div class="box" id="twice" style="animation: slide 2.6s linear 2">Two turns of 2.6 seconds</div>
+  <div class="box" id="endless" style="animation: two 1s infinite">Two pixels without end</div>
+  <div class="box" id="turn" style="animation: one-degree 6s">One degree</div>
+  <div class="box" id="spin" style="animation: spin 6s linear infinite">Full turn</div>
+  <p class="box" id="bounce" style="animation: bounce 1s infinite">Scroll down</p>
+  <div id="picture"><img id="grow" alt="The product" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="100" height="60" style="animation: grow 2s infinite"></div>
+  <div><svg id="chart" role="img" aria-label="Sales by month" width="100" height="40" style="animation: bounce 2s infinite"><rect width="100" height="40"></rect></svg></div>
+  <div class="box" id="margin" style="animation: push 10s">Margin moves</div>
+  <div class="box" id="inset" style="position: relative; top: 0; animation: drop 10s">Inset moves</div>
+  <div class="box" id="scripted">Moved by a script</div>
+  <div id="photo" class="box" role="img" aria-label="The team at work" style="background-image: url(data:image/gif;base64,R0lGODlhAQABAAAAACw=); animation: pan 8s linear infinite"></div>
+  <div><div id="track"><span>First offer</span><span>Second offer</span><span>Third offer</span></div></div>
+  <div><marquee id="ticker">Latest news of the day</marquee></div>
+  <div><video id="looping" autoplay muted loop src="silent.webm"></video></div>
+  <div><video id="six" autoplay muted src="silent.webm"></video></div>
+  <script>
+    // An end delay keeps the finite ones from ending before the rule looks, on any machine.
+    for (const a of document.getAnimations()) {
+      if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.effect.updateTiming({ endDelay: 60000, fill: 'forwards' });
+    }
+    Object.defineProperty(document.getElementById('six'), 'duration', { value: 6 });
+    document.getElementById('scripted').animate([{ transform: 'none' }, { transform: 'translateY(20px)' }], { duration: 1000, iterations: Infinity });
+  </script>
+</body>
+</html>
