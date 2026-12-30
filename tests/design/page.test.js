@@ -234,6 +234,11 @@ test('sizes: px, mm and in, the default of each kind, and a wrong one with its w
     assert.deepEqual([found.size, found.warnings], [size, []], content);
     assert.ok(found.html.includes(`aspect-ratio: ${size.replace('x', ' / ')}; --ps-width`));
   }
+  // The size it is drawn at is told in its own unit.
+  const poster = frameOf({ 'pieces/p/poster-a3.html': sized('297x420mm') });
+  assert.equal(poster.size, '1123x1587');
+  assert.ok(poster.html.includes('<span class="ps-value">297 x 420 mm</span>') && !poster.html.includes('1123 x 1587<'));
+  assert.ok(frameOf({ 'pieces/p/post.html': sized('1080x1350') }).html.includes('<span class="ps-value">1080 x 1350</span>'));
   assert.equal(frameOf({ 'screens/s/a.html': drawing('a') }).size, '1280x800');
   assert.equal(frameOf({ 'pages/s/a.html': drawing('a') }).size, '1280x800');
   assert.equal(frameOf({ 'pieces/s/a.html': drawing('a') }).size, '1080x1080');
