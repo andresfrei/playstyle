@@ -1,5 +1,12 @@
 # Learned: local-design
 
+- The pilot of a screen (16e4, 16f3), stopped halfway. To correct in `skills/mock/SKILL.md`:
+  - step 3 recommends `import` also when the canvas is older than the design asked for, and does not say what goes on while the answer is pending;
+  - step 7 does not say what to do with a frame that every screen shares (header, menu) when only one screen is asked for;
+  - step 7 does not separate a real choice from the simplest form in a line that `design.md` keeps `Open`, nor who updates that line;
+  - step 8 does not say where a link to a screen not drawn points, nor that the icons and their licence are explained in `identity.md`;
+  - step 6: `design-page.js` warns about a folder with no HTML when the README is written first, which is expected.
+- An invented product asks the owner for rules of a business that does not exist, and reads as if an app was being built. A trial on one says so in each question, or decides its data by itself (16f3).
 - The pilot of the logo (16f2): three proposals, one chosen as it was, five versions. What only looking enlarged showed: hammers thinner than the letters, a handle that looked like a frog, and a mark blurred at 16 px, which a simpler drawing on whole pixels solved. The print versions with the letters as shapes do not exist: nothing here makes them.
 - `components.md` recommended the look of the code over a decided one that is not built yet, so an `init` that decides a new look was undone in the sheet that every new screen links. Now what is decided and not built is drawn as decided, with no question (16e3).
 - The pilot of `sync` (16e2), after a second run of `init`: 29 tokens decided and not built reached the drawings, and a second run changed no byte. What it found and is corrected: `stray-colors.js` did not look at the rules of a sheet that also holds the tokens (six colours of puntoverde's `styles.css`), and a family that the code names alone lost the generic one of the design. Left as they are: the visual page does not say which tokens are not built, shows a dark value for a token of an app with no dark theme, and its sample text is in English; one colour under two names in two sources (`ground` and `ground-light`) is told by no key.

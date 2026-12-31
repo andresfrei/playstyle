@@ -1,6 +1,6 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14g, 15 and 16a1 to 16d3 are done. Next: 16e and 16f, then 16g and 16h, the last ones (local-design-24).
+Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14g, 15, 16a1 to 16d3, 16e1 to 16e3, 16f1 and 16f2 are done. The owner goes on with the pilot by hand (local-design-28): no agent tries the skills for them. Next: what the owner finds is corrected; then 16h, the last one.
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -134,13 +134,13 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 16d3 | `sync` names what a token keeps from the design because the code lacks it: a line height, a weight, the value of a theme | Fixtures for each, and one with nothing to say | Done |
 | 16e1 | The pilot in puntoverde: `init` | Step 2 of the Check: `design.md`, no line lost | Done |
 | 16e2 | The pilot in puntoverde: `sync` | Step 2 of the Check: the values and the page; a second run changes nothing | Done |
-| 16e3 | The pilot in puntoverde: `mock` draws the main components from the code | Step 2 of the Check | In progress |
-| 16e4 | The pilot in puntoverde: a screen drawn and approved | Step 2 of the Check | Pending |
+| 16e3 | The pilot in puntoverde: `mock` draws the main components from the code | Step 2 of the Check | Done |
+| 16e4 | The pilot in puntoverde: a screen drawn and approved | Step 2 of the Check | In progress: the screen Lugares is a draft with only `default.html`, in `../puntoverde-local-design`; the owner tries it (local-design-28) |
 | 16e5 | The pilot in puntoverde: that screen built and compared | Step 2 of the Check | Pending |
 | 16e6 | The pilot in puntoverde: a colour changed in the code | Step 2 of the Check: it reaches `design.md`, the values and the page | Pending |
 | 16f1 | The pilot in an empty project: the design defined | Step 3 of the Check | Done |
 | 16f2 | The pilot in an empty project: the logo | Step 3 of the Check | Done |
-| 16f3 | The pilot in an empty project: a screen, and a second one left as a draft for 16g | Step 3 of the Check | In progress |
+| 16f3 | The pilot in an empty project: a screen, and a second one left as a draft for 16g | Step 3 of the Check | Stopped by the owner: the screen "Mis préstamos" is a draft in `../manija-piloto`, not committed there; whether 16f3 to 16f5 go on is `Open` (local-design-28) |
 | 16f4 | The pilot in an empty project: a landing page | Step 3 of the Check | Pending |
 | 16f5 | The pilot in an empty project: a post and a piece for paper | Step 3 of the Check | Pending |
 | 16g | The pilot from another Claude account, which the owner opens | Step 4 of the Check | Pending |
