@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 15 are done, and 16a to 16d, the corrections that the trials left (local-design-25). Next: the pilot, 16e1 to 16e6 (puntoverde, on the worktree `../puntoverde-local-design`: `../puntoverde-pilot` is of the work mocks) and 16f1 to 16f5 (an empty project), then 16g, which the owner opens from another account, and the pages, 16h (local-design-24, -26). Read `learned.md` of the work first: its lines with "unit 16" say what each of them has to look at.
+[local-design](works/local-design/spec.md): the design and the screens of a project live in its repository, as plain HTML, and claude.ai is no longer needed (local-design-1). Accepted on 2026-12-29. Units 1 to 15 are done, and 16a to 16d, the corrections that the trials left (local-design-25). The pilot is in the owner's hands (local-design-28): they try the skills in puntoverde, on the worktree `../puntoverde-local-design` (`../puntoverde-pilot` is of the work mocks), where the screen Lugares is a draft. Next: ask the owner how it went, correct what they found and the lines of `learned.md` with "to correct", and then the pages, 16h. `Open`: whether 16f3 to 16f5 and 16g go on. Launch no agent to try the skills.
 
 Open, for the owner: whether `plugin.json` declares playbook in `dependencies`, a suggestion of the closed request [gate-bash-writes](works/gate-bash-writes/request.md), whose result waits there for the session "Novedades de Claude Code" (playbook), which was not open on 2026-12-30.
 

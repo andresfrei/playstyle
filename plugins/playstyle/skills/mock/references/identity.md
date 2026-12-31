@@ -24,12 +24,12 @@ A run for icons only does steps 1, 8, 9 and 10.
 
 3. **The owner picks.** Give the absolute path of the sheet to open in the browser, and ask with `AskUserQuestion`, in the owner's language, with a recommended option, what is weak in each one, and a last option for none of them. Changes they ask for go round again, noted in the `Open:` line, with their words, before they are drawn. When the words do not say which part they mean ("one detail too many"), ask which, naming the parts. The logo they accept gets one row, as step 9 of `SKILL.md` says, written before the next question; the rounds before it get none. When they leave it for later, stop: write which one you recommend, and why, in the `Open:` line, and report.
 
-4. **Save the files** in `docs/playbook/design/assets/logo/`, under names of their own, and only the versions that the product needs: full logo (`logo.svg`), mark alone (`mark.svg`), each on dark (`-dark`) and in one colour (`-mono`), and the app icon (`app-icon.svg`), a square with its ground, also used as the favicon. On dark only when the product has a dark theme or shows it on a dark ground; in one colour when it is printed, stamped or set on a photo. `sync` copies the app's logos to this folder, so a file there is never written over. Each SVG:
+4. **Save the files** in `docs/playbook/design/assets/logo/`, under names of their own, and only the versions that the product needs: full logo (`logo.svg`), mark alone (`mark.svg`), each on dark (`-dark`) and in one colour (`-mono`), and the app icon (`app-icon.svg`), a square with its ground, also used as the favicon. On dark only when the product has a dark theme or shows it on a dark ground, and otherwise `## Logo` says on which grounds it goes; in one colour when it is printed, stamped or set on a photo. `sync` copies the app's logos to this folder, so a file there is never written over. Each SVG:
    - has `xmlns` (without it `<img>` shows nothing), a `<title>` and a `viewBox` fitted to the drawing. The width of `<text>` is only known once drawn: in `<scratch>`, render an HTML page that holds the SVG inline with a wide `viewBox`, links `tokens.css` by its `file://` path and names the family of the design, and read where the letters end;
    - holds no script, no `on*` attribute, no external reference and no `<use>` of another file;
    - has literal colours equal to the values of the tokens, those of the dark theme on dark, since an SVG seen through `<img>` reads no CSS variable. No script checks an `.svg` file: read each one against this list.
 
-   After steps 5 and 6, `design/components/logo.html` shows them all through `<img>`, with their names, clear space and minimum sizes, each on a ground fixed with `data-theme`, so the light version never sits on dark when the page changes theme: no script sees a logo that disappears into its ground. Then remove `logo-options.html`. When it was never committed, the proposals not picked are lost with it: move it to `<scratch>` instead, and give that path in the report.
+   After steps 5 and 6, `design/components/logo.html` shows them all through `<img>`, with their names, clear space and minimum sizes, each on a ground fixed with `data-theme`, so the light version never sits on dark when the page changes theme: no script sees a logo that disappears into its ground. Then remove `logo-options.html`. When it was never committed, the proposals not picked are lost with it: move it to `<scratch>/options/components/` instead, with a copy of `tokens.css` and `fonts/` in `<scratch>/options/`, which it links, and give that path in the report.
 
 5. **The name in letters.** An SVG shown by `<img>` loads no font from outside itself, not even a file beside it. When the letters are the brand's typeface, which is the usual case, write them as `<text>` with the family inside the file as a data URL, only from a file of `design/fonts/` whose licence allows it. Draw them as shapes only when the logo has letters of its own, built from simple geometry. In a product with no code nobody has brought the fonts yet. Take every family of `## Type`, since the sheets use them all, in the weights of its table, each from its package `@fontsource/<family>`, fetched as step 5 of `<plugin>/skills/sync/SKILL.md` says for a family that comes by address (licence, `latin` subset, its entry in `type.fonts`), and write the CSS with `node "<plugin>/scripts/tokens-css.js" docs/playbook/design/tokens.json`. Write the SVG with this line, where `FONT` stands for the data:
 
@@ -45,13 +45,13 @@ A run for icons only does steps 1, 8, 9 and 10.
 
    This works in a browser, also when it prints the page (tried in Chromium, from the disk). It is not made for a native app nor for a design or print program, which need the letters as shapes: say so in the report and in `## Logo`. With neither way, do not save the name as an SVG that would show another typeface.
 
-6. **Minimum size and contrast.** For each version, find the smallest size at which it is still read, on a light and on a dark ground. Write a page in `<scratch>` with the ground as `background`, `margin: 0` and the `<img>` at that very width and height, `display: block`, its `src` the `file://` path of the SVG. Render it at the same size and look at the PNG with `Read`:
+6. **Minimum size and contrast.** For each version, find the smallest size at which the name is still read and the idea still seen, on each ground it is used on. Several sizes fit on one page, each at whole pixels. Write a page in `<scratch>` with the ground as `background`, `margin: 0` and the `<img>` at that very width and height, `display: block`, its `src` the `file://` path of the SVG. Render it at the same size and look at the PNG with `Read`:
 
    ```text
    node "<plugin>/scripts/render-file.js" --size <W>x<H> --out <scratch>/<version>-<W>.png <scratch>/<page>.html
    ```
 
-   A picture that small says little on its own: look at it enlarged too, in a second page that shows the PNG eight times larger with `image-rendering: pixelated`. The app icon is looked at at 16 px, the size of a favicon; when it is not read there, simplify its drawing for that size, or say so. The mark on each ground it is used on has a contrast of at least 3:
+   A picture that small says little on its own: look at it enlarged too, in a second page that shows the PNG eight times larger with `image-rendering: pixelated`. The app icon is looked at at 16 px, the size of a favicon; when it is not read there, draw it simpler for that size, in a `viewBox` of 64 with the main edges on multiples of 4, which fall on whole pixels. The mark on each ground it is used on has a contrast of at least 3:
 
    ```text
    node "<plugin>/scripts/contrast.js" <mark colour> <ground colour> [...]
@@ -69,7 +69,7 @@ A run for icons only does steps 1, 8, 9 and 10.
 
 9. **Check** each sheet as step 5 of `references/components.md` says, and write the page as its step 6 says. The Reflex rules of `<plugin>/rules/rules.json` hold for a logo sheet too.
 
-10. **Report,** briefly, in the owner's language: the files, `docs/playbook/design/index.html`, and what was assumed. For a logo, say that nobody checked whether it resembles a registered brand: that search is the owner's. When "Open work" of `docs/playbook/README.md` still names as next what this run finished, say so. When the code later holds the logo, `sync` takes it from there.
+10. **Report,** briefly, in the owner's language: the files, `docs/playbook/design/index.html`, and what was assumed. For a logo, say that nobody checked whether it resembles a registered brand: that search is the owner's. When "Open work" of `docs/playbook/README.md` still names as next what this run finished, take it out there. When the code later holds the logo, `sync` takes it from there.
 
 ## Example
 
