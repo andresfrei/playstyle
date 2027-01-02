@@ -3,6 +3,7 @@
 // named here is not written. The text is printed here, from plain data, and never taken from the
 // page it came from.
 import { animationsIn, cleanSheet, cleanStyle, cleanValue, CssError, plain } from './clean-css.js';
+import { codeDistance, readMarks } from './marks.js';
 
 export class Refusal extends Error {}
 
@@ -174,9 +175,17 @@ function cleanAttributes(node, state) {
       if (style === null) drop('css');
       else if (style !== '') out.push([key, style]);
     } else if (/^data-[a-z0-9_.-]+$/.test(key)) {
-      // Kept only for a selector or an attr() that reads it.
+      // Kept for a selector or an attr() that reads it, and for the marks of the checker's rules.
       if (state.data.has(key)) out.push([key, value]);
-      else if (!RUNTIME_DATA.test(key)) drop('attribute');
+      else if (key === 'data-logo' && state.inBody) out.push([key, '']);
+      else if (key === 'data-code' && state.inBody && codeDistance(value) !== null) out.push([key, codeDistance(value)]);
+      // A mode that the head says again is not lost.
+      else if (key === 'data-mode' && (name === 'html' || name === 'body') && value === state.mode) continue;
+      else if (!RUNTIME_DATA.test(key)) {
+        // The checker no longer sees the code, so it is told.
+        if (key === 'data-code' && state.inBody) state.badCodes.add(value);
+        drop('attribute');
+      }
     } else if (
       EVERY.has(key) || /^aria-[a-z]+$/.test(key) ||
       (ns === 'html' && HTML_ATTRS.has(key)) || (ns === 'svg' && SVG_ATTRS.has(key)) ||
@@ -217,7 +226,7 @@ function cleanNode(node, state) {
     if (UNDRAWN.has(name)) {
       // A sheet is read apart, and so is not lost.
       const sheet = name === 'style' || (name === 'link' && /stylesheet/i.test(attribute(node, 'rel') ?? ''));
-      if (!sheet) drop(name === 'script' ? 'script' : 'element');
+      if (!sheet && !state.used?.has(node)) drop(name === 'script' ? 'script' : 'element');
       return null;
     }
     throw new Refusal(`<${name}> draws and cannot be kept`);
@@ -263,7 +272,8 @@ function write(node, depth, xml) {
 
 const oneText = (text) => sound(text).replace(/\s+/g, ' ').trim();
 
-// { html, removed }. `page` is what readTree gives; `sheets` are { css, base, wraps } in order.
+// { html, removed, warnings }. `page` is what readTree gives; `sheets` are { css, base, wraps } in
+// order; `size` is the frame in px.
 export function cleanPage(page, { sheets, resolve, size, title, pageUrl }) {
   const state = cleaning({ resolve, base: page.base && pageUrl ? page.base : null, pageUrl });
   const { root } = page;
@@ -290,17 +300,30 @@ export function cleanPage(page, { sheets, resolve, size, title, pageUrl }) {
     throw error instanceof CssError ? new Refusal(error.message) : error;
   }
   for (const [name] of css.matchAll(/data-[a-z0-9_.-]+/g)) state.data.add(name);
+  const marks = readMarks(root, size);
+  // With the <meta> gone, the data-mode the sheet keeps would count, and the file would say another
+  // mode than the page.
+  if (marks.shadowing !== null && state.data.has('data-mode')) {
+    throw new Refusal(
+      `<meta name="playstyle-mode"> says ${JSON.stringify(marks.shadowing.slice(0, 40))}, which is no mode: write operate, read, landing or piece`,
+    );
+  }
+  state.mode = marks.mode;
+  state.used = marks.used;
+  state.badCodes = new Set();
 
   for (const node of parts.head.c) {
     if (node.k === 'comment') state.drop('comment');
     if (node.k !== 'el' || node.n === 'title' || node.n === 'style') continue;
     if (node.n === 'link' && /stylesheet/i.test(attribute(node, 'rel') ?? '')) continue;
     const own = node.n === 'meta' && (attribute(node, 'charset') !== undefined ||
-      /^(viewport|playstyle:size)$/i.test(attribute(node, 'name') ?? ''));
+      /^(viewport|playstyle:size)$/i.test(attribute(node, 'name') ?? '') || marks.used.has(node));
     if (!own) state.drop(node.n === 'script' ? 'script' : 'element');
   }
 
+  state.inBody = true;
   const body = cleanNode(parts.body, state);
+  state.inBody = false;
   // A parser moves into <body> the space that follows it, so none is left at either end of it.
   while (body.c[0]?.k === 'text' && !body.c[0].v.trim()) body.c.shift();
   while (body.c.at(-1)?.k === 'text' && !body.c.at(-1).v.trim()) body.c.pop();
@@ -313,14 +336,19 @@ export function cleanPage(page, { sheets, resolve, size, title, pageUrl }) {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeText(oneText(title))}</title>`,
-    `<meta name="playstyle:size" content="${size.width}x${size.height}">`,
+    ...(marks.mode ? [`<meta name="playstyle-mode" content="${marks.mode}">`] : []),
+    `<meta name="playstyle:size" content="${marks.size}">`,
+    ...(marks.seen ? [`<meta name="playstyle:seen" content="${marks.seen}">`] : []),
     '<style>',
     `${css}</style>`,
     '</head>',
     `${write(body, 0, false)}</html>`,
     '',
   ].join('\n');
-  return { html, removed: state.removed };
+  const codes = [...state.badCodes].map(
+    (value) => `data-code ${JSON.stringify(value.slice(0, 40))} is not a distance such as 0.3m: the saved file does not mark the code`,
+  );
+  return { html, removed: state.removed, warnings: [...marks.warnings, ...codes] };
 }
 
 // { svg, removed }. An SVG file opened alone is a page that runs script.

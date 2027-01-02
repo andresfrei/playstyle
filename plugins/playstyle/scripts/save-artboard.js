@@ -31,6 +31,16 @@
 // What does not draw and goes (scripts, handlers, comments, attributes off the list) is counted by
 // kind in `removed`.
 //
+// What the checker and render-piece.js read is kept, written again in the <head> when it is known:
+// the mode (operate, read, landing or piece), from <meta name="playstyle-mode"> or else from
+// data-mode on <html> or <body>; on a piece, <meta name="playstyle:seen"> when pieces/formats.js
+// takes it, and in <meta name="playstyle:size"> the size as written (such as 297x420mm) when it is
+// the frame's. Everywhere else the size is the frame's in px. In <body>, data-logo is kept with no
+// value, and data-code when it is a distance such as 0.3m; one of the two that a sheet reads keeps
+// its value as written. Told in `warnings`: a size or a `seen` of a piece and a data-code that are
+// not kept as written. Refused: an unknown mode in the <meta> over a known data-mode that a sheet
+// reads, as the sheet would keep it and it would count.
+//
 // Not kept, so the pictures differ: how far a box was scrolled, a dialog opened as modal, an
 // indeterminate checkbox, a font or a rule added without a sheet. Only the frame is compared:
 // content below it is saved and not looked at.
