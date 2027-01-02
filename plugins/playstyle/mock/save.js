@@ -508,7 +508,7 @@ export async function saveArtboard(run, { artboard, target, shots }) {
         removed,
         ...compared,
         shots: shots ?? null,
-        warnings: shot.warnings,
+        warnings: [...shot.warnings, ...result.warnings],
       },
       fonts,
     };
