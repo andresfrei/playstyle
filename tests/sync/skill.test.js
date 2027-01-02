@@ -45,8 +45,8 @@ test('every script the skill runs exists, and takes the flags it is given', () =
   const commands = skill.split('\n').filter((line) => line.includes('/scripts/'));
   const used = new Set(commands.map((line) => /\/scripts\/([\w-]+\.js)/.exec(line)[1]));
   assert.deepEqual([...used].sort(), [
-    'contrast.js', 'design-page.js', 'design-values.js', 'read-tokens.js', 'stray-colors.js',
-    'sync-plan.js', 'tokens-css.js',
+    'contrast.js', 'design-page.js', 'design-values.js', 'read-tokens.js', 'serve-design.js',
+    'stray-colors.js', 'sync-plan.js', 'tokens-css.js',
   ]);
   for (const line of commands) {
     const name = /\/scripts\/([\w-]+\.js)/.exec(line)[1];

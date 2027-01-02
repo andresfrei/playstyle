@@ -33,7 +33,7 @@ test('every script the skill runs exists, and takes the flags it is given', () =
     for (const flag of flagsIn(line)) assert.ok(usageOf(name).includes(flag), `${name} does not take ${flag}`);
     return name;
   });
-  assert.deepEqual(names, ['save-artboard.js', 'check-artboard.js', 'design-page.js']);
+  assert.deepEqual(names, ['save-artboard.js', 'check-artboard.js', 'design-page.js', 'serve-design.js']);
   // A script named inside a sentence, with its flags.
   const inline = [...skill.matchAll(/`\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/([\w-]+\.js) ([^`]*)`/g)];
   assert.deepEqual(inline.map(([, name]) => name), ['render-file.js']);
