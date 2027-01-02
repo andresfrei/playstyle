@@ -56,7 +56,7 @@ Draw each component with its variants, sizes and states as plain HTML and CSS in
    node "<plugin>/scripts/design-page.js"
    ```
 
-7. **Show and report,** briefly, in the owner's language: `docs/playbook/design/index.html` and the files drawn; what the code lacks, what breaks a rule, what was assumed and what was not checked. Ask the owner to look and say what to change. Components have no `Status`. A second run with nothing new changes nothing.
+7. **Show and report,** briefly, in the owner's language: the links of the page and of the files drawn, as step 10 of `SKILL.md` says; what the code lacks, what breaks a rule, what was assumed and what was not checked. Ask the owner to look and say what to change. Components have no `Status`. A second run with nothing new changes nothing.
 
 ## Example
 

@@ -101,6 +101,6 @@ Run from the repository root. `<scratch>` is a new folder outside the repository
    node "${CLAUDE_PLUGIN_ROOT}/scripts/design-page.js"
    ```
 
-9. **Report,** briefly, in the owner's language: the folders and `docs/playbook/design/index.html` to open; what was left out or refused and why; what differs; the fonts; the values of step 8; what is still open; and the next step, to approve or go on with `mock`, or to judge with `critique`. Say that the canvas stays as it is, and that with nothing committed another account does not see any of this. When all the screens of the canvas are here, offer to note at its `Design canvas:` line of `design.md` that they were imported, and change no other line.
+9. **Report,** briefly, in the owner's language: the folders, and the links that `node "${CLAUDE_PLUGIN_ROOT}/scripts/serve-design.js" <file>...` gives for the page and each file brought (a small web server of the design folder and `design.md`, open to the local network), written whole and outside code marks, so they can be clicked; what was left out or refused and why; what differs; the fonts; the values of step 8; what is still open; and the next step, to approve or go on with `mock`, or to judge with `critique`. Say that the canvas stays as it is, and that with nothing committed another account does not see any of this. When all the screens of the canvas are here, offer to note at its `Design canvas:` line of `design.md` that they were imported, and change no other line.
 
 A second run on artboards whose `sha256` has not changed changes nothing.
