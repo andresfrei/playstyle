@@ -11,6 +11,7 @@ Decided in [playstyle-10](works/playstyle/decisions.md); versions checked on the
 | Tailwind classes and themes | A table of utilities of its own, and a reader that parses the theme (`@theme`, `tailwind.config` and its presets) and never executes it | Checked against Tailwind 4.3.5 and the NativeWind 4.2.1 preset | No new dependency, and running a project's Tailwind would run its configuration (tailwind-checker-4) |
 | Drawings | Plain HTML and CSS that open from the disk, rendered to PNG and PDF with the same Playwright | — | Any account and agent reaches them, with no server and no claude.ai (local-design-1) |
 | claude.ai | The claude-artifacts server's tools, only to read, and only in `import` | — | To bring what was drawn on a canvas (local-design-4) |
+| Design place | A line of the project's `design.md`, defined only in `skills/init/references/place.md`; no script reads it | — | One choice per project, beside the design it is about (design-place-3) |
 | Tests | `node:test` | built into Node | No test dependency |
 
 Delivery default: one branch and one pull request per unit (playstyle-11).

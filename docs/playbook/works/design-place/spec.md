@@ -67,8 +67,10 @@ Each unit also updates what it makes false in `product.md`, `technology.md` and 
 
 | # | Unit | Check | Status |
 |---|------|-------|--------|
-| 1 | The choice: the line, the question in `init`, `sync`, `mock` and `import`, and what each does without the tools | Tests on the texts; with `repository` or no line the steps are today's | Pending |
-| 2 | The saver keeps what a graphic piece needs, and takes components, logo and icons, for approvals and for `import` | Fixtures: a cleaned piece renders with `render-piece.js` and keeps its marks; a component and an SVG saved clean; a script or a remote address refused in each | Pending |
+| 1 | The choice: the line, the question in `init`, `sync`, `mock` and `import`, and what each does without the tools | Tests on the texts; with `repository` or no line the steps are today's | Done |
+| 2a | The saver keeps what a graphic piece needs: its mode, its size and where it is seen, and the marks its rules read | Fixtures: a cleaned piece, on a phone and on paper, renders with `render-piece.js` and keeps its marks | Pending |
+| 2b | The saver takes components: `components.css` and one HTML each | Fixtures: a component saved clean; a script or a remote address never reaches the saved files | Pending |
+| 2c | The saver takes logo and icons, as SVG in `design/assets/` | Fixtures: an SVG saved clean; a script or a remote address never reaches the saved file | Pending |
 | 3 | `sync` publishes the Design System artifact, also with no code | Tests on the plan and the text; one real publish of a fixture, with the owner's yes | Pending |
 | 4 | `mock` draws screens on the canvas, reads comments, and the approval saves the copy | Tests; with the owner, one screen from request to approved copy, with one comment answered | Pending |
 | 5 | `mock` draws landing pages and graphic pieces on the canvas | Tests: the artboard of each, as a fixture, passes its rules and is saved | Pending |
@@ -76,7 +78,7 @@ Each unit also updates what it makes false in `product.md`, `technology.md` and 
 | 7 | `critique` judges a draft of the canvas | Tests: a fixture of a canvas is rendered and reaches the critic's brief | Pending |
 | 8 | Changing the choice, both ways | Fixtures: an approved screen and a draft become artboards that pass the check, the approved copy unchanged and the draft's `README.md` marked; a component, a logo and a screen come back from a canvas | Pending |
 
-Units 1 and 2 change different files and are built at the same time. The rest go one after the other.
+Units 1 and 2a change different files and are built at the same time. The rest go one after the other: 2b and 2c change the same scripts as 2a (design-place-7). Until units 3 and 4 are built, a project that chooses `claude` is told that its canvas is not drawn or published yet.
 
 ## Check
 

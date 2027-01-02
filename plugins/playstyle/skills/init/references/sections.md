@@ -15,6 +15,7 @@
 ## Shape of the file
 
 - A new file starts with `# Design`. Every section is a flat `##` heading with the names below, in this order, so an old file and a new one have the same shape and other skills and the gate find them by name.
+- Between the title and the first `##` goes the line `Design place: repository` or `Design place: claude`, as `place.md`, beside this file, says.
 - Under each section are its **parts**. A file is judged part by part: a part is there when any line says it, under any wording, `Open:` and `Does not apply:` lines included.
 - A reason follows its statement as `Why: ...`, or sits in the table's Why column.
 - In a monorepo, say what is shared once and what differs as one bullet per app.
