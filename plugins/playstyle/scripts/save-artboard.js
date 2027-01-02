@@ -8,13 +8,32 @@
 //
 // <root> and <artboard> are as in render-artboards.js. <design> is the project's design folder.
 // <target> is relative to it: screens/<screen>/<state>.html, or the same under pages/ or pieces/,
-// each name in kebab-case. An existing target is refused without --replace. --shots receives the
-// canvas's picture and the saved file's, as <name>.canvas.png and <name>.saved.png. --timeout
-// (30000 ms) is the budget of each render of an artboard.
+// or components/<name>.html, each name in kebab-case. An existing target is refused without
+// --replace. --shots receives the canvas's picture and the saved file's, as <name>.canvas.png and
+// <name>.saved.png. --timeout (30000 ms) is the budget of each render of an artboard.
 //
 // Fonts go to <design>/fonts/ and images to <design>/assets/images/, each named with a hash of its
-// bytes, so the same file is written once. Only the target is ever written over: a font or an image
-// that is there with other bytes refuses the artboard, with --replace too.
+// bytes, so the same file is written once. Only the target is ever written over, and for a
+// component components.css too: a font or an image that is there with other bytes refuses the
+// artboard, with --replace too.
+//
+// A component. The artboard links the canvas's project/components.css, and project/tokens.css,
+// from its <head>. A block of components.css opens at a top-level comment with the component's name
+// whose rules, past any comment right behind it, have a selector with the name in kebab-case as its
+// first class ("Botón" is .boton; `.dialog .boton` is the dialog's). The block is cleaned and
+// written in <design>/components.css, in place of the block it had, or at the end; every other byte
+// stays. A block that differs is refused without --replace. The HTML links ../tokens.css, which
+// must be there, and ../components.css, and holds only the other sheets. Refused: no block for the
+// target on the canvas; no element with a class of it (the name, or the name and a hyphen); two
+// blocks of one name; a rule in the block, or in the one a replace would take out, with no class of
+// the component; the repository's sheet using the class first in a selector outside any block of
+// its name when there is none; an element of another component, by a class its block names, whose
+// block <design>/components.css would not have (pairs are saved in the order given, so that one
+// goes first); and a components.css that changed while the artboard was being saved. Told in
+// `warnings`: such a block that is not as on the canvas, what cleaning dropped from the block, and
+// a look of this component that stays outside it (an inline style in one of its elements, or a
+// style of the artboard's own sheets). The saved file is compared as the repository shows it, with
+// its own tokens.css.
 //
 // A font that does not come from fonts.gstatic.com has an unknown licence: it is withheld, and
 // listed, unless --allow-font names its family. So is one an SVG image carries (source "inside
@@ -49,7 +68,8 @@
 //   { saved:  [{ artboard, path, width, height, files: [], removed: { kind: count },
 //                different: null | { pixels, ratio, box: { x, y, width, height } },
 //                noise?: pixels that differ, too few to be told,
-//                shots: null | { canvas, saved }, warnings: [] }],
+//                shots: null | { canvas, saved }, warnings: [],
+//                component?: { name, block: 'added' | 'replaced' | 'same' } }],
 //     fonts:  [{ family, withheld, source, reason? }],
 //     errors: [{ artboard, message }] }
 //
@@ -66,7 +86,7 @@ const USAGE =
   '[--replace] [--timeout ms] <artboard>=<target>...';
 
 const NAME = '[a-z0-9]+(-[a-z0-9]+)*';
-const TARGET = new RegExp(`^(screens|pages|pieces)/${NAME}/${NAME}\\.html$`);
+const TARGET = new RegExp(`^((screens|pages|pieces)/${NAME}/${NAME}|components/${NAME})\\.html$`);
 
 export class UsageError extends Error {}
 
@@ -104,7 +124,9 @@ export function parseArgs(argv) {
         throw new UsageError(`not an artboard's path under project/: ${artboard}`);
       }
       if (!TARGET.test(target)) {
-        throw new UsageError(`a target is screens|pages|pieces/<name>/<name>.html in kebab-case, not ${target}`);
+        throw new UsageError(
+          `a target is screens|pages|pieces/<name>/<name>.html or components/<name>.html in kebab-case, not ${target}`,
+        );
       }
       if (options.pairs.some((pair) => pair.target === target)) {
         throw new UsageError(`two artboards for one target: ${target}`);

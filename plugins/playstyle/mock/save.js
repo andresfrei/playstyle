@@ -6,19 +6,22 @@
 // in a page that never ran it and has JavaScript off.
 import { createHash, randomBytes } from 'node:crypto';
 import {
-  copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync,
-  rmdirSync, rmSync, writeFileSync,
+  copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync,
+  rmdirSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LAUNCH, renderFile } from '../render/file.js';
 import { parseSize } from '../scripts/render-file.js';
-import { cleanPage, cleanSvg, Refusal } from './clean.js';
+import { cleanBlock, cleanPage, cleanSvg, Refusal } from './clean.js';
+import {
+  componentsInside, draws, looksOutside, placeBlock, readCanvas, readRepository, refuseForeign, sameBlock, writeBlock,
+} from './component.js';
 import { readTree } from './read-tree.js';
 import { oneLine, renderArtboard } from './render.js';
 import { isSvg } from './render-server.js';
-import { collect, findingsIn } from './save-check.js';
+import { collect, collectSheet, findingsIn } from './save-check.js';
 
 // How many pixels may differ, by any amount, and the pictures still be the same. Two renders of
 // one canvas were seen to differ in 2 pixels of antialias; the smallest change worth telling, a
@@ -247,17 +250,32 @@ export async function saveSvg({ inert, offline }, bytes, { removed = {}, name = 
   return Buffer.from(first.svg);
 }
 
+// The second reading of a component's block, as `verify` is of a page: `files` are those it may
+// name, beside components.css.
+export async function verifyBlock(page, block, files) {
+  const allowed = new Set(files.keys());
+  const read = await page.evaluate(`JSON.stringify((${collectSheet})(${JSON.stringify(block)}))`).then(JSON.parse);
+  const findings = findingsIn(read, allowed);
+  const head = /^\/\* [\p{L}\p{M}\p{N} -]+ \*\/\n/u.exec(block)?.[0];
+  const resolve = (url) => (rasterData.test(url) || allowed.has(url.replace(/#[\w.-]*$/, '')) ? url : null);
+  if (!head || `${head}${cleanBlock(block, { resolve, base: null }).css.trimEnd()}` !== block) {
+    findings.push('the block of the component changes meaning when parsed again');
+  }
+  if (findings.length > 0) throw new Refusal(`cannot be cleaned: ${findings.join(', ')}`);
+}
+
 // The page's second reading: nothing of a list of what must not be, and the same text again.
-export async function verify(page, html, files, size, target) {
+// `links` and `linked` are as in cleanPage.
+export async function verify(page, html, files, size, target, { links = [], linked = [] } = {}) {
   const allowed = new Set([...files.keys()].map((path) => posix.relative(posix.dirname(target), path)));
-  const findings = findingsIn(await parseIn(page, collect, html, 'text/html'), allowed);
+  const findings = findingsIn(await parseIn(page, collect, html, 'text/html', links), allowed);
   const tree = await parseIn(page, readTree, html, 'text/html', false);
   const head = tree.root.c.find((node) => node.n === 'head');
   const sheets = head.c
     .filter((node) => node.n === 'style')
     .map((node) => ({ css: node.c.map((child) => child.v).join(''), base: null, wraps: [] }));
   const resolve = (url) => (rasterData.test(url) || allowed.has(url.replace(/#[\w.-]*$/, '')) ? url : null);
-  const again = cleanPage(tree, { sheets, resolve, size, title: tree.title, pageUrl: null });
+  const again = cleanPage(tree, { sheets, resolve, size, title: tree.title, pageUrl: null, links, linked });
   if (again.html !== html) {
     let at = 0;
     while (again.html[at] === html[at]) at++;
@@ -338,18 +356,23 @@ export function placeIn(design, rel) {
   return join(design, rel);
 }
 
-// All of them or none: after an error the folder is as it was. Only `target` is written over: a
-// font or an image that is there with other bytes may be the owner's, or one an approved screen
-// shows.
-function commit(design, files, target) {
+// All of them or none: after an error the folder is as it was. Only what is in `over` is written
+// over (the target, and components.css for a component): a font or an image that is there with
+// other bytes may be the owner's, or one an approved screen shows. `read` holds the bytes each
+// file that was built upon had, null for none: one that has others now is not written over.
+function commit(design, files, over, read = new Map()) {
   const undo = [];
   const folders = []; // Made here, deepest first.
   try {
+    for (const [rel, then] of read) {
+      const now = current(design, rel);
+      if (then === null ? now !== null : !now?.equals(then)) throw new Refusal(`${rel} changed while saving, run again`);
+    }
     for (const [rel, bytes] of files) {
       const path = placeIn(design, rel);
       const before = lstatSync(path, { throwIfNoEntry: false }) ? readFileSync(path) : null;
       if (before?.equals(bytes)) continue;
-      if (before && rel !== target) {
+      if (before && !over.has(rel)) {
         throw new Refusal(`${rel} is already there with other bytes, and only the target is written over: move or remove it`);
       }
       const made = mkdirSync(dirname(path), { recursive: true });
@@ -417,6 +440,87 @@ async function compare(browser, one, two) {
   }
 }
 
+// --- A component -------------------------------------------------------------------------
+
+const SHEETS = ['tokens.css', 'components.css'];
+
+// The bytes of a file of the design folder, or null when there is none.
+function current(design, rel) {
+  const path = placeIn(design, rel);
+  return lstatSync(path, { throwIfNoEntry: false }) ? readFileSync(path) : null;
+}
+
+// What the artboard of a component shares with the canvas and the repository: its own sheets, the
+// blocks of the canvas's components.css, and the two sheets of the design folder.
+function openComponent({ design, origin }, name, page, bodies) {
+  const shared = (href, file) => {
+    if (!href) return false;
+    const { origin: from, pathname } = new URL(href);
+    return from === origin && pathname === `/project/${file}`;
+  };
+  const href = page.links.find((link) => shared(link, 'components.css'));
+  if (!href) throw new Refusal("the artboard does not link the canvas's components.css");
+  const base = href.split('#')[0];
+  const found = bodies.get(base);
+  if (!found) throw new Refusal("the canvas's components.css cannot be read");
+  const canvas = readCanvas(found.bytes.toString('utf8'));
+  if (!canvas.has(name)) {
+    throw new Refusal(`the canvas's components.css has no block for ${name}: a comment with its name, over the rules of .${name}`);
+  }
+  if (!draws(page.root, name, canvas)) {
+    throw new Refusal(`no element of the artboard has a class of ${name}: is this the artboard of that component?`);
+  }
+  const tokens = current(design, 'tokens.css');
+  if (!tokens) throw new Refusal('the design folder has no tokens.css, which a component links');
+  return {
+    name,
+    base,
+    canvas,
+    tokens: tokens.toString('utf8'),
+    repository: readRepository(current(design, 'components.css')),
+    own: page.sheets.filter((sheet) => !SHEETS.some((file) => shared(sheet.from, file))),
+  };
+}
+
+// The block of the component and of each one it draws inside, with the files each one needs.
+function cleanComponent(component, root, found) {
+  const { name, base, canvas, repository } = component;
+  refuseForeign(canvas.get(name).text, name, [...canvas.keys()], 'put it under its own comment, or in the artboard');
+  const mine = found();
+  const block = writeBlock(canvas.get(name), name, { resolve: mine.resolve, base });
+  const others = found();
+  const inside = componentsInside(root, name, canvas).map((other) => ({
+    name: other,
+    text: writeBlock(canvas.get(other), other, { resolve: others.resolve, base }).text,
+  }));
+  return {
+    ...mine,
+    block,
+    inside,
+    wanted: new Map([...mine.wanted, ...others.wanted]),
+    merged: placeBlock(repository, name, block.text),
+  };
+}
+
+// A copy with no link in it, so that nothing written in the copy lands anywhere else. `above` holds
+// the folders being copied, as a link may lead back to one of them.
+function copyFollowing(from, to, above = new Set()) {
+  const stats = statSync(from, { throwIfNoEntry: false });
+  if (stats?.isFile()) copyFileSync(from, to);
+  if (!stats?.isDirectory()) return;
+  const real = realpathSync(from);
+  if (above.has(real)) return;
+  mkdirSync(to, { recursive: true });
+  for (const name of readdirSync(from)) copyFollowing(join(from, name), join(to, name), new Set([...above, real]));
+}
+
+// The copy of what the sheets of the design folder may name, beside the staged file.
+function stageDesign(design, stage) {
+  mkdirSync(stage, { recursive: true });
+  const sheets = readdirSync(design).filter((file) => file.endsWith('.css'));
+  for (const rel of ['fonts', 'assets', ...sheets]) copyFollowing(join(design, rel), join(stage, rel));
+}
+
 // { saved, fonts } or { message, fonts }. `run` holds what the artboards of one run share.
 export async function saveArtboard(run, { artboard, target, shots }) {
   const { canvas, offline, inert, origin, root, design, allow, isFree, replace, timeout, names, sheets: known } = run;
@@ -435,7 +539,11 @@ export async function saveArtboard(run, { artboard, target, shots }) {
     const size = { width: shot.width, height: shot.height };
     const title = page.title.trim() || artboard.replace(/^.*\/|\.dc\.html$/g, '');
 
-    const sheets = page.sheets.map((sheet) => {
+    const name = target.startsWith('components/') ? posix.basename(target, '.html') : null;
+    const component = name && openComponent(run, name, page, bodies);
+    const links = component ? SHEETS.map((file) => `../${file}`) : [];
+
+    const sheets = (component ? component.own : page.sheets).map((sheet) => {
       if (sheet.css !== undefined) return sheet;
       const found = bodies.get(sheet.href.split('#')[0]);
       if (!found) throw new Refusal(`a style sheet cannot be read: ${sheet.href.slice(0, 120)}`);
@@ -444,9 +552,13 @@ export async function saveArtboard(run, { artboard, target, shots }) {
     const svgs = new Map();
     const removed = {};
     const clean = () => {
-      const found = addresses({ bodies, origin, target, svgs, names, allow, isFree });
-      const cleaned = cleanPage(page, { sheets, resolve: found.resolve, size, title, pageUrl: url });
-      return { ...found, ...cleaned };
+      const addressesOf = (to) => addresses({ bodies, origin, target: to, svgs, names, allow, isFree });
+      const kit = component && cleanComponent(component, page.root, () => addressesOf('components.css'));
+      const linked = kit ? [component.tokens, kit.merged.css.toString('utf8')] : [];
+      const found = addressesOf(target);
+      const cleaned = cleanPage(page, { sheets, resolve: found.resolve, size, title, pageUrl: url, links, linked });
+      const wanted = new Map([...found.wanted, ...(kit?.wanted ?? [])]);
+      return { ...found, ...cleaned, wanted, kit, linked };
     };
     // Once to learn which SVG images are drawn, and again with them cleaned.
     let result = clean();
@@ -457,14 +569,49 @@ export async function saveArtboard(run, { artboard, target, shots }) {
       svgs.set(address, await saveSvg(run, bytes, { removed, name, allow, note }));
     }
     if (result.wanted.size > 0) result = clean();
-    const { html, files } = result;
-    fonts = [...result.report(), ...inImages];
-    for (const [kind, count] of Object.entries(result.removed)) removed[kind] = (removed[kind] ?? 0) + count;
-    await verify(inert, html, files, size, target);
+    const { html, files, kit, linked } = result;
+    fonts = [...result.report(), ...(kit?.report() ?? []), ...inImages];
+    for (const found of [result, kit?.block]) {
+      for (const [kind, count] of Object.entries(found?.removed ?? {})) removed[kind] = (removed[kind] ?? 0) + count;
+    }
+    const warnings = [];
+    const over = new Set([target]);
+    const needed = new Map(files);
+    const sheet = [];
+    if (kit) {
+      if (!kit.block.body) throw new Refusal(`nothing of the block of ${name} can be kept`);
+      const after = readRepository(kit.merged.css).blocks;
+      for (const other of kit.inside) {
+        if (!after.has(other.name)) {
+          throw new Refusal(
+            `${name} draws ${other.name}, which components.css does not have: save components/${other.name}.html first`,
+          );
+        }
+        if (!sameBlock(after.get(other.name).text, other.text)) {
+          warnings.push(`${other.name} in components.css is not as on the canvas: save components/${other.name}.html to bring it`);
+        }
+      }
+      if (kit.merged.block === 'replaced' && !replace) {
+        throw new Refusal(`components.css has another block for ${name}: --replace to write over it`);
+      }
+      const dropped = Object.entries(kit.block.removed).map(([kind, count]) => `${kind} (${count})`);
+      if (dropped.length > 0) {
+        warnings.push(`cleaning the block of ${name} dropped ${dropped.join(', ')}: it is saved without them`);
+      }
+      warnings.push(...looksOutside(page.root, name, component.canvas, sheets));
+      await verifyBlock(inert, kit.block.text, kit.files);
+      for (const [rel, bytes] of kit.files) needed.set(rel, bytes);
+      sheet.push(['components.css', kit.merged.css]);
+      over.add('components.css');
+    }
+    await verify(inert, html, files, size, target, { links, linked });
 
     // Rendered apart first, so a file that does not come out whole never reaches the folder.
     const stage = join(work, 'design');
-    const written = [...files, [target, Buffer.from(html)]];
+    const written = [...needed, ...sheet, [target, Buffer.from(html)]];
+    // Refused before anything is written when a link would take one of them elsewhere.
+    for (const [rel] of written) placeIn(design, rel);
+    if (kit) stageDesign(design, stage);
     for (const [rel, bytes] of written) {
       mkdirSync(dirname(join(stage, rel)), { recursive: true });
       writeFileSync(join(stage, rel), bytes);
@@ -498,17 +645,21 @@ export async function saveArtboard(run, { artboard, target, shots }) {
       copyFileSync(picture, shots.canvas);
       copyFileSync(saved, shots.saved);
     }
-    commit(design, written, target);
+    const read = new Map(kit ? [['components.css', component.repository.bytes]] : []);
+    // A sheet that stays as it is is not written at all.
+    const stored = kit?.merged.block === 'same' ? written.filter(([rel]) => rel !== 'components.css') : written;
+    commit(design, stored, over, read);
     return {
       saved: {
         artboard,
         path: join(design, target),
         ...size,
-        files: [...files.keys()].sort(),
+        files: [...needed.keys()].sort(),
         removed,
         ...compared,
         shots: shots ?? null,
-        warnings: [...shot.warnings, ...result.warnings],
+        warnings: [...shot.warnings, ...result.warnings, ...warnings],
+        ...(kit && { component: { name, block: kit.merged.block } }),
       },
       fonts,
     };

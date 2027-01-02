@@ -1,6 +1,11 @@
 # Learned: design-place
 
-- `save-artboard.js` accepts only targets in `screens/`, `pages/` and `pieces/`, so components, logos and icons drawn on a canvas have no way into the repository.
+- For unit 2c: `save-artboard.js` takes `components/<name>.html` only when the canvas's `components.css` has a block of that name, so the sheets `components/logo.html` and `components/icons.html`, which have none, are still refused, and no target takes an SVG of `assets/` (unit 2b).
+- A component's block is read from the raw bytes of the canvas's sheet, while a page's sheets come already normalised by the browser, so a difference between postcss and a browser matters more there. postcss reads `({)` and `([)` as closed and strips a comment out of a value: `closed` in `mock/clean-css.js` checks the brackets (unit 2b).
+- An address the browser never fetched, such as the image of a `:hover`, is dropped from a block, and the save warns of it (unit 2b).
+- `cpSync` keeps a link as a link, so a write into the copy can land in the real folder: the staged copy of `design/` follows links instead (unit 2b).
+- A test that wants the cleaner to see a remote address uses a selector that matches nothing or answers the request with `onPage`: a blocked address refuses the artboard before any cleaning (unit 2b).
+- For units 4 and 6: every rule of a canvas block needs a class of its component, the artboard links `components.css` relatively in its `<head>`, and where the real runtime leaves that `<link>` is not tried. Check it with a real canvas, and that the refusals hold there (unit 2b).
 - `verify` in `mock/save.js` runs `cleanPage` on its own output, so what the cleaner derives from a page must derive the same from the saved text: dropping the source that wins while keeping one it hid gives "changes meaning when parsed again". A test of `cleanPage` alone does not see it; passing its output to `verify` does (unit 2a).
 - The mode of a page is read in three places that must agree: `ps.pageMode` (`checker/rendered/dom.js`), `declaresPiece` (`mock/plain.js`) and `readMarks` (`mock/marks.js`); one test compares them (unit 2a).
 - An attribute that a sheet reads is kept as written (`state.data` in `mock/clean.js`), so a mark also written elsewhere has two sources in the saved file (unit 2a).

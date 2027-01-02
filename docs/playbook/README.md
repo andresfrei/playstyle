@@ -12,7 +12,7 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-[design-place](works/design-place/spec.md): each project chooses whether its design is drawn in its repository or on Claude's canvas. Units 1 and 2a are built. Next: unit 2b, the saver takes components, then 2c, logo and icons, one after the other since both change `mock/clean.js`, `mock/save.js` and `scripts/save-artboard.js` (design-place-7). Before the brief of 2b, settle how an artboard says which of its styles are the component's, for `components.css`, and which are the sheet's own, and what happens to a block that `components.css` already has.
+[design-place](works/design-place/spec.md): each project chooses whether its design is drawn in its repository or on Claude's canvas. Units 1, 2a and 2b are built. Next: unit 2c, the saver takes logo and icons. Before its brief, settle how an SVG gets out of an artboard: which element is which file of `design/assets/`, and how the sheets `components/logo.html` and `components/icons.html` are saved, since a component with no block in `components.css` is refused today. `saveSvg` in `mock/save.js` already cleans an SVG.
 
 Open, for the owner: whether `plugin.json` declares playbook in `dependencies`, a suggestion of the closed request [gate-bash-writes](works/gate-bash-writes/request.md), whose result waits there for the session "Novedades de Claude Code" (playbook), which was not open on 2026-12-30.
 
