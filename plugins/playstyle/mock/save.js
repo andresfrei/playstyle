@@ -16,8 +16,10 @@ import { LAUNCH, renderFile } from '../render/file.js';
 import { parseSize } from '../scripts/render-file.js';
 import { cleanBlock, cleanPage, cleanSvg, Refusal } from './clean.js';
 import {
-  componentsInside, draws, looksOutside, placeBlock, readCanvas, readRepository, refuseForeign, sameBlock, writeBlock,
+  componentsInside, draws, looksOutside, placeBlock, readCanvas, readRepository, refuseForeign, sameBlock, SHEETS,
+  sharedSheet, writeBlock,
 } from './component.js';
+import { drawings, identityOf, identitySheets, readLooks } from './identity.js';
 import { readTree } from './read-tree.js';
 import { oneLine, renderArtboard } from './render.js';
 import { isSvg } from './render-server.js';
@@ -293,8 +295,9 @@ function shadowHosts(node, out = []) {
   return out;
 }
 
-// For renderArtboard: listens before the page loads, and reads it once it came out whole.
-async function capture(page, onPage) {
+// For renderArtboard: listens before the page loads, and reads it once it came out whole. `also`
+// is a second reading, sent as its source, whose answer comes back as `looks`.
+async function capture(page, onPage, also) {
   // A test's own answers for a page, set before it loads.
   await onPage?.(page);
   const responses = [];
@@ -313,18 +316,21 @@ async function capture(page, onPage) {
     if (host) throw new Refusal(`<${host}> has a shadow root, which cannot be kept`);
     const { frameTree } = await session.send('Page.getFrameTree');
     const { executionContextId } = await session.send('Page.createIsolatedWorld', { frameId: frameTree.frame.id });
-    const { result, exceptionDetails } = await session.send('Runtime.evaluate', {
-      expression: `JSON.stringify((${readTree})(document, true))`,
-      contextId: executionContextId,
-      returnByValue: true,
-    });
-    if (exceptionDetails) throw new Error(`the page cannot be read: ${exceptionDetails.text}`);
+    const inWorld = async (expression) => {
+      const { result, exceptionDetails } = await session.send('Runtime.evaluate', {
+        expression, contextId: executionContextId, returnByValue: true,
+      });
+      if (exceptionDetails) throw new Error(`the page cannot be read: ${exceptionDetails.text}`);
+      return JSON.parse(result.value);
+    };
+    const tree = await inWorld(`JSON.stringify((${readTree})(document, true))`);
+    const looks = also && (await inWorld(`JSON.stringify((${also})(document))`));
     const bodies = new Map();
     for (const { url, type, body } of responses) {
       const bytes = await body;
       if (bytes) bodies.set(url, { type, bytes });
     }
-    return { page: JSON.parse(result.value), bodies, url: page.url().split('#')[0] };
+    return { page: tree, looks, bodies, url: page.url().split('#')[0] };
   };
 }
 
@@ -442,8 +448,6 @@ async function compare(browser, one, two) {
 
 // --- A component -------------------------------------------------------------------------
 
-const SHEETS = ['tokens.css', 'components.css'];
-
 // The bytes of a file of the design folder, or null when there is none.
 function current(design, rel) {
   const path = placeIn(design, rel);
@@ -453,11 +457,7 @@ function current(design, rel) {
 // What the artboard of a component shares with the canvas and the repository: its own sheets, the
 // blocks of the canvas's components.css, and the two sheets of the design folder.
 function openComponent({ design, origin }, name, page, bodies) {
-  const shared = (href, file) => {
-    if (!href) return false;
-    const { origin: from, pathname } = new URL(href);
-    return from === origin && pathname === `/project/${file}`;
-  };
+  const shared = sharedSheet(origin);
   const href = page.links.find((link) => shared(link, 'components.css'));
   if (!href) throw new Refusal("the artboard does not link the canvas's components.css");
   const base = href.split('#')[0];
@@ -531,32 +531,43 @@ export async function saveArtboard(run, { artboard, target, shots }) {
       throw new Refusal(`${target} is already there: --replace to write over it`);
     }
     const picture = join(work, 'canvas.png');
+    const folder = identityOf(target);
+    const also = folder && readLooks;
     const { shot, message, collected } = await renderArtboard(canvas, {
-      origin, root, artboard, path: picture, timeout, sheets: known, capture: (loading) => capture(loading, run.onPage),
+      origin, root, artboard, path: picture, timeout, sheets: known,
+      capture: (loading) => capture(loading, run.onPage, also),
     });
     if (!shot) return { message, fonts };
-    const { page, bodies, url } = collected;
+    const { bodies, url, looks } = collected;
+    let { page } = collected;
     const size = { width: shot.width, height: shot.height };
     const title = page.title.trim() || artboard.replace(/^.*\/|\.dc\.html$/g, '');
 
-    const name = target.startsWith('components/') ? posix.basename(target, '.html') : null;
+    const name = !folder && target.startsWith('components/') ? posix.basename(target, '.html') : null;
     const component = name && openComponent(run, name, page, bodies);
-    const links = component ? SHEETS.map((file) => `../${file}`) : [];
+    const read = (file) => current(design, file);
+    const shared = folder && identitySheets({ page, origin, read });
+    const links = component ? SHEETS.map((file) => `../${file}`) : (shared?.links ?? []);
+    const removed = {};
+    const identity = folder && (await drawings({
+      folder, page, looks, pageUrl: url, target, browsers: run, save: saveSvg, read, replace, removed,
+    }));
+    if (identity) page = identity.page;
 
-    const sheets = (component ? component.own : page.sheets).map((sheet) => {
+    const sheets = ((component || shared)?.own ?? page.sheets).map((sheet) => {
       if (sheet.css !== undefined) return sheet;
       const found = bodies.get(sheet.href.split('#')[0]);
       if (!found) throw new Refusal(`a style sheet cannot be read: ${sheet.href.slice(0, 120)}`);
       return { css: found.bytes.toString('utf8'), base: sheet.href, wraps: sheet.wraps };
     });
     const svgs = new Map();
-    const removed = {};
     const clean = () => {
       const addressesOf = (to) => addresses({ bodies, origin, target: to, svgs, names, allow, isFree });
       const kit = component && cleanComponent(component, page.root, () => addressesOf('components.css'));
-      const linked = kit ? [component.tokens, kit.merged.css.toString('utf8')] : [];
+      const linked = kit ? [component.tokens, kit.merged.css.toString('utf8')] : (shared?.linked ?? []);
       const found = addressesOf(target);
-      const cleaned = cleanPage(page, { sheets, resolve: found.resolve, size, title, pageUrl: url, links, linked });
+      const resolve = (to, ...rest) => identity?.resolve(to) ?? found.resolve(to, ...rest);
+      const cleaned = cleanPage(page, { sheets, resolve, size, title, pageUrl: url, links, linked });
       const wanted = new Map([...found.wanted, ...(kit?.wanted ?? [])]);
       return { ...found, ...cleaned, wanted, kit, linked };
     };
@@ -578,6 +589,10 @@ export async function saveArtboard(run, { artboard, target, shots }) {
     const over = new Set([target]);
     const needed = new Map(files);
     const sheet = [];
+    for (const asset of identity?.assets ?? []) {
+      needed.set(asset.path, asset.bytes);
+      if (asset.state === 'replaced') over.add(asset.path);
+    }
     if (kit) {
       if (!kit.block.body) throw new Refusal(`nothing of the block of ${name} can be kept`);
       const after = readRepository(kit.merged.css).blocks;
@@ -604,14 +619,16 @@ export async function saveArtboard(run, { artboard, target, shots }) {
       sheet.push(['components.css', kit.merged.css]);
       over.add('components.css');
     }
-    await verify(inert, html, files, size, target, { links, linked });
+    // The sheet of a logo also names the files of its drawings.
+    const named = identity ? new Map([...files, ...identity.assets.map((asset) => [asset.path, asset.bytes])]) : files;
+    await verify(inert, html, named, size, target, { links, linked });
 
     // Rendered apart first, so a file that does not come out whole never reaches the folder.
     const stage = join(work, 'design');
     const written = [...needed, ...sheet, [target, Buffer.from(html)]];
     // Refused before anything is written when a link would take one of them elsewhere.
     for (const [rel] of written) placeIn(design, rel);
-    if (kit) stageDesign(design, stage);
+    if (links.length > 0) stageDesign(design, stage);
     for (const [rel, bytes] of written) {
       mkdirSync(dirname(join(stage, rel)), { recursive: true });
       writeFileSync(join(stage, rel), bytes);
@@ -645,10 +662,13 @@ export async function saveArtboard(run, { artboard, target, shots }) {
       copyFileSync(picture, shots.canvas);
       copyFileSync(saved, shots.saved);
     }
-    const read = new Map(kit ? [['components.css', component.repository.bytes]] : []);
+    const built = new Map([
+      ...(kit ? [['components.css', component.repository.bytes]] : []),
+      ...(identity?.assets ?? []).map((asset) => [asset.path, asset.before]),
+    ]);
     // A sheet that stays as it is is not written at all.
     const stored = kit?.merged.block === 'same' ? written.filter(([rel]) => rel !== 'components.css') : written;
-    commit(design, stored, over, read);
+    commit(design, stored, over, built);
     return {
       saved: {
         artboard,
@@ -658,8 +678,9 @@ export async function saveArtboard(run, { artboard, target, shots }) {
         removed,
         ...compared,
         shots: shots ?? null,
-        warnings: [...shot.warnings, ...result.warnings, ...warnings],
+        warnings: [...shot.warnings, ...result.warnings, ...(shared?.warnings ?? []), ...warnings],
         ...(kit && { component: { name, block: kit.merged.block } }),
+        ...(identity && { identity: { assets: identity.assets.map(({ path, state }) => ({ path, state })) } }),
       },
       fonts,
     };

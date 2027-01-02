@@ -14,8 +14,8 @@
 //
 // Fonts go to <design>/fonts/ and images to <design>/assets/images/, each named with a hash of its
 // bytes, so the same file is written once. Only the target is ever written over, and for a
-// component components.css too: a font or an image that is there with other bytes refuses the
-// artboard, with --replace too.
+// component components.css too, and for a logo or icons their SVG files: a font or an image that is
+// there with other bytes refuses the artboard, with --replace too.
 //
 // A component. The artboard links the canvas's project/components.css, and project/tokens.css,
 // from its <head>. A block of components.css opens at a top-level comment with the component's name
@@ -34,6 +34,25 @@
 // a look of this component that stays outside it (an inline style in one of its elements, or a
 // style of the artboard's own sheets). The saved file is compared as the repository shows it, with
 // its own tokens.css.
+//
+// Logo and icons. components/logo.html and components/icons.html are not components: they need no
+// block. Each outermost <svg> of <body> marked data-asset="logo/<name>" or "icons/<name>", in the
+// sheet of that folder and once, is saved as <design>/assets/<folder>/<name>.svg: its root keeps
+// viewBox, width, height, preserveAspectRatio, presentation attributes and, of its own style, the
+// declarations of those, and has a <title>, its own or the root's aria-label. The file stands
+// alone. Refused: another mark, or one elsewhere; a logo sheet with none; no viewBox or no name;
+// <text> (letters are not saved yet), <foreignObject>, <style>, var(), or in a logo currentColor; a
+// reference that does not lead, in the page, into the same drawing; and a paint or a shape that the
+// file loaded alone does not have as the artboard computes it (an icon gets the artboard's
+// `color`). Refused too, on the root: a background, border, padding, outline or shadow (draw the
+// ground inside the <svg>), overflow visible, a border-radius that cuts the drawing, and in a logo,
+// as the <img> would repeat them, opacity, filter, transform, clip-path or mask; and in a logo, an
+// element outside a marked drawing that points into it. In the saved logo.html each marked drawing
+// is an <img> of its file with its class, style, width and height (and data-logo, data-code); in
+// icons.html it stays inline, and a sheet of icons may have no mark. The sheet links ../tokens.css
+// when the artboard links the canvas's, and it must be there; it links ../components.css when the
+// artboard does and the folder has it, else `warnings` tells it. Neither is written. A file that is
+// there with another drawing is refused without --replace.
 //
 // A font that does not come from fonts.gstatic.com has an unknown licence: it is withheld, and
 // listed, unless --allow-font names its family. So is one an SVG image carries (source "inside
@@ -69,7 +88,8 @@
 //                different: null | { pixels, ratio, box: { x, y, width, height } },
 //                noise?: pixels that differ, too few to be told,
 //                shots: null | { canvas, saved }, warnings: [],
-//                component?: { name, block: 'added' | 'replaced' | 'same' } }],
+//                component?: { name, block: 'added' | 'replaced' | 'same' },
+//                identity?: { assets: [{ path, state: 'added' | 'replaced' | 'same' }] } }],
 //     fonts:  [{ family, withheld, source, reason? }],
 //     errors: [{ artboard, message }] }
 //
