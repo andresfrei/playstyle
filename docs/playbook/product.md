@@ -1,11 +1,12 @@
 # Product
 
-What playstyle does and for whom, as decided in the works [playstyle](works/playstyle/decisions.md), [tailwind-checker](works/tailwind-checker/decisions.md), [mocks](works/mocks/decisions.md) and [local-design](works/local-design/decisions.md).
+What playstyle does and for whom, as decided in the works [playstyle](works/playstyle/decisions.md), [tailwind-checker](works/tailwind-checker/decisions.md), [mocks](works/mocks/decisions.md), [local-design](works/local-design/decisions.md) and [design-place](works/design-place/decisions.md).
 
 ## Who and what
 
 - Playstyle is a Claude Code plugin that helps an agent design apps that look intentional rather than generated, compatible with Claude Code's rules and playbook (playstyle-1). It replaces Claude's artifacts for design, and only for design (local-design-1). It lives in its own repository, a sibling of playbook (playstyle-2).
 - It is made only for Claude Code. A mock is drawn as plain HTML and CSS in the project's repository and approved there, with no claude.ai, so any account and agent reaches it; the screen is built and compared from what was approved (mocks-1, local-design-1).
+- Each project says where its design is drawn with a `Design place: repository` or `Design place: claude` line of `design.md`. `init`, `sync`, `mock` and `import` ask it once when it is missing, with the repository recommended (design-place-1, -3). Drawing on the canvas is not built yet: with `claude`, `mock` says so and draws nothing, an approval of a drawing already in the repository still works, and `sync` says that nothing was published. What is said here of `mock` holds for `repository`.
 - It designs apps, web and mobile (Expo), of many screens that share one design system; their graphic identity; landing pages; and graphic pieces, such as a post, a poster or an invitation (local-design-5).
 - The first version is for the owner's projects, which have playbook installed; it is not polished for projects without playbook (playstyle-3). The repository is public, so others can install it (audit-2026-12-08-4).
 - The code of each app is the source of truth for its design; `docs/playbook/design/` and the values of `design.md` are updated from it (playstyle-5, local-design-3). In a project with no code yet, `design.md` decides them.
@@ -36,6 +37,6 @@ Eight static rules also read Tailwind classes, v3, v4 and NativeWind: colour, ty
 
 ## Out of scope
 
-Dealing palettes, fonts or layouts at random, image generation, photo libraries, and Figma (playstyle-13); publishing a design to claude.ai, editing on a canvas, comments on the page, and sharing by link (local-design-6); CMYK (local-design-20); checks on the USB phone in the gate (playstyle-7), while `compare` may look at a screen on it with the owner's permission (mocks-2); polish for projects without playbook (playstyle-3); screens behind a login in the rendered gate (playstyle-24); comparing a screen with its mock in the gate or by pixels (mocks-2).
+Dealing palettes, fonts or layouts at random, image generation, photo libraries, and Figma (playstyle-13); publishing a design to claude.ai, editing on a canvas, comments on the page, and sharing by link (local-design-6, replaced in part by design-place-1, which is not built beyond the choice); CMYK (local-design-20); checks on the USB phone in the gate (playstyle-7), while `compare` may look at a screen on it with the owner's permission (mocks-2); polish for projects without playbook (playstyle-3); screens behind a login in the rendered gate (playstyle-24); comparing a screen with its mock in the gate or by pixels (mocks-2).
 
 The known limits are in the specs of [playstyle](works/playstyle/spec.md#known-limits-of-the-built-units), [tailwind-checker](works/tailwind-checker/spec.md#known-limits-of-the-built-units), [mocks](works/mocks/spec.md#known-limits-of-the-built-units) and [local-design](works/local-design/spec.md#known-limits).

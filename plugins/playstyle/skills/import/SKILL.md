@@ -11,7 +11,7 @@ Run from the repository root. `<scratch>` is a new folder outside the repository
 
 ## Steps
 
-1. **Require the context.** With no `docs/playbook/design.md`, stop: `init` runs first. The claude-artifacts tools `list_artifacts`, `list_files`, `read_file` and `read_asset` must be in the session: without them, say so and stop. This skill only reads claude.ai: it publishes, changes and deletes nothing there.
+1. **Require the context.** With no `docs/playbook/design.md`, stop: `init` runs first. Read or ask its `Design place:` line as `${CLAUDE_PLUGIN_ROOT}/skills/init/references/place.md` says; the steps are the same with either value, since what the owner picks is saved in the repository. The claude-artifacts tools `list_artifacts`, `list_files`, `read_file` and `read_asset` must be in the session: without them, say so and stop. This skill only reads claude.ai: it publishes, changes and deletes nothing there.
 
 2. **Find the canvas.** Take the owner's link, else the `Design canvas:` lines of `design.md`, else `list_artifacts`. Ask which when several fit. Call `list_files`, which gives the canvas's `version` and the `sha256` of each file. The files of a canvas are served only to the account that owns it, also when it is shared: when they are not, say that this has to be run from that account, and stop. A canvas has `project/canvas.json`. An artifact that is a plain page has none: say that it is not a canvas and stop.
 

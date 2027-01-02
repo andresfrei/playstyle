@@ -13,7 +13,7 @@ Run from the repository root, with paths relative to it, so `meta.paths` in `tok
 
 ## Steps
 
-1. **Require the context.** If `docs/playbook/design.md` is missing, stop and tell the owner to run playstyle's `init` first. Read it.
+1. **Require the context.** If `docs/playbook/design.md` is missing, stop and tell the owner to run playstyle's `init` first. Read it, and read or ask its `Design place:` line as `${CLAUDE_PLUGIN_ROOT}/skills/init/references/place.md` says; a line written here stays also when step 2 stops. With `claude`, do every step as written and say in the report that nothing was published.
 
 2. **Find the sources.** In a monorepo cover every app, and the shared packages they import brand or theme values from (for example `packages/shared/src/brand.ts`): follow the imports of each app's styles and theme, and read the comments, since a CSS file may say it only holds fallback copies of a shared source.
    - Token sources: CSS files with `:root` or theme custom properties; React Native theme files (an exported theme, brand or colours object).
