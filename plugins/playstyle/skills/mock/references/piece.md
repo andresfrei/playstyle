@@ -172,7 +172,7 @@ Follow `approve.md`, with these differences:
 - Every format is rendered with `render-piece.js`, as in the check of step 8, also where `approve.md` renders again to `cmp`, which compares the PNGs only.
 - Saved are `<format>.png` and, on paper, `<format>.pdf`, never the `-seen` or `-quarter` ones.
 - What section 3 of `approve.md` settles is, here: a fact with no row or with a source since replaced, a weekday that is not that of its date, a text of "Published beside it" that says something else than its format, and what is under "Still open". A piece goes public as it is, so nothing is "saved as drawn and not to be built" nor "kept as work to define": the drawing is corrected, or the decision changed. Only what has to be built before it goes public stays under "Still open".
-- When section 4 asks, the question names the formats, `design/index.html` and, in place of each state's file, the PNG and the PDF of each, which are still in `<scratch>`. When nothing says that `/playstyle:critique` judged this draft, say so in it; approving is still what is recommended.
+- When section 4 asks, the question names the formats, the links of the page and of each format's HTML and, beside them, the PNG and the PDF of each, which are still in `<scratch>`. When nothing says that `/playstyle:critique` judged this draft, say so in it; approving is still what is recommended.
 - The approved README is that of step 6, its lines and sections in their order, with `Status: Approved (<decision id>)`, the `Approved by` line under it, a fifth column Picture in "Formats" (`post.png`, or `poster-a3.png` and `poster-a3.pdf`, or "not approved"), and last the section below. It takes nothing else from the template of `approve.md`.
 
   ```text

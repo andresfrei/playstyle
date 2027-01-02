@@ -1,6 +1,8 @@
 # Spec: local-design
 
-Status: accepted on 2026-12-29 (local-design-6). Units 1 to 13, 14a to 14g, 15, 16a1 to 16d3, 16e1 to 16e3, 16f1 and 16f2 are done. The owner goes on with the pilot by hand (local-design-28): no agent tries the skills for them. Next: what the owner finds is corrected; then 16h, the last one.
+Status: closed on 2027-01-01 (local-design-29). Every unit that builds something is done. Steps 1 and 5 of the Check passed; steps 2 and 3 were reached in part and step 4 was not tried: "Known limits" says what.
+
+Learned: 2027-01-01, in [internals.md](../../internals.md)
 
 Delivery: one branch and one pull request per unit (playstyle-11).
 
@@ -19,7 +21,7 @@ Playstyle replaces Claude's artifacts for design (local-design-1). An artifact b
 | `design/screens/<screen>/`, `design/pages/<page>/`, `design/pieces/<piece>/` | One HTML file per state or format, the PNG of what was approved, and a `README.md`; a screen also has a `screen.css` with the layout its states share |
 | `design/assets/`, `design/fonts/` | The logo and icons, icons, images, and the font files whose licence allows it |
 
-- Everything is plain HTML and CSS that opens from the disk with a double click: no server, no build, no runtime of Claude, no network.
+- Everything is plain HTML and CSS that opens from the disk with a double click: no server, no build, no runtime of Claude, no network. To look at them from the chat or from a phone, `scripts/serve-design.js` also shows the folder on the local network (local-design-30): it only reads, gives nothing outside `design/` but `design.md`, which the page links, listens only on the machine's address in that network, and stops after 12 hours with no visit. Whoever is in the network can open it.
 - Screens link `tokens.css` and `components.css`, so a changed value shows in all of them. The PNG saved at the approval is the record of what the owner approved.
 - `design/` is not the app's code: the static checker and the gate leave it out. Today they would take `tokens.css` for a token source of the app, and check `components.css` as one of its sheets.
 - A draft is written in the repository from the start, not in a temporary folder, so another account can go on with it. Its `README.md` says `Draft` or `Approved`, with the decision that approved it.
@@ -135,17 +137,38 @@ No new dependency: Playwright renders to PNG and PDF. `skill-creator` writes the
 | 16e1 | The pilot in puntoverde: `init` | Step 2 of the Check: `design.md`, no line lost | Done |
 | 16e2 | The pilot in puntoverde: `sync` | Step 2 of the Check: the values and the page; a second run changes nothing | Done |
 | 16e3 | The pilot in puntoverde: `mock` draws the main components from the code | Step 2 of the Check | Done |
-| 16e4 | The pilot in puntoverde: a screen drawn and approved | Step 2 of the Check | In progress: the screen Lugares is a draft with only `default.html`, in `../puntoverde-local-design`; the owner tries it (local-design-28) |
-| 16e5 | The pilot in puntoverde: that screen built and compared | Step 2 of the Check | Pending |
-| 16e6 | The pilot in puntoverde: a colour changed in the code | Step 2 of the Check: it reaches `design.md`, the values and the page | Pending |
+| 16e4 | The pilot in puntoverde: a screen drawn and approved | Step 2 of the Check | Not finished (local-design-29): the screen Lugares is a draft with only `default.html`, in `../puntoverde-local-design` |
+| 16e5 | The pilot in puntoverde: that screen built and compared | Step 2 of the Check | Not tried (local-design-29) |
+| 16e6 | The pilot in puntoverde: a colour changed in the code | Step 2 of the Check: it reaches `design.md`, the values and the page | Not tried here (local-design-29); the trial of 7c did it on a copy |
 | 16f1 | The pilot in an empty project: the design defined | Step 3 of the Check | Done |
 | 16f2 | The pilot in an empty project: the logo | Step 3 of the Check | Done |
-| 16f3 | The pilot in an empty project: a screen, and a second one left as a draft for 16g | Step 3 of the Check | Stopped by the owner: the screen "Mis préstamos" is a draft in `../manija-piloto`, not committed there; whether 16f3 to 16f5 go on is `Open` (local-design-28) |
-| 16f4 | The pilot in an empty project: a landing page | Step 3 of the Check | Pending |
-| 16f5 | The pilot in an empty project: a post and a piece for paper | Step 3 of the Check | Pending |
-| 16g | The pilot from another Claude account, which the owner opens | Step 4 of the Check | Pending |
-| 16h | `README.md`, `product.md` and `technology.md` say what is built | Read against the skills and the decisions; `npm test` | Pending |
+| 16f3 | The pilot in an empty project: a screen, and a second one left as a draft for 16g | Step 3 of the Check | Stopped by the owner (local-design-28): one screen drawn in ten states, not approved, and no second one |
+| 16f4 | The pilot in an empty project: a landing page | Step 3 of the Check | Not tried here (local-design-29); the trials of 13c1 drew one |
+| 16f5 | The pilot in an empty project: a post and a piece for paper | Step 3 of the Check | Not tried here (local-design-29); the trials of 14f3 drew both |
+| 16g | The pilot from another Claude account, which the owner opens | Step 4 of the Check | Not tried (local-design-29) |
+| 16h | `README.md`, `product.md` and `technology.md` say what is built | Read against the skills and the decisions; `npm test` | Done |
+| 17 | `serve-design.js` shows `design/` on the local network, and the skills write its links in the chat | Fixtures: a path that leaves the folder, a link that leads out, a hidden file, another name in the request, a port taken, one server for each folder; by hand, puntoverde's page opened by its link | Done |
 
 1, 2, 3 and 4 change different files and are built at the same time. 5b uses 5a, 5c uses 5b, and 6 uses 1; 5b and 6 are built at the same time (local-design-9). 7a and 7b use 1 and are built at the same time, and 7c uses both and 6 (local-design-11); 8 uses 2, 3 and 5; 9a and 9b are built at the same time, 9c uses both and 8, and 9d uses 9c (local-design-12); 10 and 11 use 9; 12 uses 8; 13 and 14 use 9 and 12; 13b1 uses 13a, 13b2 to 13b5 use 13b1 and are built at the same time (local-design-17), and 13c1 uses them all (local-design-16); 13c1 and 13c2 are built at the same time (local-design-18); 14a and 14e are built at the same time, then 14b1, 14b2, 14c and 14d, which use 14a, then 14f and 14g, which use them all (local-design-21, -22): 14f1 and 14f2 at the same time, then 14f3 and 14g at the same time (local-design-23); 12 and 15a are built at the same time, and 15b uses 15a (local-design-14); 16 comes last: 16a to 16d at the same time, then 16e and 16f, which try them, then 16g, which goes on with the project of 16f, and 16h (local-design-24). The parts of 16e go one after the other, and so do those of 16f; the two lines go at the same time (local-design-26).
 
-The pilot of 16e is on the branch `playstyle-local-design` of puntoverde, in the worktree `../puntoverde-local-design`, made from `docs/w4-panel-prototypes` (7ca6b4a): its `main` holds documents only, no app. The pilot of 16f is `../manija-piloto`, a repository of its own for Manija, an invented tool library (local-design-27). In both, the owner answers what the skills ask; nobody plays that part. Each part is run by an agent that did not see the skills written, and what it finds is corrected in the skill before the next part uses it. After unit 11 the screens of an app are designed without claude.ai.
+The pilot of 16e is on the branch `playstyle-local-design` of puntoverde, in the worktree `../puntoverde-local-design`, made from `docs/w4-panel-prototypes` (7ca6b4a): its `main` holds documents only, no app. The pilot of 16f was `../manija-piloto`, a repository of its own for Manija, an invented tool library (local-design-27), deleted at the close (local-design-29). In both, the owner answered what the skills asked. Each part was run by an agent that did not see the skills written, and what it found was corrected in the skill. After unit 11 the screens of an app are designed without claude.ai.
+
+## Known limits
+
+Not tried:
+
+- A design gone on with from another Claude account, which is why the work exists. It is files of the repository, and sessions that knew only the repository went on with drafts and approved them, but always from one account.
+- On a real project, a screen taken from its drawing to its approval, built and compared. `compare` was tried on pages built with planted differences.
+- The last corrections of `mock`, in its steps 3, 6, 7 and 8 (1 January 2027), and those made after the last trial of each skill.
+- A dark theme in the approval of a screen, an app with a logo that lacks a version, `sync` with an approved landing or piece, and `mock` going on with an imported draft.
+- The PDF with its TrimBox in Acrobat or in a print shop's program.
+
+Left as they are:
+
+- The logo's letters are text with the font inside the file: a version with the letters as shapes, for a native app or a print program, is not made.
+- The visual page does not say which tokens are not built, and its sample text is in English.
+- `check-rendered.js` has no comparison with an earlier version, so a new part can cause a finding on an old one. It says nothing of text over a gradient or an image in a screen, nor of a family that is not installed.
+- `check-artboard.js` does not judge what is inside an SVG file, and calls a file of the repository "published" in its notes.
+- `sync` tells which approved screens changed only when `tokens.css` did: a logo replaced under one goes unsaid. Neither the token reader nor `stray-colors.js` reads `.astro`, `.vue`, `.scss` or HTML.
+- The warning on the bleed is also given at an edge under 3.6 degrees, and misses a ragged ground that stops short.
+- `save-artboard.js` keeps no scroll position, modal dialog or font added by a script, and refuses an artboard with an SVG used as a mask.
