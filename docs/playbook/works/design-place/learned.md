@@ -1,6 +1,11 @@
 # Learned: design-place
 
-- For unit 2c: `save-artboard.js` takes `components/<name>.html` only when the canvas's `components.css` has a block of that name, so the sheets `components/logo.html` and `components/icons.html`, which have none, are still refused, and no target takes an SVG of `assets/` (unit 2b).
+- For units 4 and 6: the refusals of a logo or icon whose look or root box is not that of its file are tried only with the stand-in runtime. Check on a real canvas that a good drawing passes (unit 2c).
+- The comparison of pictures judges a logo's file only for what its `<img>` does not repeat through the copied class and style, and never sees an icon's file, as the icon stays inline. Only `readLooks` in `mock/identity.js` does: a property left out of its lists is lost in silence (unit 2c).
+- `verify` allows only the files it is given: a new kind of file is added for its target alone, or the check of every other target gets looser (unit 2c).
+- The renderer refuses a blank picture before anything is saved, so the fixture of a later refusal still draws something (unit 2c).
+- The canvas's browser stops a cross-origin `<use>`, and a missing file refuses with a 404, before the cleaner sees either: a test of the cleaner puts the file on the canvas's own origin (unit 2c).
+- `renderArtboard` takes the picture before `capture` reads the page, so a reading may pause or change the page (unit 2c).
 - A component's block is read from the raw bytes of the canvas's sheet, while a page's sheets come already normalised by the browser, so a difference between postcss and a browser matters more there. postcss reads `({)` and `([)` as closed and strips a comment out of a value: `closed` in `mock/clean-css.js` checks the brackets (unit 2b).
 - An address the browser never fetched, such as the image of a `:hover`, is dropped from a block, and the save warns of it (unit 2b).
 - `cpSync` keeps a link as a link, so a write into the copy can land in the real folder: the staged copy of `design/` follows links instead (unit 2b).

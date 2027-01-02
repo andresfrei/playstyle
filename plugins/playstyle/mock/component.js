@@ -12,6 +12,16 @@ const read = (css, which) => {
   }
 };
 
+// The canvas's shared sheets, which stand for those of the design folder.
+export const SHEETS = ['tokens.css', 'components.css'];
+
+// Whether `href` is the canvas's shared sheet `file`.
+export const sharedSheet = (origin) => (href, file) => {
+  if (!href) return false;
+  const { origin: from, pathname } = new URL(href);
+  return from === origin && pathname === `/project/${file}`;
+};
+
 export const readCanvas = (css) => read(css.replace(/^\ufeff/, ''), "the canvas's components.css").blocks;
 
 // The repository's sheet, from its bytes, or null when there is none.
