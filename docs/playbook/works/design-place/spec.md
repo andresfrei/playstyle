@@ -58,7 +58,7 @@ Nothing new: Claude's types "Design" (`bcd2878f-a88d-4094-a616-8e39d8a5fd8a`) an
 The steps that used the types are in the skills at tag `v0.3.0`, and the scripts for artboards (`check-artboard.js`, `stale-artboards.js`, `render-artboards.js`, `save-artboard.js`) are still in the plugin. Three things they lack today:
 
 - `save-artboard.js` takes only targets in `screens/`, `pages/` and `pieces/`.
-- The cleaner drops `playstyle-mode`, `data-code` and `data-logo`, so a cleaned piece is refused by `render-piece.js` and loses the marks its rules read.
+- The cleaner dropped `playstyle-mode`, `data-code` and `data-logo`, so a cleaned piece was refused by `render-piece.js` and lost the marks its rules read. Solved by unit 2a.
 - The tests of `mock`, `sync`, `critique` and `compare` fail when a skill names a claude-artifacts tool. They must allow it only in the steps for `claude`; `compare` keeps the rule.
 
 ## Units
@@ -68,7 +68,7 @@ Each unit also updates what it makes false in `product.md`, `technology.md` and 
 | # | Unit | Check | Status |
 |---|------|-------|--------|
 | 1 | The choice: the line, the question in `init`, `sync`, `mock` and `import`, and what each does without the tools | Tests on the texts; with `repository` or no line the steps are today's | Done |
-| 2a | The saver keeps what a graphic piece needs: its mode, its size and where it is seen, and the marks its rules read | Fixtures: a cleaned piece, on a phone and on paper, renders with `render-piece.js` and keeps its marks | Pending |
+| 2a | The saver keeps what a graphic piece needs: its mode, its size and where it is seen, and the marks its rules read | Fixtures: a cleaned piece, on a phone and on paper, renders with `render-piece.js` and keeps its marks | Done |
 | 2b | The saver takes components: `components.css` and one HTML each | Fixtures: a component saved clean; a script or a remote address never reaches the saved files | Pending |
 | 2c | The saver takes logo and icons, as SVG in `design/assets/` | Fixtures: an SVG saved clean; a script or a remote address never reaches the saved file | Pending |
 | 3 | `sync` publishes the Design System artifact, also with no code | Tests on the plan and the text; one real publish of a fixture, with the owner's yes | Pending |
