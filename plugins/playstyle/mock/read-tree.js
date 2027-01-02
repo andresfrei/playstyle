@@ -55,20 +55,22 @@ export function readTree(doc, live) {
   };
 
   const sheets = [];
+  const links = [];
   if (live) {
     // One segment per run of rules that share a base address and the conditions of an @import.
-    const walk = (sheet, wraps) => {
+    // `from` is the address of the linked sheet that brought it, null for a <style>.
+    const walk = (sheet, wraps, from) => {
       const base = sheet.href ?? doc.baseURI;
       let rules;
       try {
         rules = [...sheet.cssRules];
       } catch {
-        sheets.push({ href: sheet.href, wraps });
+        sheets.push({ href: sheet.href, wraps, from });
         return;
       }
       let text = [];
       const flush = () => {
-        if (text.length > 0) sheets.push({ css: text.join('\n'), base, wraps });
+        if (text.length > 0) sheets.push({ css: text.join('\n'), base, wraps, from });
         text = [];
       };
       for (const rule of rules) {
@@ -82,15 +84,16 @@ export function readTree(doc, live) {
         // The text comes without the parentheses an @supports needs.
         if (rule.supportsText) inner.push(`supports (${rule.supportsText})`);
         if (rule.layerName !== null && rule.layerName !== undefined) inner.push(`layer ${rule.layerName}`);
-        if (rule.styleSheet) walk(rule.styleSheet, inner);
-        else sheets.push({ href: new URL(rule.href, base).href, wraps: inner });
+        if (rule.styleSheet) walk(rule.styleSheet, inner, from);
+        else sheets.push({ href: new URL(rule.href, base).href, wraps: inner, from });
       }
       flush();
     };
     for (const sheet of [...doc.styleSheets, ...(doc.adoptedStyleSheets ?? [])]) {
       if (sheet.disabled) continue;
       const media = sheet.media?.mediaText;
-      walk(sheet, media && media !== 'all' ? [`media ${media}`] : []);
+      if (sheet.href) links.push(sheet.href);
+      walk(sheet, media && media !== 'all' ? [`media ${media}`] : [], sheet.href);
     }
   }
 
@@ -100,5 +103,6 @@ export function readTree(doc, live) {
     title: doc.querySelector('head > title')?.textContent ?? '',
     root: node(doc.documentElement),
     sheets,
+    links,
   };
 }

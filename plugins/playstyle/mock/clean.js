@@ -272,9 +272,23 @@ function write(node, depth, xml) {
 
 const oneText = (text) => sound(text).replace(/\s+/g, ' ').trim();
 
+// A block of a sheet of components: { css, removed }. It is read with no page beside it, so that
+// its own text, cleaned again, gives the same. `base` is where its addresses are relative to.
+export function cleanBlock(css, { resolve, base }) {
+  const state = cleaning({ resolve, base, pageUrl: null });
+  const facts = { classes: new Set(), elements: new Set(), attributes: new Set(), animations: new Set() };
+  try {
+    animationsIn(css, facts);
+    return { css: cleanSheet(css, { ref: state.ref, facts, drop: state.drop }), removed: state.removed };
+  } catch (error) {
+    throw error instanceof CssError ? new Refusal(error.message) : error;
+  }
+}
+
 // { html, removed, warnings }. `page` is what readTree gives; `sheets` are { css, base, wraps } in
-// order; `size` is the frame in px.
-export function cleanPage(page, { sheets, resolve, size, title, pageUrl }) {
+// order; `size` is the frame in px. `links` are the hrefs of the sheets the file links, and
+// `linked` their texts, which are not written here.
+export function cleanPage(page, { sheets, resolve, size, title, pageUrl, links = [], linked = [] }) {
   const state = cleaning({ resolve, base: page.base && pageUrl ? page.base : null, pageUrl });
   const { root } = page;
   if (root.n !== 'html' || root.ns !== 'html') throw new Refusal('the document is not an HTML page');
@@ -299,7 +313,9 @@ export function cleanPage(page, { sheets, resolve, size, title, pageUrl }) {
   } catch (error) {
     throw error instanceof CssError ? new Refusal(error.message) : error;
   }
-  for (const [name] of css.matchAll(/data-[a-z0-9_.-]+/g)) state.data.add(name);
+  for (const text of [css, ...linked.map((sheet) => sheet.replace(/\/\*[\s\S]*?\*\//g, ' '))]) {
+    for (const [name] of text.matchAll(/data-[a-z0-9_.-]+/g)) state.data.add(name);
+  }
   const marks = readMarks(root, size);
   // With the <meta> gone, the data-mode the sheet keeps would count, and the file would say another
   // mode than the page.
@@ -339,6 +355,7 @@ export function cleanPage(page, { sheets, resolve, size, title, pageUrl }) {
     ...(marks.mode ? [`<meta name="playstyle-mode" content="${marks.mode}">`] : []),
     `<meta name="playstyle:size" content="${marks.size}">`,
     ...(marks.seen ? [`<meta name="playstyle:seen" content="${marks.seen}">`] : []),
+    ...links.map((href) => `<link rel="stylesheet" href="${escapeAttr(href)}">`),
     '<style>',
     `${css}</style>`,
     '</head>',

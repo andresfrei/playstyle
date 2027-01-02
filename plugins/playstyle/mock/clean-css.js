@@ -112,9 +112,28 @@ const TAKES_STRINGS = /^(-webkit-)?(image-set|image|cross-fade)$/;
 // string that is not seen as an address here (`if()`, `var()`), so it is refused.
 const IN_IMAGES = /^(type|(-webkit-)?(image-set|image|cross-fade)|(-webkit-)?(repeating-)?(linear|radial|conic)-gradient|-webkit-gradient|from|to|color-stop|calc|min|max|clamp|rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)$/;
 
+const OPENER = { ')': '(', ']': '[', '}': '{' };
+
+// Whether a browser closes every bracket where the text does, and ends it nowhere before its end.
+// postcss reads `({)` as closed, and a browser goes on to look for the `}`, past this rule and
+// the ones after it. A backslash that is no escape would take whatever is written next.
+function closed(found) {
+  const open = [];
+  for (const { type, raw } of found) {
+    if (type === 'function') open.push('(');
+    else if (type !== 'char') continue;
+    else if (raw === '(' || raw === '[' || raw === '{') open.push(raw);
+    else if (OPENER[raw]) {
+      if (open.pop() !== OPENER[raw]) return false;
+    } else if (raw === '\\' || (raw === ';' && open.length === 0)) return false;
+  }
+  return open.length === 0;
+}
+
 // The value with each address as `ref(address)` gives it, or null when one is not allowed.
 export function cleanValue(value, ref) {
   const found = tokens(value);
+  if (!closed(found)) return null;
   const stack = [];
   let out = '';
   for (let i = 0; i < found.length; i++) {
@@ -182,15 +201,21 @@ export class CssError extends Error {}
 
 // What is printed as postcss read it: a selector, a name, the condition of an at-rule. postcss
 // lets a string run over a line break, where a browser ends it and reads the rest as rules, so a
-// text that a browser could cut otherwise is refused. No comment is written.
+// text that a browser could cut otherwise is refused. A comment is written empty, and not as a
+// space, which in a selector would mean a descendant; two in a row are one, since `//` is read as
+// the start of an address.
 export function plain(text) {
   let out = '';
-  for (const token of tokens(text)) {
+  let last;
+  const found = tokens(text);
+  const cannot = () => new CssError('a selector or the head of a rule cannot be read as a browser reads it, or holds an address');
+  if (!closed(found)) throw cannot();
+  for (const token of found) {
     const address = token.type === 'url' || (token.type === 'function' && token.value === 'url');
-    if (token.bad || address || (token.type === 'char' && /^[{};\\]$/.test(token.raw))) {
-      throw new CssError('a selector or the head of a rule cannot be read as a browser reads it, or holds an address');
-    }
-    out += token.type === 'comment' ? ' ' : token.raw;
+    if (token.bad || address || (token.type === 'char' && /^[{};\\]$/.test(token.raw))) throw cannot();
+    if (token.type !== 'comment') out += token.raw;
+    else if (last !== 'comment') out += '/**/';
+    last = token.type;
   }
   return out.trim();
 }

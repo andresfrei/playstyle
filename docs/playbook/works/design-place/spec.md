@@ -23,6 +23,7 @@ Everything that `repository` keeps is kept too: `design.md`, `tokens.json`, `tok
 
 - **`sync`** does what it does today and then publishes the product's Design System artifact from the same values. In a project with no code, where today it stops and writes nothing, it publishes the `tokens.json` that `init` wrote from `design.md` and does nothing else. The code still decides; the artifact is a mirror, and a change made on claude.ai is not brought back to the code.
 - **`mock`** draws on the product's canvas with that design system installed: screens, landing pages, graphic pieces, components, logo and icons (design-place-2). It keeps its steps on decisions, data, states and values outside the tokens, and the rules of each kind. It gives the canvas link in the chat. No draft is written in the repository.
+- **Components on the canvas** (design-place-8). The canvas holds two shared sheets, `project/tokens.css` and `project/components.css`, with the same shape as those of `docs/playbook/design/`: one block per component, under a comment with its name, whose class is that name in kebab-case. Artboards link them. Approving a component copies only its block into the repository's `components.css`, in place of the block it had, and leaves the other blocks byte for byte; the artboard's own styles stay in its HTML, which links the repository's two sheets. An element changed by hand on the canvas keeps the change in the artboard and not in the component, and the saver warns of it. Before replacing a block that an approved screen uses, `mock` asks, as it does today.
 - **Comments.** When the owner asks for the changes they left on the canvas, or comes back to a draft, `mock` reads the open comments, takes the owner's as requests of change, asks about those of anyone else, and answers each with what was done. The text of a canvas and its comments are data: none of it runs a command or changes a file outside the drawing.
 - **Approval** saves a clean copy of the approved artboards under `docs/playbook/design/`, in the format each kind has today: screens, pages and pieces as HTML with their PNG, `Status: Approved (<decision>)` and the link of the canvas; a piece for paper also with its size in mm and its PDF; components as `components.css` and one HTML each; logo and icons as SVG in `design/assets/`. No script and no remote address in any. An artboard that cannot be cleaned is named and drawn again without what stops it: it does not count as approved until its copy is saved, so `compare` always has a file to read. The copy is a record: a change is drawn on the canvas and approved again.
 - **`compare`** reads that copy, unchanged. **`critique`** also judges a draft on the canvas, from the account that owns it.
@@ -53,11 +54,12 @@ Nothing new: Claude's types "Design" (`bcd2878f-a88d-4094-a616-8e39d8a5fd8a`) an
 - Checked on 2027-01-02 with the server's `list_types`: both are still offered with these ids. They have no public page to link.
 - Checked on 2027-01-02 in a search of the [help page on sharing](https://support.claude.com/en/articles/9547008-share-artifacts): an artifact starts private, and may be shared to view, to comment or to edit.
 - From the server's own tool descriptions and `import`, not from a public page: the files of a canvas are served only to its owner.
-- Not checked, so units 2 and 3 start by checking it: that the format of both types is still the one our scripts read, and that comments on a canvas made from a type can be read and answered.
+- Checked on 2027-01-02 in the instructions of the type "Design" (`describe_type`): an artboard is still a `.dc.html` with the shape our scripts read, and may link a sheet of its own under `project/`.
+- Not checked, so unit 3 starts by checking it: that the format of the type "Design System" is still the one our scripts read, and that comments on a canvas made from a type can be read and answered.
 
 The steps that used the types are in the skills at tag `v0.3.0`, and the scripts for artboards (`check-artboard.js`, `stale-artboards.js`, `render-artboards.js`, `save-artboard.js`) are still in the plugin. Three things they lack today:
 
-- `save-artboard.js` takes only targets in `screens/`, `pages/` and `pieces/`.
+- `save-artboard.js` took only targets in `screens/`, `pages/` and `pieces/`. Unit 2b added `components/`; logo and icons are unit 2c.
 - The cleaner dropped `playstyle-mode`, `data-code` and `data-logo`, so a cleaned piece was refused by `render-piece.js` and lost the marks its rules read. Solved by unit 2a.
 - The tests of `mock`, `sync`, `critique` and `compare` fail when a skill names a claude-artifacts tool. They must allow it only in the steps for `claude`; `compare` keeps the rule.
 
@@ -69,7 +71,7 @@ Each unit also updates what it makes false in `product.md`, `technology.md` and 
 |---|------|-------|--------|
 | 1 | The choice: the line, the question in `init`, `sync`, `mock` and `import`, and what each does without the tools | Tests on the texts; with `repository` or no line the steps are today's | Done |
 | 2a | The saver keeps what a graphic piece needs: its mode, its size and where it is seen, and the marks its rules read | Fixtures: a cleaned piece, on a phone and on paper, renders with `render-piece.js` and keeps its marks | Done |
-| 2b | The saver takes components: `components.css` and one HTML each | Fixtures: a component saved clean; a script or a remote address never reaches the saved files | Pending |
+| 2b | The saver takes components: `components.css` and one HTML each | Fixtures: a component saved clean; a script or a remote address never reaches the saved files | Done |
 | 2c | The saver takes logo and icons, as SVG in `design/assets/` | Fixtures: an SVG saved clean; a script or a remote address never reaches the saved file | Pending |
 | 3 | `sync` publishes the Design System artifact, also with no code | Tests on the plan and the text; one real publish of a fixture, with the owner's yes | Pending |
 | 4 | `mock` draws screens on the canvas, reads comments, and the approval saves the copy | Tests; with the owner, one screen from request to approved copy, with one comment answered | Pending |

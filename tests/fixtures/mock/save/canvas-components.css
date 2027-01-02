@@ -1,0 +1,10 @@
+/* The components of the canvas, in the shape of docs/playbook/design/components.css. */
+
+/* Botón */
+.boton { display: inline-block; padding: 8px 12px; border: 0; background: var(--primary); color: #fff; font: 16px sans-serif; }
+/* A note that is no component's name belongs to the block it is in. */
+@media (min-width: 100px) { .boton-secondary { background: #555; } }
+
+/* Dialog */
+.dialog { width: 220px; padding: 12px; border: 1px solid #999; }
+.dialog .boton { margin-top: 8px; }

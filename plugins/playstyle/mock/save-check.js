@@ -2,9 +2,20 @@
 // CSS. It takes out the addresses that are allowed, and refuses whatever still looks like one
 // anywhere but in the text a reader sees.
 
+// Sent to a browser as its own source. A sheet saved on its own, as written and as the browser
+// reads it.
+export function collectSheet(css) {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(css);
+  const read = [...sheet.cssRules].map((rule) => rule.cssText).join('\n');
+  return { findings: [], addresses: [], values: [], css: [css, read] };
+}
+
 // Sent to a browser as its own source. Every address of `doc`, every value of an attribute and
-// every text that holds CSS, as written and as the browser reads it.
-export function collect(doc) {
+// every text that holds CSS, as written and as the browser reads it. `sheets` are the hrefs that
+// a <link> of the <head> may have, each once and with no other attribute than rel="stylesheet".
+export function collect(doc, sheets = []) {
+  const wanted = [...sheets];
   const found = { findings: [], addresses: [], values: [], css: [] };
   const readBy = (css) => {
     const sheet = new CSSStyleSheet();
@@ -16,6 +27,13 @@ export function collect(doc) {
     if (node.nodeType === 7) found.findings.push('a processing instruction');
     if (node.nodeType === 1) {
       const name = node.localName.toLowerCase();
+      if (
+        name === 'link' && node.namespaceURI === 'http://www.w3.org/1999/xhtml' && node.parentNode.localName === 'head' &&
+        node.attributes.length === 2 && node.getAttribute('rel') === 'stylesheet' && wanted.includes(node.getAttribute('href'))
+      ) {
+        wanted.splice(wanted.indexOf(node.getAttribute('href')), 1);
+        return;
+      }
       if (/^(script|iframe|frame|frameset|object|embed|applet|base|link|noscript|template|portal)$/.test(name)) {
         found.findings.push(`<${name}>`);
       }
