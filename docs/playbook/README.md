@@ -12,11 +12,11 @@ Playstyle is a design tool for Claude Code: a plugin that helps an agent design 
 
 ## Open work
 
-None in course.
+[design-place](works/design-place/spec.md): each project chooses whether its design is drawn in its repository or on Claude's canvas. Next: units 1 and 2, the choice and the saver, built at the same time, each on its own branch and pull request (design-place-6).
 
 Open, for the owner: whether `plugin.json` declares playbook in `dependencies`, a suggestion of the closed request [gate-bash-writes](works/gate-bash-writes/request.md), whose result waits there for the session "Novedades de Claude Code" (playbook), which was not open on 2026-12-30.
 
-Next work (local-design-10): rules from [unslop-ui](https://github.com/una/unslop-ui) (MIT, 50 checks from the videos of https://x.com/gkurttech, read on 2026-12-29; the videos were not seen). `define` starts from its points that no rule of playstyle covers: 34 and 39 measured in the browser, 4, 9, 10 and 49 read in the code, 6, 14, 20, 22, 23, 24 and 26 for the critic, 35 and 37 across the screens of one app; and from its "leave it when" for each check, which our rules lack. Ideas only, credited in `CREDITS.md`; the skill is not installed, since it overlaps `critique` and `audit` and changes the screens.
+After it (local-design-10): rules from [unslop-ui](https://github.com/una/unslop-ui) (MIT, 50 checks from the videos of https://x.com/gkurttech, read on 2026-12-29; the videos were not seen). `define` starts from its points that no rule of playstyle covers: 34 and 39 measured in the browser, 4, 9, 10 and 49 read in the code, 6, 14, 20, 22, 23, 24 and 26 for the critic, 35 and 37 across the screens of one app; and from its "leave it when" for each check, which our rules lack. Ideas only, credited in `CREDITS.md`; the skill is not installed, since it overlaps `critique` and `audit` and changes the screens.
 
 Closed: [playstyle](works/playstyle/spec.md), the first version, [tailwind-checker](works/tailwind-checker/spec.md), [mocks](works/mocks/spec.md), how a mock is checked, saved in the repository and compared with the built screen, and [local-design](works/local-design/spec.md), the design and the screens of a project in its own repository, as plain HTML, with no claude.ai. What local-design did not try is in its "Known limits"; its trial on puntoverde, with the screen Lugares as a draft, stays in the worktree `../puntoverde-local-design`.
 
