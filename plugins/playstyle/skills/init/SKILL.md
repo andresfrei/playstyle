@@ -19,7 +19,7 @@ The file is in English, whatever the owner's language. In a monorepo, cover ever
 
 3. **Back up.** Copy `docs/playbook/design.md` to a temp file (skip when it does not exist yet). Step 7 compares against this copy.
 
-4. **List what is missing**, part by part and not by heading. A section that exists under its name or an evident equivalent (`Typography` for `Type`) may still lack parts. When nothing is missing and no `Open:` line can now be answered from the code or the wiki, go to step 8, which checks the values, and say that `design.md` had nothing to add: a second run adds nothing.
+4. **List what is missing**, part by part and not by heading. The `Design place:` line counts too: without it, or with neither of its two values, something is missing (`${CLAUDE_PLUGIN_ROOT}/skills/init/references/place.md`). A section that exists under its name or an evident equivalent (`Typography` for `Type`) may still lack parts. When nothing is missing and no `Open:` line can now be answered from the code or the wiki, go to step 8, which checks the values, and say that `design.md` had nothing to add: a second run adds nothing.
 
    An `Open:` part is asked again only when the owner asks for it, or when the code or the wiki now answers it.
 
@@ -45,6 +45,7 @@ The file is in English, whatever the owner's language. In a monorepo, cover ever
 
 6. **Ask and write.**
    - Start by telling the owner roughly how many questions there are, and that they can stop at any point: what is left is written `Open`.
+   - When the place is missing, it is the first question, asked and written as `${CLAUDE_PLUGIN_ROOT}/skills/init/references/place.md` says: its line goes right below the title, not at the end of a section, with no row in `decisions.md` and no `Open:` line. A line it replaces because it held neither value is also allowed in step 7, and with `claude` tell the owner what that file says is not built.
    - Since they can stop, ask first what most of the drawing rests on: colours, type, spacing and shape, then personality and principles, components, logo and icons, and last content, images, motion and the rest.
    - Ask with `AskUserQuestion`, one question at a time, in the owner's language, the recommended option first. One question covers a coherent set (a whole type scale, a palette by role), never one value each, and shows the full draft of the set in the question, so the owner decides on what will be written.
    - Nobody judges a palette or a typeface by its codes and names. Before asking for the colours or the type, draw a sample with the options in a plain HTML file outside the repository, on something of the product and not on squares, turn it into a picture with `node "${CLAUDE_PLUGIN_ROOT}/scripts/render-file.js" --size 1280x800 --out <picture.png> <sample.html>`, look at it, and give its full path in the question. A family that is not installed shows as another one: load its file from beside the sample, or say so.

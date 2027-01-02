@@ -21,7 +21,7 @@ Run from the repository root. `<scratch>` is a new folder outside the repository
 
 ## Steps
 
-1. **Require the context.** With no `docs/playbook/design.md`, stop: `init` runs first. With no `design/tokens.json` or `design/tokens.css` under `docs/playbook/`, stop: the owner runs `sync` when the app's code holds the values, `init` when no code does. When `meta.source` of `tokens.json` is `code`, see that the values are not behind it: read the sources of `meta.paths.tokens` that exist (with none listed, find them as `sync` does) and compare, writing nothing:
+1. **Require the context.** With no `docs/playbook/design.md`, stop: `init` runs first. Then read or ask its `Design place:` line, before anything is drawn, as `${CLAUDE_PLUGIN_ROOT}/skills/init/references/place.md` says: with `claude`, stop here, say why as that file says, and draw nothing in the repository; only a run that starts from an approval of a drawing already in the repository goes on to step 11, whatever the line says. With no `design/tokens.json` or `design/tokens.css` under `docs/playbook/`, stop: the owner runs `sync` when the app's code holds the values, `init` when no code does. When `meta.source` of `tokens.json` is `code`, see that the values are not behind it: read the sources of `meta.paths.tokens` that exist (with none listed, find them as `sync` does) and compare, writing nothing:
 
    ```text
    node "${CLAUDE_PLUGIN_ROOT}/scripts/read-tokens.js" <path>... > <scratch>/code.json
